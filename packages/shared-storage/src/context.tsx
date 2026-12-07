@@ -4,9 +4,11 @@ import {
   extractSyncPayloadFromString,
 } from "./localAdapter";
 import type { DataRepository, ImportSyncResult } from "./repository";
+import type { StorageBackendMode } from "./supabaseAdapter";
 
 export interface DataRepositoryContextValue extends DataRepository {
   repository: DataRepository;
+  storageMode: StorageBackendMode;
   importedPatientId: string | null;
   importError: string | null;
   isImportingSync: boolean;
@@ -137,9 +139,16 @@ export function DataRepositoryProvider({
     setImportError(null);
   }, []);
 
+  const storageMode: StorageBackendMode =
+    (activeRepository as { backendMode?: StorageBackendMode }).backendMode ===
+    "supabase"
+      ? "supabase"
+      : "local";
+
   const value = React.useMemo<DataRepositoryContextValue>(
     () => ({
       repository: activeRepository,
+      storageMode,
       importedPatientId,
       importError,
       isImportingSync,

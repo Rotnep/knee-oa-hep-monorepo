@@ -14,7 +14,8 @@
   },
   "dependencies": {
     "@knee-oa/body-chart": "workspace:*",
-    "@knee-oa/core-engine": "workspace:*"
+    "@knee-oa/core-engine": "workspace:*",
+    "@supabase/supabase-js": "^2.120.0"
   },
   "peerDependencies": {
     "react": "^19.3.1",

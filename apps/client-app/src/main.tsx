@@ -1,6 +1,10 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { DataRepositoryProvider } from "@knee-oa/shared-storage";
+import {
+  createRepositoryFromEnv,
+  DataRepositoryProvider,
+  type RepositoryEnvVars,
+} from "@knee-oa/shared-storage";
 import "./index.css";
 import { App } from "./App";
 
@@ -9,9 +13,13 @@ if (!rootElement) {
   throw new Error('Root element "#root" was not found.');
 }
 
+const { repository } = createRepositoryFromEnv(
+  (import.meta as { env?: RepositoryEnvVars }).env
+);
+
 createRoot(rootElement).render(
   <StrictMode>
-    <DataRepositoryProvider>
+    <DataRepositoryProvider repository={repository}>
       <App />
     </DataRepositoryProvider>
   </StrictMode>

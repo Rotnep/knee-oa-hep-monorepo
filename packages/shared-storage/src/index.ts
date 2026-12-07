@@ -36,6 +36,16 @@ export {
 } from "./supabaseAdapter.stub";
 export type { SupabaseAdapterConfig } from "./supabaseAdapter.stub";
 
+export {
+  SupabaseDataRepository,
+  createSupabaseDataRepository,
+  createRepositoryFromEnv,
+} from "./supabaseAdapter";
+export type {
+  StorageBackendMode,
+  RepositoryEnvVars,
+} from "./supabaseAdapter";
+
 export { DataRepositoryProvider, useDataRepository } from "./context";
 export type {
   DataRepositoryContextValue,
