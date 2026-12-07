@@ -1,0 +1,506 @@
+import * as React from "react";
+import { CheckCircle2, ClipboardEdit } from "lucide-react";
+import { getConditionPlugin, type ConditionPlugin } from "@knee-oa/body-chart";
+import type { KneeZone, SymptomQuality } from "@knee-oa/core-engine";
+import {
+  getLocalDateString,
+  useDataRepository,
+  type DailyLogRecord,
+  type PatientOverview,
+} from "@knee-oa/shared-storage";
+import {
+  formatDisplayDate,
+  getClientBodyFontSizePx,
+  t,
+} from "@knee-oa/ui-tokens";
+import type { ClientModuleProps } from "../../types";
+import { Step1SafetyCheck } from "./Step1SafetyCheck";
+import { Step2BodyChart } from "./Step2BodyChart";
+import { Step3PainAndSymptoms } from "./Step3PainAndSymptoms";
+import { Step4ReviewSubmit } from "./Step4ReviewSubmit";
+
+type WizardStep = 1 | 2 | 3 | 4;
+
+function resolvePluginSafe(conditionId: string): ConditionPlugin {
+  try {
+    return getConditionPlugin(conditionId);
+  } catch {
+    return getConditionPlugin("knee_oa");
+  }
+}
+
+function scrollPageToTop(): void {
+  if (
+    typeof window === "undefined" ||
+    typeof window.scrollTo !== "function" ||
+    (typeof navigator !== "undefined" && /jsdom/i.test(navigator.userAgent))
+  ) {
+    return;
+  }
+  try {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  } catch {
+    window.scrollTo(0, 0);
+  }
+}
+
+export function DailyCheckInModule({
+  activePatientId,
+  language,
+  fontScale,
+  onNavigate,
+}: ClientModuleProps): React.ReactElement {
+  const { getPatientOverview, getTodayLog, submitDailyCheckIn, revision } =
+    useDataRepository();
+
+  const todayDate = getLocalDateString();
+  const bodyFontPx = getClientBodyFontSizePx(fontScale);
+
+  const [step, setStep] = React.useState<WizardStep>(1);
+  const [overview, setOverview] = React.useState<PatientOverview | null>(null);
+  const [isLoading, setIsLoading] = React.useState<boolean>(true);
+  const [isEditingExisting, setIsEditingExisting] =
+    React.useState<boolean>(false);
+
+  // Form State
+  const [redFlagFever, setRedFlagFever] = React.useState<boolean>(false);
+  const [redFlagSevereNightPain, setRedFlagSevereNightPain] =
+    React.useState<boolean>(false);
+  const [acuteSwellingWarmth, setAcuteSwellingWarmth] =
+    React.useState<boolean>(false);
+  const [painZones, setPainZones] = React.useState<string[]>([]);
+  const [noPainSelected, setNoPainSelected] = React.useState<boolean>(false);
+  const [nprs, setNprs] = React.useState<number>(0);
+  const [symptomQualities, setSymptomQualities] = React.useState<
+    SymptomQuality[]
+  >([]);
+  const [dailyNote, setDailyNote] = React.useState<string>("");
+
+  const [isSubmitting, setIsSubmitting] = React.useState<boolean>(false);
+  const [submitError, setSubmitError] = React.useState<string | null>(null);
+
+  const prevPatientIdRef = React.useRef<string | null>(null);
+  const lastLogJsonRef = React.useRef<string | null>(null);
+  const isDirtyRef = React.useRef<boolean>(false);
+
+  const hydrateFromTodayLog = React.useCallback(
+    (log: DailyLogRecord | null) => {
+      if (!log) {
+        setIsEditingExisting(false);
+        setRedFlagFever(false);
+        setRedFlagSevereNightPain(false);
+        setAcuteSwellingWarmth(false);
+        setPainZones([]);
+        setNoPainSelected(false);
+        setNprs(0);
+        setSymptomQualities([]);
+        setDailyNote("");
+        return;
+      }
+
+      const c = log.checkin;
+      setIsEditingExisting(true);
+      setRedFlagFever(Boolean(c.red_flag_fever));
+      setRedFlagSevereNightPain(Boolean(c.red_flag_severe_night_pain));
+      setAcuteSwellingWarmth(Boolean(c.acute_swelling_warmth));
+      setPainZones([...c.pain_zones]);
+      setNoPainSelected(c.pain_zones.length === 0 && c.nprs === 0);
+      setNprs(
+        typeof c.nprs === "number" && Number.isFinite(c.nprs)
+          ? Math.min(10, Math.max(0, Math.round(c.nprs)))
+          : 0
+      );
+      setSymptomQualities([...c.symptom_qualities]);
+      setDailyNote(c.daily_note ?? "");
+    },
+    []
+  );
+
+  React.useEffect(() => {
+    let cancelled = false;
+
+    const loadPatientState = async (): Promise<void> => {
+      if (!activePatientId) {
+        setOverview(null);
+        hydrateFromTodayLog(null);
+        setIsLoading(false);
+        return;
+      }
+
+      const isPatientSwitch = prevPatientIdRef.current !== activePatientId;
+      if (isPatientSwitch) {
+        isDirtyRef.current = false;
+        lastLogJsonRef.current = null;
+        setStep(1);
+        setSubmitError(null);
+        setIsSubmitting(false);
+        setIsLoading(true);
+      }
+
+      try {
+        const [loadedOverview, loadedTodayLog] = await Promise.all([
+          getPatientOverview(activePatientId, todayDate),
+          getTodayLog(activePatientId, todayDate),
+        ]);
+        if (cancelled) return;
+
+        setOverview(loadedOverview);
+        const serializedLog = JSON.stringify(loadedTodayLog ?? null);
+        if (
+          isPatientSwitch ||
+          (!isDirtyRef.current && lastLogJsonRef.current !== serializedLog)
+        ) {
+          hydrateFromTodayLog(loadedTodayLog);
+          lastLogJsonRef.current = serializedLog;
+        }
+        prevPatientIdRef.current = activePatientId;
+      } finally {
+        if (!cancelled) {
+          setIsLoading(false);
+        }
+      }
+    };
+
+    void loadPatientState();
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    activePatientId,
+    todayDate,
+    revision,
+    getPatientOverview,
+    getTodayLog,
+    hydrateFromTodayLog,
+  ]);
+
+  const conditionId = overview?.patient.condition_id || "knee_oa";
+  const plugin = React.useMemo(
+    () => resolvePluginSafe(conditionId),
+    [conditionId]
+  );
+
+  const markDirty = (): void => {
+    isDirtyRef.current = true;
+    if (submitError) {
+      setSubmitError(null);
+    }
+  };
+
+  const handleChangeFever = (val: boolean): void => {
+    markDirty();
+    setRedFlagFever(val);
+  };
+
+  const handleChangeNightPain = (val: boolean): void => {
+    markDirty();
+    setRedFlagSevereNightPain(val);
+  };
+
+  const handleChangeSwelling = (val: boolean): void => {
+    markDirty();
+    setAcuteSwellingWarmth(val);
+  };
+
+  const handleChangeZones = (zones: string[]): void => {
+    markDirty();
+    setPainZones(zones);
+    if (zones.length > 0) {
+      setNoPainSelected(false);
+    }
+  };
+
+  const handleSelectNoPain = (): void => {
+    markDirty();
+    setNoPainSelected(true);
+    setPainZones([]);
+    setNprs(0);
+  };
+
+  const handleChangeNprs = (value: number): void => {
+    markDirty();
+    setNprs(value);
+    if (value > 0 && noPainSelected) {
+      setNoPainSelected(false);
+    }
+  };
+
+  const handleToggleSymptomQuality = (quality: SymptomQuality): void => {
+    markDirty();
+    setSymptomQualities((prev) =>
+      prev.includes(quality)
+        ? prev.filter((item) => item !== quality)
+        : [...prev, quality]
+    );
+  };
+
+  const handleChangeDailyNote = (value: string): void => {
+    markDirty();
+    setDailyNote(value);
+  };
+
+  const handlePrevStep = (): void => {
+    if (step === 1) {
+      onNavigate("home");
+      return;
+    }
+    setStep((prev) => (prev > 1 ? ((prev - 1) as WizardStep) : 1));
+    scrollPageToTop();
+  };
+
+  const handleNextStep = (): void => {
+    if (step < 4) {
+      setStep((prev) => (prev < 4 ? ((prev + 1) as WizardStep) : 4));
+      scrollPageToTop();
+    }
+  };
+
+  const handleJumpToStep = (targetStep: 1 | 2 | 3): void => {
+    setStep(targetStep);
+    scrollPageToTop();
+  };
+
+  const handleSubmitCheckIn = async (): Promise<void> => {
+    if (!activePatientId || isSubmitting) return;
+    setIsSubmitting(true);
+    setSubmitError(null);
+
+    try {
+      await submitDailyCheckIn({
+        patient_id: activePatientId,
+        date: todayDate,
+        pain_zones: painZones as KneeZone[],
+        nprs,
+        symptom_qualities: symptomQualities,
+        red_flag_fever: redFlagFever,
+        red_flag_severe_night_pain: redFlagSevereNightPain,
+        acute_swelling_warmth: acuteSwellingWarmth,
+        daily_note: dailyNote.trim(),
+      });
+      isDirtyRef.current = false;
+      onNavigate("hep-plan");
+    } catch (err) {
+      setSubmitError(
+        err instanceof Error
+          ? err.message
+          : language === "th"
+            ? "ไม่สามารถบันทึกข้อมูลได้ กรุณาลองใหม่อีกครั้ง"
+            : "Could not save check-in. Please try again."
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const formattedDate = formatDisplayDate(todayDate, language, {
+    style: "short",
+  });
+
+  if (isLoading && !overview) {
+    return (
+      <div
+        className="rounded-2xl border-2 border-[#D1D5DB] bg-white p-6 shadow-sm"
+        style={{ fontSize: `${bodyFontPx}px`, lineHeight: 1.6, color: "#111827" }}
+      >
+        <p className="text-[1em] font-bold text-[#111827]">
+          {t(language, "common.loading")}
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      data-testid="daily-checkin-wizard"
+      data-font-scale={fontScale}
+      className="flex flex-col gap-5 w-full max-w-full overflow-x-hidden"
+      style={{
+        fontSize: `${bodyFontPx}px`,
+        lineHeight: 1.6,
+        color: "#111827",
+      }}
+    >
+      {/* Progress Header Card */}
+      <header className="rounded-2xl border-2 border-[#D1D5DB] bg-white p-5 shadow-sm sm:p-6 flex flex-col gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <span
+            id="wizard-progress-label"
+            data-testid="wizard-progress"
+            className="inline-flex items-center rounded-xl bg-[#115E59] px-4 py-2 text-[1.05em] font-bold text-white"
+          >
+            {t(language, "client.wizard.progress", { step })}
+          </span>
+
+          <span className="text-[1em] font-semibold text-[#1F2937]">
+            {formattedDate}
+          </span>
+        </div>
+
+        {/* 4-Segment Progress Bar */}
+        <div
+          role="progressbar"
+          aria-valuenow={step}
+          aria-valuemin={1}
+          aria-valuemax={4}
+          aria-label={t(language, "client.wizard.progress", { step })}
+          className="grid grid-cols-4 gap-3"
+        >
+          {([1, 2, 3, 4] as const).map((stepNum) => {
+            const isCompleted = stepNum < step;
+            const isCurrent = stepNum === step;
+            return (
+              <div
+                key={stepNum}
+                className="flex flex-col items-center gap-1.5"
+              >
+                <div
+                  className="h-3.5 w-full rounded-full border transition-colors"
+                  style={{
+                    backgroundColor: isCurrent
+                      ? "#115E59"
+                      : isCompleted
+                        ? "#065F46"
+                        : "#E5E7EB",
+                    borderColor: isCurrent
+                      ? "#0F4C47"
+                      : isCompleted
+                        ? "#064E3B"
+                        : "#9CA3AF",
+                  }}
+                />
+                <span
+                  className="text-[1em] font-bold"
+                  style={{
+                    color: isCurrent || isCompleted ? "#111827" : "#374151",
+                  }}
+                >
+                  {stepNum}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+
+        {isEditingExisting && (
+          <div className="flex items-center gap-2.5 rounded-xl border-2 border-[#115E59] bg-[#F0FDFA] px-4 py-2.5 text-[1em] font-bold text-[#111827]">
+            <ClipboardEdit
+              className="h-5 w-5 shrink-0 text-[#115E59]"
+              aria-hidden="true"
+            />
+            <span>
+              {language === "th"
+                ? "กำลังแก้ไขอาการที่บันทึกไว้แล้ววันนี้"
+                : "Updating today's saved check-in"}
+            </span>
+          </div>
+        )}
+      </header>
+
+      {/* Active Single-Focus Wizard Step */}
+      {step === 1 && (
+        <Step1SafetyCheck
+          language={language}
+          redFlagFever={redFlagFever}
+          redFlagSevereNightPain={redFlagSevereNightPain}
+          acuteSwellingWarmth={acuteSwellingWarmth}
+          onChangeFever={handleChangeFever}
+          onChangeNightPain={handleChangeNightPain}
+          onChangeSwelling={handleChangeSwelling}
+        />
+      )}
+
+      {step === 2 && (
+        <Step2BodyChart
+          language={language}
+          fontScale={fontScale}
+          plugin={plugin}
+          selectedZones={painZones}
+          noPainSelected={noPainSelected}
+          onChangeZones={handleChangeZones}
+          onSelectNoPain={handleSelectNoPain}
+        />
+      )}
+
+      {step === 3 && (
+        <Step3PainAndSymptoms
+          language={language}
+          nprs={nprs}
+          symptomQualities={symptomQualities}
+          dailyNote={dailyNote}
+          onChangeNprs={handleChangeNprs}
+          onToggleSymptomQuality={handleToggleSymptomQuality}
+          onChangeDailyNote={handleChangeDailyNote}
+        />
+      )}
+
+      {step === 4 && (
+        <Step4ReviewSubmit
+          language={language}
+          plugin={plugin}
+          redFlagFever={redFlagFever}
+          redFlagSevereNightPain={redFlagSevereNightPain}
+          acuteSwellingWarmth={acuteSwellingWarmth}
+          painZones={painZones}
+          noPainSelected={noPainSelected}
+          nprs={nprs}
+          symptomQualities={symptomQualities}
+          dailyNote={dailyNote}
+          onJumpToStep={handleJumpToStep}
+        />
+      )}
+
+      {submitError && (
+        <div
+          role="alert"
+          className="rounded-2xl border-2 border-[#991B1B] bg-[#FEF2F2] p-4 text-[1em] font-bold text-[#111827]"
+        >
+          {submitError}
+        </div>
+      )}
+
+      {/* Clear Labeled Navigation / Submit Bar */}
+      <div className="flex flex-col-reverse sm:flex-row items-stretch gap-4 pt-1">
+        <button
+          id="btn-wizard-prev"
+          type="button"
+          onClick={handlePrevStep}
+          disabled={isSubmitting}
+          className="min-h-[56px] w-full sm:w-auto sm:min-w-[180px] rounded-2xl border-2 border-[#111827] bg-white px-5 py-3.5 text-[1.05em] font-bold text-[#111827] hover:bg-[#F3F4F6] disabled:opacity-60 flex items-center justify-center gap-2.5 cursor-pointer"
+          style={{ minHeight: "56px" }}
+        >
+          <span>{t(language, "common.back")}</span>
+        </button>
+
+        {step < 4 ? (
+          <button
+            id="btn-wizard-next"
+            type="button"
+            onClick={handleNextStep}
+            className="min-h-[62px] w-full sm:flex-1 rounded-2xl bg-[#115E59] hover:bg-[#0F4C47] px-6 py-4 text-[1.15em] font-bold text-white shadow-md flex items-center justify-center gap-2.5 cursor-pointer"
+            style={{ minHeight: "62px" }}
+          >
+            <span>{t(language, "common.next")}</span>
+          </button>
+        ) : (
+          <button
+            id="btn-submit-checkin"
+            type="button"
+            onClick={() => void handleSubmitCheckIn()}
+            disabled={isSubmitting}
+            className="min-h-[64px] w-full sm:flex-1 rounded-2xl bg-[#065F46] hover:bg-[#064E3B] disabled:opacity-70 px-6 py-4 text-[1.15em] font-bold text-white shadow-md flex items-center justify-center gap-3 cursor-pointer"
+            style={{ minHeight: "64px" }}
+          >
+            <CheckCircle2 className="h-7 w-7 shrink-0" aria-hidden="true" />
+            <span>
+              {isSubmitting
+                ? language === "th"
+                  ? "กำลังบันทึกข้อมูล..."
+                  : "Saving..."
+                : t(language, "client.wizard.submit")}
+            </span>
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}

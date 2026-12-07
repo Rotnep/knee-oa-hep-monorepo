@@ -1,0 +1,98 @@
+import type { BodyZoneDefinition, ExamFieldDescriptor } from "../../types";
+
+export const KNEE_ZONES: BodyZoneDefinition[] = [
+  {
+    id: "anterior",
+    label_th: "ด้านหน้าเข่า",
+    label_en: "Anterior",
+    description_th: "บริเวณลูกสะบ้าและด้านหน้าของข้อเข่า",
+    description_en: "Patella and peripatellar region (front of knee)",
+    view: "anterior",
+  },
+  {
+    id: "medial",
+    label_th: "ด้านในเข่า",
+    label_en: "Medial",
+    description_th: "ขอบข้อเข่าด้านใน (ฝั่งที่ชิดกับขาอีกข้าง)",
+    description_en: "Medial joint line and pes anserinus (inner side of knee)",
+    view: "both",
+  },
+  {
+    id: "lateral",
+    label_th: "ด้านนอกเข่า",
+    label_en: "Lateral",
+    description_th: "ขอบข้อเข่าด้านนอก (ฝั่งด้านนอกของขา)",
+    description_en: "Lateral joint line and IT band region (outer side of knee)",
+    view: "both",
+  },
+  {
+    id: "posterior",
+    label_th: "ด้านหลังเข่า",
+    label_en: "Posterior",
+    description_th: "บริเวณข้อพับด้านหลังเข่า",
+    description_en: "Popliteal fossa and posterior capsule (back of knee)",
+    view: "posterior",
+  },
+  {
+    id: "diffuse",
+    label_th: "ปวดทั่วทั้งเข่า",
+    label_en: "Diffuse (All Over)",
+    description_th: "รู้สึกปวดตื้อๆ หรือปวดกระจายทั่วทั้งข้อเข่า บอกจุดเดียวไม่ชัดเจน",
+    description_en: "Generalized pain felt throughout the whole knee joint",
+    view: "global",
+  },
+];
+
+export const KNEE_EXAM_FIELDS: ExamFieldDescriptor[] = [
+  {
+    key: "pt_mmt_quad",
+    label_en: "Quadriceps MMT Grade",
+    label_th: "กำลังกล้ามเนื้อต้นขาด้านหน้า (MMT)",
+    unit: "0-5",
+    min: 0,
+    max: 5,
+    conservativeDefaultDisplay: "3 / 5",
+  },
+  {
+    key: "pt_arom_flex",
+    label_en: "Active Knee Flexion (AROM)",
+    label_th: "องศาการงอเข่าด้วยตัวเอง (AROM)",
+    unit: "°",
+    min: 0,
+    max: 140,
+    conservativeDefaultDisplay: "95°",
+  },
+  {
+    key: "pt_prom_flex",
+    label_en: "Passive Knee Flexion (PROM)",
+    label_th: "องศาการงอเข่าแบบผู้ตรวจช่วย (PROM)",
+    unit: "°",
+    min: 0,
+    max: 145,
+    conservativeDefaultDisplay: "100°",
+  },
+  {
+    key: "pt_muscle_tight",
+    label_en: "Peri-articular Muscle Tightness",
+    label_th: "ความตึงตัวของกล้ามเนื้อรอบเข่า",
+    conservativeDefaultDisplay: "Moderate",
+  },
+  {
+    key: "pt_func_pain_stairs",
+    label_en: "Stair Ascent/Descent Pain",
+    label_th: "ความเจ็บปวดขณะขึ้น-ลงบันได",
+    unit: "0-10",
+    min: 0,
+    max: 10,
+    conservativeDefaultDisplay: "5 / 10",
+  },
+  {
+    key: "max_allowed_tier",
+    label_en: "Clinician Safety Ceiling (Max Tier)",
+    label_th: "เพดานระดับท่าฝึกสูงสุดที่ปลอดภัย (Max Tier)",
+    unit: "Tier 1-4",
+    min: 1,
+    max: 4,
+    conservativeDefaultDisplay: "Tier 1 (Safest fallback)",
+  },
+];

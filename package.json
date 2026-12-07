@@ -1,0 +1,19 @@
+{
+  "name": "knee-oa-hep-monorepo",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev:client": "pnpm --filter @knee-oa/client-app dev",
+    "dev:pt": "pnpm --filter @knee-oa/pt-app dev",
+    "dev:all": "pnpm -r --parallel --filter \"./apps/*\" dev",
+    "build:all": "pnpm -r --filter \"./apps/*\" build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "~5.9.3",
+    "vitest": "^5.1.2"
+  }
+}

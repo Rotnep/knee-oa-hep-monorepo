@@ -1,0 +1,282 @@
+import * as React from "react";
+import "@testing-library/jest-dom/vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import {
+  createLocalDataRepository,
+  DataRepositoryProvider,
+  getLocalDateString,
+  type DataRepository,
+} from "@knee-oa/shared-storage";
+import type { ClientModuleProps } from "../../types";
+import { HepPlanModule } from "./HepPlanModule";
+
+const reposToDispose: Array<DataRepository & { dispose: () => void }> = [];
+
+function createTestRepo() {
+  const uniqueKey = `client_hep_test_${Date.now()}_${Math.random()
+    .toString(36)
+    .slice(2, 9)}`;
+  const repo = createLocalDataRepository({
+    storageKey: uniqueKey,
+    channelName: `${uniqueKey}_chan`,
+    enableDevBridge: false,
+  });
+  reposToDispose.push(repo);
+  return repo;
+}
+
+afterEach(() => {
+  cleanup();
+  while (reposToDispose.length > 0) {
+    const repo = reposToDispose.pop();
+    repo?.dispose();
+  }
+  if (typeof window !== "undefined" && window.localStorage) {
+    window.localStorage.clear();
+  }
+});
+
+function renderHepPlan(
+  repo: DataRepository,
+  overrides: Partial<ClientModuleProps> = {}
+) {
+  const onNavigate = overrides.onNavigate ?? vi.fn();
+  const props: ClientModuleProps = {
+    activePatientId: overrides.activePatientId ?? "pat_somchai_01",
+    language: overrides.language ?? "th",
+    fontScale: overrides.fontScale ?? "normal",
+    onNavigate,
+  };
+
+  return {
+    onNavigate,
+    ...render(
+      <DataRepositoryProvider repository={repo}>
+        <HepPlanModule {...props} />
+      </DataRepositoryProvider>
+    ),
+  };
+}
+
+describe("HepPlanModule", () => {
+  it("renders friendly empty prompt with giant check-in CTA when no check-in exists today", async () => {
+    const repo = createTestRepo();
+    const newPatient = await repo.createPatient({
+      full_name_th: "คุณมานะ ใจสุข",
+      full_name_en: "Mana Jaisuk",
+      age: 68,
+    });
+
+    const { onNavigate } = renderHepPlan(repo, {
+      activePatientId: newPatient.patient_id,
+      language: "th",
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId("hep-empty-card")).toBeInTheDocument();
+    });
+
+    const ctaBtn = screen.getByRole("button", {
+      name: /เริ่มบันทึกอาการวันนี้/,
+    });
+    expect(ctaBtn).toHaveClass("min-h-[64px]");
+
+    fireEvent.click(ctaBtn);
+    expect(onNavigate).toHaveBeenCalledWith("daily-checkin");
+  });
+
+  it("renders full-focus LOCK_HEP alert card with zero exercises and edit button", async () => {
+    const repo = createTestRepo();
+    const { onNavigate } = renderHepPlan(repo, {
+      activePatientId: "pat_pranee_02",
+      language: "th",
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId("safety-alert-LOCK_HEP")).toBeInTheDocument();
+    });
+
+    const alertCard = screen.getByTestId("safety-alert-LOCK_HEP");
+    expect(alertCard).toHaveAttribute("data-status", "LOCK_HEP");
+    expect(alertCard).toHaveTextContent("งดออกกำลังกายชั่วคราว");
+    expect(screen.getByTestId("safety-triggers-list")).toHaveTextContent(
+      "ปวดเข่ามากตอนกลางคืนจนรบกวนการนอน"
+    );
+    expect(screen.getByTestId("safety-triggers-list")).toHaveTextContent(
+      "NPRS 8/10"
+    );
+    expect(screen.queryAllByTestId(/^exercise-card-/)).toHaveLength(0);
+
+    const editBtn = screen.getByRole("button", { name: /แก้ไขอาการวันนี้/ });
+    expect(editBtn).toHaveClass("min-h-[56px]");
+    fireEvent.click(editBtn);
+    expect(onNavigate).toHaveBeenCalledWith("daily-checkin");
+  });
+
+  it("renders REFER_PT_REASSESS amber alert card with zero exercises and triggers", async () => {
+    const repo = createTestRepo();
+    renderHepPlan(repo, {
+      activePatientId: "pat_wichai_03",
+      language: "th",
+    });
+
+    await waitFor(() => {
+      expect(
+        screen.getByTestId("safety-alert-REFER_PT_REASSESS")
+      ).toBeInTheDocument();
+    });
+
+    const alertCard = screen.getByTestId("safety-alert-REFER_PT_REASSESS");
+    expect(alertCard).toHaveAttribute("data-status", "REFER_PT_REASSESS");
+    expect(screen.getByTestId("safety-triggers-list")).toHaveTextContent(
+      "มีอาการชาบริเวณข้อเข่าหรือขา"
+    );
+    expect(screen.getByTestId("safety-triggers-list")).toHaveTextContent(
+      "มีอาการปวดร้าวลงขาหรือน่อง"
+    );
+    expect(screen.queryAllByTestId(/^exercise-card-/)).toHaveLength(0);
+    expect(
+      screen.getByRole("button", { name: /แก้ไขอาการวันนี้/ })
+    ).toBeInTheDocument();
+  });
+
+  it("renders CLEARED exercises, dosage badges, steps, precaution, and persists completion toggles", async () => {
+    const repo = createTestRepo();
+    renderHepPlan(repo, {
+      activePatientId: "pat_somchai_01",
+      language: "th",
+      fontScale: "xlarge",
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId("hep-progress-summary")).toBeInTheDocument();
+    });
+
+    const root = screen.getByTestId("hep-plan-module");
+    expect(root).toHaveStyle({ fontSize: "22px" });
+
+    expect(screen.getByTestId("hep-safety-reminder")).toBeInTheDocument();
+    expect(screen.getByTestId("pt-ceiling-badge")).toHaveTextContent(
+      "ระดับความปลอดภัยที่ PT กำหนด: ระดับ 2"
+    );
+    expect(screen.getByTestId("hep-progress-summary")).toHaveTextContent(
+      "ทำแล้ว 0 จาก 2 ท่า"
+    );
+
+    const cardSlr = screen.getByTestId("exercise-card-ex_knee_slr");
+    expect(cardSlr).toHaveAttribute("data-exercise-tier", "2");
+    expect(cardSlr).toHaveTextContent("นอนหงายยกขาเหยียดตรง");
+    expect(cardSlr).toHaveTextContent("Straight Leg Raise (SLR)");
+    expect(cardSlr).toHaveTextContent("จำนวนครั้ง");
+    expect(cardSlr).toHaveTextContent("จำนวนเซต");
+    expect(cardSlr).toHaveTextContent("ค้างไว้");
+    expect(cardSlr).toHaveTextContent("ความถี่");
+
+    const toggleSlrBtn = document.getElementById(
+      "btn-toggle-ex-ex_knee_slr"
+    ) as HTMLButtonElement;
+    expect(toggleSlrBtn).toBeInTheDocument();
+    expect(toggleSlrBtn).toHaveClass("min-h-[62px]");
+    expect(toggleSlrBtn).toHaveAttribute("aria-pressed", "false");
+    expect(toggleSlrBtn).toHaveTextContent("ทำเสร็จแล้ว ✓");
+
+    fireEvent.click(toggleSlrBtn);
+
+    await waitFor(() => {
+      expect(toggleSlrBtn).toHaveAttribute("aria-pressed", "true");
+    });
+    expect(toggleSlrBtn.className).toContain("bg-[#047857]");
+    expect(screen.getByTestId("hep-progress-summary")).toHaveTextContent(
+      "ทำแล้ว 1 จาก 2 ท่า"
+    );
+
+    const toggleBridgeBtn = document.getElementById(
+      "btn-toggle-ex-ex_hip_glute_bridge"
+    ) as HTMLButtonElement;
+    fireEvent.click(toggleBridgeBtn);
+
+    await waitFor(() => {
+      expect(screen.getByTestId("hep-all-done-banner")).toBeInTheDocument();
+    });
+    expect(screen.getByTestId("hep-progress-summary")).toHaveTextContent(
+      "ทำแล้ว 2 จาก 2 ท่า"
+    );
+
+    const updatedTodayLog = await repo.getTodayLog(
+      "pat_somchai_01",
+      getLocalDateString()
+    );
+    expect(updatedTodayLog?.checkin.completed_exercise_ids).toEqual([
+      "ex_knee_slr",
+      "ex_hip_glute_bridge",
+    ]);
+  });
+
+  it("displays acute swelling precaution banner and caps exercises to Tier 1 when swelling is flagged", async () => {
+    const repo = createTestRepo();
+    await repo.submitDailyCheckIn({
+      patient_id: "pat_wichai_03",
+      date: getLocalDateString(),
+      pain_zones: ["anterior"],
+      nprs: 3,
+      symptom_qualities: ["tight"],
+      red_flag_fever: false,
+      red_flag_severe_night_pain: false,
+      acute_swelling_warmth: true,
+    });
+
+    renderHepPlan(repo, {
+      activePatientId: "pat_wichai_03",
+      language: "en",
+    });
+
+    await waitFor(() => {
+      expect(
+        screen.getByTestId("acute-swelling-precaution-banner")
+      ).toBeInTheDocument();
+    });
+
+    const cards = screen.getAllByTestId(/^exercise-card-/);
+    expect(cards.length).toBeGreaterThanOrEqual(2);
+    for (const card of cards) {
+      expect(card).toHaveAttribute("data-exercise-tier", "1");
+    }
+  });
+
+  it("reacts live to PT baseline ceiling updates via repository revision", async () => {
+    const repo = createTestRepo();
+    renderHepPlan(repo, {
+      activePatientId: "pat_somchai_01",
+      language: "th",
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId("exercise-card-ex_knee_slr")).toBeInTheDocument();
+    });
+
+    // PT lowers Somchai's ceiling to Tier 1
+    await repo.savePTBaseline({
+      patient_id: "pat_somchai_01",
+      max_allowed_tier: 1,
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId("pt-ceiling-badge")).toHaveTextContent(
+        "ระดับความปลอดภัยที่ PT กำหนด: ระดับ 1"
+      );
+    });
+
+    const cards = screen.getAllByTestId(/^exercise-card-/);
+    expect(cards.length).toBeGreaterThanOrEqual(2);
+    for (const card of cards) {
+      expect(card).toHaveAttribute("data-exercise-tier", "1");
+    }
+  });
+});

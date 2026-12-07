@@ -1,0 +1,161 @@
+{
+  "condition": "Knee Osteoarthritis (Knee OA)",
+  "safety_gates": {
+    "red_flag": {
+      "action": "LOCK_HEP",
+      "urgency": "URGENT",
+      "trigger_rule": "pat_fever == 1 OR pat_night_pain == 1 OR pt_nprs >= 7",
+      "guidance_th": "หยุดออกกำลังกายทันที เนื่องจากพบสัญญาณอันตราย (มีไข้, ปวดกลางคืนรุนแรง หรือปวดระดับ >= 7) กรุณาพบแพทย์หรือนักกายภาพบำบัดเพื่อประเมินอาการก่อนเริ่มฝึก",
+      "guidance_en": "Stop exercises immediately due to Red Flags (fever, night pain, or severe pain NPRS >= 7). Seek urgent medical/PT evaluation."
+    },
+    "neuro_out_of_scope": {
+      "action": "REFER_PT_REASSESS",
+      "urgency": "MODERATE",
+      "trigger_rule": "pat_feel_numb == 1 OR pat_feel_radiating == 1",
+      "guidance_th": "พบอาการชาหรือปวดร้าวลงขา ซึ่งอาจเกี่ยวข้องกับระบบประสาท (ไม่ใช่แค่ข้อเข่าเสื่อม) กรุณาให้ PT ตรวจแยกโรคก่อนรับโปรแกรมฝึก",
+      "guidance_en": "Numbness or radiating pain detected (possible neurological involvement). Refer to PT for differential assessment before prescribing Knee OA HEP."
+    }
+  },
+  "exercises": [
+    {
+      "id": "ex_knee_iso_quad",
+      "tier": 1,
+      "category": "analgesic_isometric",
+      "name_th": "เกร็งกล้ามเนื้อต้นขาด้านหน้าแบบไม่ขยับข้อเข่า",
+      "name_en": "Isometric Quadriceps Setting (Quad Set)",
+      "dosage": "Hold 5-10 sec x 10 reps, 2 sets/day",
+      "max_nprs": 5,
+      "precaution": "Avoid hyperextension thrust if posterior capsule is irritable"
+    },
+    {
+      "id": "ex_knee_heel_slide",
+      "tier": 1,
+      "category": "mobility_lubrication",
+      "name_th": "นอนหงายลากส้นเท้าเข้าหาตัวเบาๆ",
+      "name_en": "Supine Heel Slides (Gentle Knee Flexion)",
+      "dosage": "10-15 slow reps, 2 sets/day within pain-free arc",
+      "max_nprs": 4,
+      "precaution": "Do not force end-range flexion if joint effusion feels tight"
+    },
+    {
+      "id": "ex_knee_seated_dangle",
+      "tier": 1,
+      "category": "mobility_lubrication",
+      "name_th": "นั่งห้อยขาแกว่งเข่าเบาๆ ลดแรงกดในข้อ",
+      "name_en": "Seated Gentle Knee Dangling (Joint Unloading)",
+      "dosage": "1-2 minutes gentle swinging, 2-3 times/day",
+      "max_nprs": 5,
+      "precaution": "Keep swing amplitude small and relaxed; avoid forceful kicking"
+    },
+    {
+      "id": "ex_hip_iso_abd",
+      "tier": 1,
+      "category": "proximal_load_sharing",
+      "name_th": "นอนหงายดันเข่าออกด้านข้างต้านผ้า/ยางยืด (เกร็งสะโพก)",
+      "name_en": "Supine Isometric Hip Abduction (Band/Towel Press)",
+      "dosage": "Hold 6-8 sec x 10 reps, 2 sets/day",
+      "max_nprs": 5,
+      "precaution": "Keep lumbar spine neutral without arching"
+    },
+    {
+      "id": "ex_knee_slr",
+      "tier": 2,
+      "category": "quadriceps_strengthening",
+      "name_th": "นอนหงายยกขาเหยียดตรง",
+      "name_en": "Straight Leg Raise (SLR)",
+      "dosage": "10 reps x 2-3 sets, lift to 45 degrees slowly",
+      "max_nprs": 3,
+      "precaution": "Lock knee straight first; if extension lag appears, regress to Quad Set"
+    },
+    {
+      "id": "ex_knee_saq",
+      "tier": 2,
+      "category": "quadriceps_strengthening",
+      "name_th": "นอนหงายรองหมอนใต้เข่า เหยียดปลายเท้าขึ้นสุด (30-0 องศา)",
+      "name_en": "Short Arc Quad (SAQ, 30° to 0°)",
+      "dosage": "10-12 reps x 2-3 sets, pause 2 sec at top",
+      "max_nprs": 3,
+      "precaution": "If sharp anterior patellofemoral pain occurs at 30-0 deg, swap to SLR or Isometric Quad"
+    },
+    {
+      "id": "ex_hip_clamshell",
+      "tier": 2,
+      "category": "proximal_load_sharing",
+      "name_th": "นอนตะแคงเปิดเข่าท่าหอยแครง (เสริมกำลังสะโพกด้านข้าง)",
+      "name_en": "Side-Lying Clamshell (Gluteus Medius)",
+      "dosage": "12-15 reps x 2-3 sets each side",
+      "max_nprs": 3,
+      "precaution": "Prevent pelvis from rolling backward; keep pillow between knees if side-lying is uncomfortable"
+    },
+    {
+      "id": "ex_hip_glute_bridge",
+      "tier": 2,
+      "category": "proximal_load_sharing",
+      "name_th": "นอนหงายชันเข่ายกสะโพกขึ้น",
+      "name_en": "Double-Leg Glute Bridge",
+      "dosage": "10-12 reps x 2-3 sets, hold 3 sec at top",
+      "max_nprs": 3,
+      "precaution": "Position heels comfortably to avoid deep knee flexion (>90 deg) if posterior/anterior joint pinches"
+    },
+    {
+      "id": "ex_ckc_sit_to_stand",
+      "tier": 3,
+      "category": "functional_ckc",
+      "name_th": "ฝึกลุกขึ้นยืนและค่อยๆ นั่งลงบนเก้าอี้แบบควบคุมจังหวะ",
+      "name_en": "Controlled Sit-to-Stand (Chair Squat)",
+      "dosage": "8-10 reps x 2-3 sets (3-second slow descent)",
+      "max_nprs": 3,
+      "precaution": "Use a cushion to raise seat height if pain > 3/10; keep knees aligned over second toe"
+    },
+    {
+      "id": "ex_ckc_wall_mini_squat",
+      "tier": 3,
+      "category": "functional_ckc",
+      "name_th": "ยืนพิงกำแพงย่อเข่าตื้นๆ (0-45 องศา)",
+      "name_en": "Wall-Supported Mini-Squat (0° to 45°)",
+      "dosage": "10 reps x 2-3 sets (optional 5-sec isometric hold at 30 deg)",
+      "max_nprs": 3,
+      "precaution": "Do not squat deeper than 45 degrees; shift feet slightly forward to reduce anterior knee shear"
+    },
+    {
+      "id": "ex_ckc_step_up_low",
+      "tier": 3,
+      "category": "functional_ckc",
+      "name_th": "ฝึกก้าวขึ้น-ลงสเต็ปเตี้ย (สูง 10-15 ซม.)",
+      "name_en": "Low Forward Step-Up (10-15 cm Step)",
+      "dosage": "8-10 reps x 2 sets each leg, hold rail for balance",
+      "max_nprs": 3,
+      "precaution": "If descending causes sharp anterior knee pain, regress to Wall Mini-Squat or Sit-to-Stand"
+    },
+    {
+      "id": "ex_balance_tandem_stand",
+      "tier": 3,
+      "category": "neuromuscular_balance",
+      "name_th": "ฝึกทรงตัวยืนต่อเท้า (มีราวจับประคอง)",
+      "name_en": "Supported Tandem / Single-Leg Balance",
+      "dosage": "Hold 20-30 sec x 3 reps per side near counter/chair",
+      "max_nprs": 3,
+      "precaution": "Always perform beside a sturdy support; keep micro-bend in knee (avoid locking)"
+    },
+    {
+      "id": "ex_ckc_split_squat_assisted",
+      "tier": 4,
+      "category": "progressive_load",
+      "name_th": "ยืนก้าวเท้าย่อเข่าตื้น (มือจับพนักเก้าอี้ประคอง)",
+      "name_en": "Supported Split Squat (Shallow Lunge)",
+      "dosage": "8-10 reps x 2-3 sets each side",
+      "max_nprs": 3,
+      "precaution": "Keep vertical shin on front leg to minimize patellofemoral compressive force"
+    },
+    {
+      "id": "ex_hip_monster_walk",
+      "tier": 4,
+      "category": "progressive_load",
+      "name_th": "เดินก้าวข้างต้านยางยืด (เสริมความมั่นคงข้อเข่าแนวด้านข้าง)",
+      "name_en": "Resistance Band Lateral Walk (Mini-Band)",
+      "dosage": "10 steps left + 10 steps right x 2-3 sets",
+      "max_nprs": 3,
+      "precaution": "Keep knees slightly bent (~20 deg) and prevent inward knee collapse (valgus)"
+    }
+  ]
+}

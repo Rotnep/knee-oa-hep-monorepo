@@ -1,0 +1,1 @@
+export { DailyHistoryModule } from "./DailyHistoryModule";

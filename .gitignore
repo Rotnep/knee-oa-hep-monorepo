@@ -1,0 +1,6 @@
+node_modules
+dist
+.dev-shared-db.json*
+.foundation-ready
+*.tsbuildinfo
+.DS_Store

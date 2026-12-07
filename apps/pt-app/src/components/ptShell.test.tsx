@@ -1,0 +1,416 @@
+import * as React from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import {
+  createLocalDataRepository,
+  DataRepositoryProvider,
+  useDataRepository,
+} from "@knee-oa/shared-storage";
+import { DashboardModule } from "../modules/dashboard";
+import type { AppModuleConfig } from "../types";
+import { NewPatientModal } from "./NewPatientModal";
+import { PatientContextHeader } from "./PatientContextHeader";
+import { buildPathForRoute, parseLocationToRoute } from "./routing";
+import { Sidebar } from "./Sidebar";
+
+afterEach(() => {
+  cleanup();
+});
+
+describe("PT App URL routing helpers", () => {
+  it("parses dashboard, patient sub-routes, and ?patient= fallback cleanly", () => {
+    expect(parseLocationToRoute("/", "")).toEqual({
+      moduleId: "dashboard",
+      patientIdFromUrl: null,
+    });
+    expect(parseLocationToRoute("/dashboard", "?patient=pat_pranee_02")).toEqual({
+      moduleId: "dashboard",
+      patientIdFromUrl: "pat_pranee_02",
+    });
+    expect(
+      parseLocationToRoute("/patients/pat_somchai_01/assessment", "")
+    ).toEqual({
+      moduleId: "assessment",
+      patientIdFromUrl: "pat_somchai_01",
+    });
+    expect(
+      parseLocationToRoute("/patients/pat_pranee_02/monitor", "")
+    ).toEqual({
+      moduleId: "patient-monitor",
+      patientIdFromUrl: "pat_pranee_02",
+    });
+    expect(parseLocationToRoute("/patients/pat_wichai_03/audit", "")).toEqual({
+      moduleId: "decision-audit",
+      patientIdFromUrl: "pat_wichai_03",
+    });
+    expect(parseLocationToRoute("/patients/pat_somchai_01/sync", "")).toEqual({
+      moduleId: "sync-handoff",
+      patientIdFromUrl: "pat_somchai_01",
+    });
+  });
+
+  it("builds canonical URL paths for every module", () => {
+    expect(buildPathForRoute("dashboard", "pat_somchai_01")).toBe("/dashboard");
+    expect(buildPathForRoute("assessment", "pat_somchai_01")).toBe(
+      "/patients/pat_somchai_01/assessment"
+    );
+    expect(buildPathForRoute("patient-monitor", "pat_somchai_01")).toBe(
+      "/patients/pat_somchai_01/monitor"
+    );
+    expect(buildPathForRoute("decision-audit", "pat_somchai_01")).toBe(
+      "/patients/pat_somchai_01/audit"
+    );
+    expect(buildPathForRoute("sync-handoff", "pat_somchai_01")).toBe(
+      "/patients/pat_somchai_01/sync"
+    );
+  });
+});
+
+describe("DashboardModule live triage queue", () => {
+  function LiveMutationHarness(): React.ReactElement {
+    const { submitDailyCheckIn } = useDataRepository();
+    const [activeId, setActiveId] = React.useState("pat_somchai_01");
+
+    return (
+      <div>
+        <button
+          type="button"
+          data-testid="simulate-client-flare"
+          onClick={() => {
+            void submitDailyCheckIn({
+              patient_id: "pat_somchai_01",
+              pain_zones: ["anterior", "medial"],
+              nprs: 8,
+              symptom_qualities: ["sharp"],
+              red_flag_fever: false,
+              red_flag_severe_night_pain: false,
+              acute_swelling_warmth: true,
+            });
+          }}
+        >
+          Trigger Client Flare
+        </button>
+        <DashboardModule
+          activePatientId={activeId}
+          onSelectPatient={setActiveId}
+          onNavigate={vi.fn()}
+          language="en"
+        />
+      </div>
+    );
+  }
+
+  it("renders KPI cards, filters by status & search, and refreshes live on revision", async () => {
+    const repo = createLocalDataRepository({
+      storageKey: `test_pt_dash_${Date.now()}_1`,
+      channelName: `test_pt_dash_ch_${Date.now()}_1`,
+      enableDevBridge: false,
+    });
+
+    render(
+      <DataRepositoryProvider repository={repo}>
+        <LiveMutationHarness />
+      </DataRepositoryProvider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId("pt-triage-row-pat_somchai_01")).toBeTruthy();
+    });
+
+    expect(screen.getByTestId("pt-kpi-total").textContent).toContain("3");
+    expect(screen.getByTestId("pt-kpi-lock").textContent).toContain("1");
+    expect(screen.getByTestId("pt-kpi-refer").textContent).toContain("1");
+    expect(screen.getByTestId("pt-kpi-cleared").textContent).toContain("1");
+    expect(
+      screen.getByTestId("pt-triage-row-pat_pranee_02").textContent
+    ).toContain("Acute Swelling");
+
+    // Filter by LOCK_HEP
+    fireEvent.click(screen.getByTestId("pt-filter-LOCK_HEP"));
+    expect(screen.queryByTestId("pt-triage-row-pat_somchai_01")).toBeNull();
+    expect(screen.getByTestId("pt-triage-row-pat_pranee_02")).toBeTruthy();
+
+    // Reset filter and search by patient name
+    fireEvent.click(screen.getByTestId("pt-filter-ALL"));
+    fireEvent.change(screen.getByTestId("pt-dashboard-search"), {
+      target: { value: "Wichai" },
+    });
+    expect(screen.queryByTestId("pt-triage-row-pat_somchai_01")).toBeNull();
+    expect(screen.getByTestId("pt-triage-row-pat_wichai_03")).toBeTruthy();
+
+    // Clear search and simulate live Client App check-in mutation
+    fireEvent.change(screen.getByTestId("pt-dashboard-search"), {
+      target: { value: "" },
+    });
+    fireEvent.click(screen.getByTestId("simulate-client-flare"));
+
+    await waitFor(() => {
+      expect(screen.getByTestId("pt-kpi-lock").textContent).toContain("2");
+      expect(screen.getByTestId("pt-kpi-cleared").textContent).toContain("0");
+    });
+
+    repo.dispose();
+  });
+
+  it("navigates to assessment, monitor, and audit from quick actions", async () => {
+    const repo = createLocalDataRepository({
+      storageKey: `test_pt_dash_${Date.now()}_2`,
+      channelName: `test_pt_dash_ch_${Date.now()}_2`,
+      enableDevBridge: false,
+    });
+    const onSelectPatient = vi.fn();
+    const onNavigate = vi.fn();
+
+    render(
+      <DataRepositoryProvider repository={repo}>
+        <DashboardModule
+          activePatientId="pat_somchai_01"
+          onSelectPatient={onSelectPatient}
+          onNavigate={onNavigate}
+          language="en"
+        />
+      </DataRepositoryProvider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId("btn-assess-pat_pranee_02")).toBeTruthy();
+    });
+
+    fireEvent.click(screen.getByTestId("btn-assess-pat_pranee_02"));
+    expect(onSelectPatient).toHaveBeenCalledWith("pat_pranee_02");
+    expect(onNavigate).toHaveBeenCalledWith("assessment", "pat_pranee_02");
+
+    fireEvent.click(screen.getByTestId("btn-monitor-pat_wichai_03"));
+    expect(onNavigate).toHaveBeenCalledWith(
+      "patient-monitor",
+      "pat_wichai_03"
+    );
+
+    fireEvent.click(screen.getByTestId("btn-audit-pat_somchai_01"));
+    expect(onNavigate).toHaveBeenCalledWith(
+      "decision-audit",
+      "pat_somchai_01"
+    );
+
+    repo.dispose();
+  });
+});
+
+describe("Sidebar, PatientContextHeader, and NewPatientModal", () => {
+  it("renders modules dynamically, displays condition plugin name, and creates a new patient with conservative baseline", async () => {
+    const repo = createLocalDataRepository({
+      storageKey: `test_pt_shell_${Date.now()}`,
+      channelName: `test_pt_shell_ch_${Date.now()}`,
+      enableDevBridge: false,
+    });
+    const overviews = await repo.listPatientOverviews();
+    const somchai = overviews.find(
+      (o) => o.patient.patient_id === "pat_somchai_01"
+    )!;
+
+    const DummyComp = () => <div />;
+    const mockModules: AppModuleConfig[] = [
+      {
+        id: "dashboard",
+        label_en: "Patient Triage",
+        label_th: "ภาพรวมผู้ป่วย",
+        description_en: "Triage",
+        description_th: "ภาพรวม",
+        requiresPatient: false,
+        iconName: "LayoutDashboard",
+        component: DummyComp,
+      },
+      {
+        id: "assessment",
+        label_en: "Clinical Assessment",
+        label_th: "ประเมินร่างกาย",
+        description_en: "Assess",
+        description_th: "ประเมิน",
+        requiresPatient: true,
+        iconName: "ClipboardCheck",
+        component: DummyComp,
+      },
+    ];
+
+    const onCreated = vi.fn();
+    const onOpenNewPatient = vi.fn();
+    const onToggleLanguage = vi.fn();
+
+    render(
+      <DataRepositoryProvider repository={repo}>
+        <Sidebar
+          modules={mockModules}
+          activeModuleId="dashboard"
+          activePatientId="pat_somchai_01"
+          overviews={overviews}
+          language="en"
+          onSelectPatient={vi.fn()}
+          onNavigate={vi.fn()}
+          onToggleLanguage={onToggleLanguage}
+          mobileOpen={false}
+          onCloseMobile={vi.fn()}
+        />
+        <PatientContextHeader
+          activeOverview={somchai}
+          activeModule={mockModules[0]}
+          language="en"
+          onOpenNewPatient={onOpenNewPatient}
+          onOpenMobileMenu={vi.fn()}
+          onNavigate={vi.fn()}
+        />
+        <NewPatientModal
+          open
+          language="en"
+          onClose={vi.fn()}
+          onCreated={onCreated}
+        />
+      </DataRepositoryProvider>
+    );
+
+    expect(screen.getByTestId("pt-nav-dashboard")).toBeTruthy();
+    expect(screen.getByTestId("pt-nav-assessment")).toBeTruthy();
+    expect(screen.getByTestId("pt-lang-toggle")).toBeTruthy();
+    expect(
+      screen.getByTestId("pt-client-app-link").getAttribute("href")
+    ).toBe("http://localhost:5173/?patient=pat_somchai_01");
+
+    expect(screen.getByTestId("pt-header-patient-name").textContent).toContain(
+      "Somchai Jaidee"
+    );
+    expect(screen.getByTestId("pt-header-condition").textContent).toContain(
+      "Knee Osteoarthritis (Knee OA)"
+    );
+
+    fireEvent.click(screen.getByTestId("pt-lang-toggle"));
+    expect(onToggleLanguage).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByTestId("pt-new-patient-btn"));
+    expect(onOpenNewPatient).toHaveBeenCalledTimes(1);
+
+    fireEvent.change(screen.getByLabelText(/Full Name \(Thai\)/i), {
+      target: { value: "คุณสมศรี ใจสงบ" },
+    });
+    fireEvent.change(screen.getByLabelText(/Full Name \(English\)/i), {
+      target: { value: "Somsri Jaisangob" },
+    });
+    fireEvent.click(screen.getByTestId("pt-modal-create-submit"));
+
+    await waitFor(() => {
+      expect(onCreated).toHaveBeenCalledTimes(1);
+    });
+
+    const createdId = onCreated.mock.calls[0][0] as string;
+    const savedBaseline = await repo.getPTBaseline(createdId);
+    expect(savedBaseline).not.toBeNull();
+    expect(savedBaseline?.max_allowed_tier).toBe(1);
+    expect(savedBaseline?.affected_side).toBe("right");
+
+    repo.dispose();
+  });
+});
+
+import { App } from "../App";
+
+describe("Full App shell integration", () => {
+  it("supports ?patient= fallback, History pushState/popstate across all 5 modules, TH/EN toggle, and New Patient onboarding", async () => {
+    window.localStorage.clear();
+    window.history.replaceState(null, "", "/dashboard?patient=pat_pranee_02");
+
+    const repo = createLocalDataRepository({
+      storageKey: `test_pt_full_app_${Date.now()}`,
+      channelName: `test_pt_full_app_ch_${Date.now()}`,
+      enableDevBridge: false,
+    });
+
+    render(
+      <DataRepositoryProvider repository={repo}>
+        <App />
+      </DataRepositoryProvider>
+    );
+
+    // Wait for Pranee selected via ?patient= fallback
+    await waitFor(() => {
+      expect(screen.getByTestId("pt-header-patient-name").textContent).toContain(
+        "Pranee Rakkhao"
+      );
+    });
+
+    // Navigate via dynamic sidebar slots across all modules
+    fireEvent.click(screen.getByTestId("pt-nav-assessment"));
+    await waitFor(() => {
+      expect(window.location.pathname).toBe(
+        "/patients/pat_pranee_02/assessment"
+      );
+      expect(document.getElementById("btn-save-baseline")).toBeTruthy();
+    });
+
+    fireEvent.click(screen.getByTestId("pt-nav-patient-monitor"));
+    await waitFor(() => {
+      expect(window.location.pathname).toBe("/patients/pat_pranee_02/monitor");
+    });
+
+    fireEvent.click(screen.getByTestId("pt-nav-decision-audit"));
+    await waitFor(() => {
+      expect(window.location.pathname).toBe("/patients/pat_pranee_02/audit");
+    });
+
+    fireEvent.click(screen.getByTestId("pt-nav-sync-handoff"));
+    await waitFor(() => {
+      expect(window.location.pathname).toBe("/patients/pat_pranee_02/sync");
+      expect(document.getElementById("btn-copy-client-link")).toBeTruthy();
+    });
+
+    // Switch patient via sidebar dropdown while on sync module
+    fireEvent.change(screen.getByTestId("pt-patient-selector"), {
+      target: { value: "pat_wichai_03" },
+    });
+    await waitFor(() => {
+      expect(window.location.pathname).toBe("/patients/pat_wichai_03/sync");
+      expect(screen.getByTestId("pt-header-patient-name").textContent).toContain(
+        "Wichai Mankong"
+      );
+    });
+
+    // Simulate browser popstate back to dashboard
+    window.history.replaceState(null, "", "/dashboard");
+    fireEvent(window, new PopStateEvent("popstate"));
+    await waitFor(() => {
+      expect(screen.getByTestId("pt-dashboard-search")).toBeTruthy();
+    });
+
+    // Toggle language to Thai
+    fireEvent.click(screen.getByTestId("pt-lang-toggle"));
+    await waitFor(() => {
+      expect(screen.getByTestId("pt-header-patient-name").textContent).toContain(
+        "คุณวิชัย มั่นคง"
+      );
+      expect(document.documentElement.lang).toBe("th");
+    });
+
+    // Create new patient and confirm navigation straight to their Assessment screen
+    fireEvent.click(screen.getByTestId("pt-new-patient-btn"));
+    fireEvent.change(document.getElementById("new-patient-name-th")!, {
+      target: { value: "คุณมาลี ใจงาม" },
+    });
+    fireEvent.change(document.getElementById("new-patient-name-en")!, {
+      target: { value: "Malee Jaingam" },
+    });
+    fireEvent.click(screen.getByTestId("pt-modal-create-submit"));
+
+    await waitFor(() => {
+      expect(window.location.pathname).toMatch(/^\/patients\/pat_.*\/assessment$/);
+      expect(screen.getByTestId("pt-header-patient-name").textContent).toContain(
+        "คุณมาลี ใจงาม"
+      );
+      expect(document.getElementById("btn-save-baseline")).toBeTruthy();
+    });
+
+    repo.dispose();
+  });
+});

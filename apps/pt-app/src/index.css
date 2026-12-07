@@ -1,0 +1,48 @@
+@import "tailwindcss";
+@source "../../../packages/body-chart/src";
+
+@layer base {
+  :root {
+    color-scheme: light;
+    --pt-canvas: #F8FAFC;
+    --pt-surface: #FFFFFF;
+    --pt-border: #E2E8F0;
+    --pt-text-primary: #0F172A;
+    --pt-text-secondary: #475569;
+    --pt-primary: #0D9488;
+    --pt-primary-hover: #0F766E;
+    --pt-lock: #DC2626;
+    --pt-refer: #D97706;
+    --pt-cleared: #059669;
+  }
+
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    background-color: #F8FAFC;
+    color: #0F172A;
+    font-family: 'Inter', 'Noto Sans Thai', 'Sarabun', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  button:not(:disabled),
+  a[href],
+  select:not(:disabled),
+  input:not(:disabled),
+  textarea:not(:disabled) {
+    transition: color 150ms ease, background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  select:focus-visible,
+  input:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid #0D9488;
+    outline-offset: 2px;
+  }
+}

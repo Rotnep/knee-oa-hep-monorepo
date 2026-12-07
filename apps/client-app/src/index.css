@@ -1,0 +1,61 @@
+@import "tailwindcss";
+@source "../../../packages/body-chart/src";
+
+@layer base {
+  :root {
+    color-scheme: light;
+    --client-canvas: #FAFBF9;
+    --client-surface: #FFFFFF;
+    --client-text-primary: #111827;
+    --client-text-secondary: #1F2937;
+    --client-border: #9CA3AF;
+    --client-primary: #115E59;
+    --client-primary-hover: #0F4C47;
+    --client-lock-red: #991B1B;
+    --client-lock-bg: #FEF2F2;
+    --client-refer-amber: #78350F;
+    --client-refer-bg: #FFFBEB;
+    --client-cleared-green: #065F46;
+    --client-cleared-bg: #ECFDF5;
+  }
+
+  html {
+    margin: 0;
+    padding: 0;
+    font-size: 18px;
+    line-height: 1.6;
+    overflow-x: hidden;
+    background-color: #FAFBF9;
+    color: #111827;
+  }
+
+  body {
+    margin: 0;
+    padding: 0;
+    background-color: #FAFBF9;
+    color: #111827;
+    font-family: 'Noto Sans Thai', 'Sarabun', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 18px;
+    line-height: 1.6;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  button:not(:disabled),
+  a[href],
+  select:not(:disabled),
+  input:not(:disabled),
+  textarea:not(:disabled) {
+    transition: color 150ms ease, background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  select:focus-visible,
+  input:focus-visible,
+  textarea:focus-visible {
+    outline: 3px solid #115E59;
+    outline-offset: 2px;
+  }
+}

@@ -1,0 +1,511 @@
+import * as React from "react";
+import "@testing-library/jest-dom/vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import {
+  registerCondition,
+  type ClientBodyChartProps,
+  type ConditionPlugin,
+  type PTBodyChartProps,
+} from "@knee-oa/body-chart";
+import { evaluateKneeOAHEP } from "@knee-oa/core-engine";
+import {
+  createLocalDataRepository,
+  DataRepositoryProvider,
+  getLocalDateString,
+  type DataRepository,
+} from "@knee-oa/shared-storage";
+import type { ClientModuleProps } from "../../types";
+import { DailyCheckInModule } from "./DailyCheckInModule";
+
+const reposToDispose: Array<DataRepository & { dispose: () => void }> = [];
+
+function createTestRepo() {
+  const uniqueKey = `client_checkin_test_${Date.now()}_${Math.random()
+    .toString(36)
+    .slice(2, 9)}`;
+  const repo = createLocalDataRepository({
+    storageKey: uniqueKey,
+    channelName: `${uniqueKey}_chan`,
+    enableDevBridge: false,
+  });
+  reposToDispose.push(repo);
+  return repo;
+}
+
+afterEach(() => {
+  cleanup();
+  while (reposToDispose.length > 0) {
+    const repo = reposToDispose.pop();
+    repo?.dispose();
+  }
+  if (typeof window !== "undefined" && window.localStorage) {
+    window.localStorage.clear();
+  }
+});
+
+function renderWizard(
+  repo: DataRepository,
+  overrides: Partial<ClientModuleProps> = {}
+) {
+  const onNavigate = overrides.onNavigate ?? vi.fn();
+  const props: ClientModuleProps = {
+    activePatientId: overrides.activePatientId ?? "pat_somchai_01",
+    language: overrides.language ?? "th",
+    fontScale: overrides.fontScale ?? "normal",
+    onNavigate,
+  };
+
+  const rendered = render(
+    <DataRepositoryProvider repository={repo}>
+      <DailyCheckInModule {...props} />
+    </DataRepositoryProvider>
+  );
+
+  return { ...rendered, onNavigate, props };
+}
+
+describe("DailyCheckInModule", () => {
+  it("completes all 4 wizard steps for a fresh check-in and navigates to hep-plan", async () => {
+    const repo = createTestRepo();
+    const newPatient = await repo.createPatient({
+      full_name_th: "คุณทดสอบ ใหม่",
+      full_name_en: "Test New Patient",
+      age: 68,
+    });
+    await repo.savePTBaseline({
+      patient_id: newPatient.patient_id,
+      max_allowed_tier: 2,
+      pt_mmt_quad: 4,
+      pt_arom_flex: 115,
+    });
+
+    const { container, onNavigate } = renderWizard(repo, {
+      activePatientId: newPatient.patient_id,
+      language: "th",
+      fontScale: "normal",
+    });
+
+    // Step 1
+    expect(await screen.findByTestId("wizard-progress")).toHaveTextContent(
+      "ขั้นตอนที่ 1 จาก 4"
+    );
+    expect(screen.getByText("มีไข้ตัวร้อนไหม?")).toBeInTheDocument();
+    expect(
+      screen.getByText("ปวดเข่ามากตอนกลางคืนจนตื่นไหม?")
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("เข่าบวม แดง หรือร้อนผิดปกติไหม?")
+    ).toBeInTheDocument();
+
+    const feverNoBtn = container.querySelector("#btn-fever-no") as HTMLElement;
+    const feverYesBtn = container.querySelector("#btn-fever-yes") as HTMLElement;
+    const nightNoBtn = container.querySelector(
+      "#btn-night-pain-no"
+    ) as HTMLElement;
+    const swellingNoBtn = container.querySelector(
+      "#btn-swelling-no"
+    ) as HTMLElement;
+    expect(feverNoBtn).toHaveClass("min-h-[56px]");
+    expect(feverYesBtn).toHaveClass("min-h-[56px]");
+    expect(nightNoBtn).toHaveClass("min-h-[56px]");
+    expect(swellingNoBtn).toHaveClass("min-h-[56px]");
+
+    fireEvent.click(feverNoBtn);
+    fireEvent.click(nightNoBtn);
+    fireEvent.click(swellingNoBtn);
+
+    const nextBtn1 = container.querySelector("#btn-wizard-next") as HTMLElement;
+    expect(nextBtn1).toHaveClass("min-h-[62px]");
+    fireEvent.click(nextBtn1);
+
+    // Step 2
+    expect(await screen.findByTestId("wizard-progress")).toHaveTextContent(
+      "ขั้นตอนที่ 2 จาก 4"
+    );
+    const anteriorBtn = container.querySelector(
+      "#client-zone-btn-anterior"
+    ) as HTMLElement;
+    expect(anteriorBtn).toBeInTheDocument();
+    fireEvent.click(anteriorBtn);
+    expect(screen.getByTestId("client-zone-summary")).toHaveTextContent(
+      "ด้านหน้าเข่า"
+    );
+
+    fireEvent.click(container.querySelector("#btn-wizard-next") as HTMLElement);
+
+    // Step 3
+    expect(await screen.findByTestId("wizard-progress")).toHaveTextContent(
+      "ขั้นตอนที่ 3 จาก 4"
+    );
+    expect(screen.getByText("ระดับความปวดวันนี้ (0–10)")).toBeInTheDocument();
+
+    for (let score = 0; score <= 10; score++) {
+      const btn = container.querySelector(`#btn-nprs-${score}`) as HTMLElement;
+      expect(btn).toBeInTheDocument();
+      expect(btn).toHaveClass("min-h-[56px]");
+    }
+
+    fireEvent.click(container.querySelector("#btn-nprs-3") as HTMLElement);
+    expect(screen.getByTestId("nprs-live-readout")).toHaveTextContent("3 / 10");
+
+    const sharpBtn = container.querySelector(
+      "#btn-symptom-sharp"
+    ) as HTMLElement;
+    const tightBtn = container.querySelector(
+      "#btn-symptom-tight"
+    ) as HTMLElement;
+    expect(sharpBtn).toHaveClass("min-h-[56px]");
+    expect(tightBtn).toHaveClass("min-h-[56px]");
+    fireEvent.click(sharpBtn);
+    fireEvent.click(tightBtn);
+
+    const noteInput = container.querySelector(
+      "#input-daily-note"
+    ) as HTMLTextAreaElement;
+    fireEvent.change(noteInput, {
+      target: { value: "เดินขึ้นบันไดตึงเล็กน้อย" },
+    });
+
+    fireEvent.click(container.querySelector("#btn-wizard-next") as HTMLElement);
+
+    // Step 4
+    expect(await screen.findByTestId("wizard-progress")).toHaveTextContent(
+      "ขั้นตอนที่ 4 จาก 4"
+    );
+    expect(screen.getByTestId("review-safety-card")).toHaveTextContent(
+      "ไม่มีอาการเตือน"
+    );
+    expect(screen.getByTestId("review-zones-card")).toHaveTextContent(
+      "ด้านหน้าเข่า"
+    );
+    expect(screen.getByTestId("review-pain-card")).toHaveTextContent("3 / 10");
+    expect(screen.getByTestId("review-pain-card")).toHaveTextContent(
+      "ปวดแปล๊บๆ"
+    );
+    expect(screen.getByTestId("review-pain-card")).toHaveTextContent(
+      "รู้สึกตึง"
+    );
+    expect(screen.getByTestId("review-pain-card")).toHaveTextContent(
+      "เดินขึ้นบันไดตึงเล็กน้อย"
+    );
+
+    const submitBtn = container.querySelector(
+      "#btn-submit-checkin"
+    ) as HTMLElement;
+    expect(submitBtn).toHaveClass("min-h-[64px]");
+    fireEvent.click(submitBtn);
+
+    await waitFor(() => {
+      expect(onNavigate).toHaveBeenCalledWith("hep-plan");
+    });
+
+    const savedLog = await repo.getTodayLog(
+      newPatient.patient_id,
+      getLocalDateString()
+    );
+    expect(savedLog).not.toBeNull();
+    expect(savedLog?.checkin.nprs).toBe(3);
+    expect(savedLog?.checkin.pain_zones).toEqual(["anterior"]);
+    expect(savedLog?.checkin.symptom_qualities).toEqual(["sharp", "tight"]);
+    expect(savedLog?.checkin.daily_note).toBe("เดินขึ้นบันไดตึงเล็กน้อย");
+    expect(savedLog?.inference.status).toBe("CLEARED");
+  });
+
+  it("navigates back to home when clicking prev on Step 1", async () => {
+    const repo = createTestRepo();
+    const { container, onNavigate } = renderWizard(repo);
+
+    await screen.findByTestId("wizard-progress");
+    const prevBtn = container.querySelector("#btn-wizard-prev") as HTMLElement;
+    expect(prevBtn).toHaveClass("min-h-[56px]");
+    fireEvent.click(prevBtn);
+
+    expect(onNavigate).toHaveBeenCalledWith("home");
+  });
+
+  it("pre-populates existing today check-in for editing and updates repository", async () => {
+    const repo = createTestRepo();
+    const { container, onNavigate } = renderWizard(repo, {
+      activePatientId: "pat_pranee_02",
+      language: "th",
+    });
+
+    await screen.findByText("กำลังแก้ไขอาการที่บันทึกไว้แล้ววันนี้");
+
+    expect(container.querySelector("#btn-fever-no")).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+    expect(container.querySelector("#btn-night-pain-yes")).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+    expect(container.querySelector("#btn-swelling-yes")).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+
+    // Clear Pranee's night pain & swelling to convert LOCK_HEP -> CLEARED
+    fireEvent.click(
+      container.querySelector("#btn-night-pain-no") as HTMLElement
+    );
+    fireEvent.click(container.querySelector("#btn-swelling-no") as HTMLElement);
+    fireEvent.click(container.querySelector("#btn-wizard-next") as HTMLElement);
+
+    // Step 2 should pre-populate diffuse
+    await screen.findByTestId("wizard-step-2");
+    expect(screen.getByTestId("client-zone-summary")).toHaveTextContent(
+      "ปวดทั่วทั้งเข่า"
+    );
+
+    fireEvent.click(container.querySelector("#btn-wizard-next") as HTMLElement);
+
+    // Step 3 should pre-populate NPRS 8 & sharp/dull
+    await screen.findByTestId("wizard-step-3");
+    expect(container.querySelector("#btn-nprs-8")).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+    expect(container.querySelector("#btn-symptom-sharp")).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+    expect(container.querySelector("#btn-symptom-dull")).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+
+    // Lower NPRS to 3
+    fireEvent.click(container.querySelector("#btn-nprs-3") as HTMLElement);
+    fireEvent.click(container.querySelector("#btn-wizard-next") as HTMLElement);
+
+    // Submit Step 4
+    await screen.findByTestId("wizard-step-4");
+    fireEvent.click(
+      container.querySelector("#btn-submit-checkin") as HTMLElement
+    );
+
+    await waitFor(() => {
+      expect(onNavigate).toHaveBeenCalledWith("hep-plan");
+    });
+
+    const updated = await repo.getTodayLog(
+      "pat_pranee_02",
+      getLocalDateString()
+    );
+    expect(updated?.checkin.red_flag_severe_night_pain).toBe(false);
+    expect(updated?.checkin.acute_swelling_warmth).toBe(false);
+    expect(updated?.checkin.nprs).toBe(3);
+    expect(updated?.inference.status).toBe("CLEARED");
+  });
+
+  it("supports 'No pain today' selection on Step 2 and clears selected zones + sets NPRS to 0", async () => {
+    const repo = createTestRepo();
+    const { container } = renderWizard(repo, {
+      activePatientId: "pat_somchai_01",
+    });
+
+    await screen.findByTestId("wizard-step-1");
+    fireEvent.click(container.querySelector("#btn-wizard-next") as HTMLElement);
+
+    await screen.findByTestId("wizard-step-2");
+    fireEvent.click(
+      container.querySelector("#client-zone-btn-no-pain") as HTMLElement
+    );
+    expect(screen.getByTestId("client-zone-summary")).toHaveTextContent(
+      "ไม่มีอาการปวดวันนี้"
+    );
+
+    fireEvent.click(container.querySelector("#btn-wizard-next") as HTMLElement);
+    await screen.findByTestId("wizard-step-3");
+    expect(container.querySelector("#btn-nprs-0")).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+  });
+
+  it("scales body font size cleanly between normal (18px) and xlarge (22px) and supports English", async () => {
+    const repo = createTestRepo();
+    const { container, rerender } = render(
+      <DataRepositoryProvider repository={repo}>
+        <DailyCheckInModule
+          activePatientId="pat_somchai_01"
+          language="en"
+          fontScale="normal"
+          onNavigate={vi.fn()}
+        />
+      </DataRepositoryProvider>
+    );
+
+    const wizard = await screen.findByTestId("daily-checkin-wizard");
+    expect(wizard).toHaveStyle({ fontSize: "18px" });
+    expect(screen.getByTestId("wizard-progress")).toHaveTextContent(
+      "Step 1 of 4"
+    );
+
+    rerender(
+      <DataRepositoryProvider repository={repo}>
+        <DailyCheckInModule
+          activePatientId="pat_somchai_01"
+          language="en"
+          fontScale="xlarge"
+          onNavigate={vi.fn()}
+        />
+      </DataRepositoryProvider>
+    );
+
+    expect(
+      container.querySelector('[data-testid="daily-checkin-wizard"]')
+    ).toHaveStyle({ fontSize: "22px" });
+  });
+
+  it("resolves condition plugin dynamically via getConditionPlugin for Step 2 body chart", async () => {
+    const CustomClientChart: React.FC<ClientBodyChartProps> = ({
+      selectedZones,
+      onChange,
+    }) => (
+      <div data-testid="custom-plugin-chart">
+        <button
+          type="button"
+          onClick={() => onChange(["groin"])}
+          className="min-h-[56px]"
+        >
+          Custom Zone ({selectedZones.join(",")})
+        </button>
+      </div>
+    );
+
+    const CustomPTChart: React.FC<PTBodyChartProps> = () => <div />;
+
+    const customPlugin: ConditionPlugin = {
+      conditionId: "test_hip_oa",
+      name_en: "Hip OA",
+      name_th: "ข้อสะโพกเสื่อม",
+      zones: [
+        {
+          id: "groin",
+          label_th: "ขาหนีบ",
+          label_en: "Groin",
+          view: "anterior",
+        },
+      ],
+      examFieldsSchema: [],
+      ClientBodyChart: CustomClientChart,
+      PTBodyChart: CustomPTChart,
+      engineRunner: evaluateKneeOAHEP,
+    };
+    registerCondition(customPlugin);
+
+    const repo = createTestRepo();
+    const hipPatient = await repo.createPatient({
+      full_name_th: "คุณสะโพก ทดสอบ",
+      full_name_en: "Hip Test",
+      age: 70,
+      condition_id: "test_hip_oa",
+    });
+
+    const { container } = renderWizard(repo, {
+      activePatientId: hipPatient.patient_id,
+    });
+
+    await screen.findByTestId("wizard-step-1");
+    fireEvent.click(container.querySelector("#btn-wizard-next") as HTMLElement);
+
+    expect(await screen.findByTestId("custom-plugin-chart")).toBeInTheDocument();
+  });
+
+  it("submits LOCK_HEP when fever is selected and REFER_PT_REASSESS when numbness is selected", async () => {
+    const repo = createTestRepo();
+    const patient = await repo.createPatient({
+      full_name_th: "คุณทดสอบ ความปลอดภัย",
+      full_name_en: "Safety Test",
+      age: 71,
+    });
+    await repo.savePTBaseline({
+      patient_id: patient.patient_id,
+      max_allowed_tier: 3,
+    });
+
+    // Case 1: Fever -> LOCK_HEP
+    const onNavigate = vi.fn();
+    const { container, rerender } = render(
+      <DataRepositoryProvider repository={repo}>
+        <DailyCheckInModule
+          activePatientId={patient.patient_id}
+          language="th"
+          fontScale="normal"
+          onNavigate={onNavigate}
+        />
+      </DataRepositoryProvider>
+    );
+
+    await screen.findByTestId("wizard-step-1");
+    fireEvent.click(container.querySelector("#btn-fever-yes") as HTMLElement);
+    fireEvent.click(container.querySelector("#btn-wizard-next") as HTMLElement);
+    await screen.findByTestId("wizard-step-2");
+    fireEvent.click(container.querySelector("#btn-wizard-next") as HTMLElement);
+    await screen.findByTestId("wizard-step-3");
+    fireEvent.click(container.querySelector("#btn-nprs-2") as HTMLElement);
+    fireEvent.click(container.querySelector("#btn-wizard-next") as HTMLElement);
+    await screen.findByTestId("wizard-step-4");
+    fireEvent.click(
+      container.querySelector("#btn-submit-checkin") as HTMLElement
+    );
+
+    await waitFor(async () => {
+      const log = await repo.getTodayLog(
+        patient.patient_id,
+        getLocalDateString()
+      );
+      expect(log?.inference.status).toBe("LOCK_HEP");
+      expect(log?.inference.recommended_exercises).toEqual([]);
+    });
+
+    // Case 2: Switch to pat_somchai_01 -> resets to Step 1 and loads Somchai's check-in
+    rerender(
+      <DataRepositoryProvider repository={repo}>
+        <DailyCheckInModule
+          activePatientId="pat_somchai_01"
+          language="th"
+          fontScale="normal"
+          onNavigate={onNavigate}
+        />
+      </DataRepositoryProvider>
+    );
+
+    expect(await screen.findByTestId("wizard-step-1")).toBeInTheDocument();
+    expect(
+      await screen.findByText("กำลังแก้ไขอาการที่บันทึกไว้แล้ววันนี้")
+    ).toBeInTheDocument();
+
+    // Update Somchai with numbness -> REFER_PT_REASSESS
+    fireEvent.click(container.querySelector("#btn-wizard-next") as HTMLElement);
+    await screen.findByTestId("wizard-step-2");
+    fireEvent.click(container.querySelector("#btn-wizard-next") as HTMLElement);
+    await screen.findByTestId("wizard-step-3");
+    fireEvent.click(
+      container.querySelector("#btn-symptom-numb") as HTMLElement
+    );
+    fireEvent.click(container.querySelector("#btn-wizard-next") as HTMLElement);
+    await screen.findByTestId("wizard-step-4");
+    fireEvent.click(
+      container.querySelector("#btn-submit-checkin") as HTMLElement
+    );
+
+    await waitFor(async () => {
+      const log = await repo.getTodayLog(
+        "pat_somchai_01",
+        getLocalDateString()
+      );
+      expect(log?.inference.status).toBe("REFER_PT_REASSESS");
+      expect(log?.inference.recommended_exercises).toEqual([]);
+    });
+  });
+});
