@@ -49,10 +49,6 @@ describe("PT App URL routing helpers", () => {
       moduleId: "decision-audit",
       patientIdFromUrl: "pat_wichai_03",
     });
-    expect(parseLocationToRoute("/patients/pat_somchai_01/sync", "")).toEqual({
-      moduleId: "sync-handoff",
-      patientIdFromUrl: "pat_somchai_01",
-    });
   });
 
   it("builds canonical URL paths for every module", () => {
@@ -65,9 +61,6 @@ describe("PT App URL routing helpers", () => {
     );
     expect(buildPathForRoute("decision-audit", "pat_somchai_01")).toBe(
       "/patients/pat_somchai_01/audit"
-    );
-    expect(buildPathForRoute("sync-handoff", "pat_somchai_01")).toBe(
-      "/patients/pat_somchai_01/sync"
     );
   });
 });
@@ -360,18 +353,15 @@ describe("Full App shell integration", () => {
       expect(window.location.pathname).toBe("/patients/pat_pranee_02/audit");
     });
 
-    fireEvent.click(screen.getByTestId("pt-nav-sync-handoff"));
-    await waitFor(() => {
-      expect(window.location.pathname).toBe("/patients/pat_pranee_02/sync");
-      expect(document.getElementById("btn-copy-client-link")).toBeTruthy();
-    });
+    // Verify Sync & Handoff menu was removed from PT App
+    expect(screen.queryByTestId("pt-nav-sync-handoff")).toBeNull();
 
-    // Switch patient via sidebar dropdown while on sync module
+    // Switch patient via sidebar dropdown while on decision-audit module
     fireEvent.change(screen.getByTestId("pt-patient-selector"), {
       target: { value: "pat_wichai_03" },
     });
     await waitFor(() => {
-      expect(window.location.pathname).toBe("/patients/pat_wichai_03/sync");
+      expect(window.location.pathname).toBe("/patients/pat_wichai_03/audit");
       expect(screen.getByTestId("pt-header-patient-name").textContent).toContain(
         "Wichai Mankong"
       );
@@ -411,6 +401,46 @@ describe("Full App shell integration", () => {
       expect(document.getElementById("btn-save-baseline")).toBeTruthy();
     });
 
+    repo.dispose();
+  });
+
+  it("allows PT to delete a patient under care with confirmation modal", async () => {
+    const repo = createLocalDataRepository({
+      storageKey: `test_pt_delete_${Date.now()}`,
+      channelName: `test_pt_delete_ch_${Date.now()}`,
+      enableDevBridge: false,
+    });
+
+    window.history.replaceState(null, "", "/dashboard");
+
+    render(
+      <DataRepositoryProvider repository={repo}>
+        <DashboardModule
+          activePatientId="pat_wichai_03"
+          onSelectPatient={vi.fn()}
+          onNavigate={vi.fn()}
+          language="th"
+        />
+      </DataRepositoryProvider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId("btn-delete-pat_wichai_03")).toBeTruthy();
+    });
+
+    fireEvent.click(screen.getByTestId("btn-delete-pat_wichai_03"));
+    await waitFor(() => {
+      expect(screen.getByTestId("pt-delete-patient-modal")).toBeTruthy();
+    });
+
+    fireEvent.click(screen.getByTestId("btn-confirm-delete-patient"));
+    await waitFor(() => {
+      expect(screen.queryByTestId("pt-delete-patient-modal")).toBeNull();
+      expect(screen.queryByTestId("btn-delete-pat_wichai_03")).toBeNull();
+    });
+
+    const remaining = await repo.listPatients();
+    expect(remaining.some((p) => p.patient_id === "pat_wichai_03")).toBe(false);
     repo.dispose();
   });
 });

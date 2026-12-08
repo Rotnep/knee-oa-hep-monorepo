@@ -1,6 +1,7 @@
 import * as React from "react";
-import { AlertCircle, CheckCircle2, X } from "lucide-react";
+import { AlertCircle, CheckCircle2, ClipboardList, X } from "lucide-react";
 import {
+  getLocalDateString,
   useDataRepository,
   type PatientOverview,
 } from "@knee-oa/shared-storage";
@@ -76,6 +77,49 @@ export function App(): React.ReactElement {
   const [isLoadingOverviews, setIsLoadingOverviews] =
     React.useState<boolean>(true);
   const [syncNotice, setSyncNotice] = React.useState<string | null>(null);
+  const [checkInPromptBanner, setCheckInPromptBanner] =
+    React.useState<boolean>(false);
+  const autoPromptedKeyRef = React.useRef<string | null>(null);
+
+  const todayYmd = getLocalDateString();
+  const effectivePatientId =
+    activePatientId || overviews[0]?.patient.patient_id || "";
+  const activeOverview = React.useMemo(
+    () =>
+      overviews.find((ov) => ov.patient.patient_id === effectivePatientId) ??
+      null,
+    [overviews, effectivePatientId]
+  );
+  const hasLoggedToday = Boolean(
+    activeOverview?.latestLog &&
+      activeOverview.latestLog.checkin.date === todayYmd
+  );
+
+  // Auto-open Daily Check-In for new users or patients who have not logged today's symptoms yet
+  React.useEffect(() => {
+    if (isLoadingOverviews || !activeOverview || !effectivePatientId) return;
+
+    if (hasLoggedToday) {
+      setCheckInPromptBanner(false);
+      return;
+    }
+
+    const promptKey = `${effectivePatientId}:${todayYmd}`;
+    if (autoPromptedKeyRef.current !== promptKey) {
+      autoPromptedKeyRef.current = promptKey;
+      if (activeModuleId !== "daily-history") {
+        setActiveModuleId("daily-checkin");
+        setCheckInPromptBanner(true);
+      }
+    }
+  }, [
+    isLoadingOverviews,
+    activeOverview,
+    effectivePatientId,
+    hasLoggedToday,
+    todayYmd,
+    activeModuleId,
+  ]);
 
   // Explicitly sync root html & body fontSize so rem utilities and getComputedStyle(document.body).fontSize reflect 18px / 22px
   React.useEffect(() => {
@@ -174,20 +218,37 @@ export function App(): React.ReactElement {
     return () => window.removeEventListener("popstate", handlePopState);
   }, []);
 
-  const handleNavigate = React.useCallback((moduleId: ClientModuleId) => {
-    setActiveModuleId(moduleId);
-    if (
-      typeof window !== "undefined" &&
-      typeof window.scrollTo === "function" &&
-      !(typeof navigator !== "undefined" && /jsdom/i.test(navigator.userAgent))
-    ) {
-      try {
-        window.scrollTo({ top: 0, behavior: "smooth" });
-      } catch {
-        // Ignore in headless environments
+  const handleNavigate = React.useCallback(
+    (moduleId: ClientModuleId) => {
+      if (
+        moduleId === "hep-plan" &&
+        !isLoadingOverviews &&
+        activeOverview &&
+        !hasLoggedToday
+      ) {
+        setActiveModuleId("daily-checkin");
+        setCheckInPromptBanner(true);
+      } else {
+        setActiveModuleId(moduleId);
+        if (moduleId !== "daily-checkin") {
+          setCheckInPromptBanner(false);
+        }
       }
-    }
-  }, []);
+
+      if (
+        typeof window !== "undefined" &&
+        typeof window.scrollTo === "function" &&
+        !(typeof navigator !== "undefined" && /jsdom/i.test(navigator.userAgent))
+      ) {
+        try {
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        } catch {
+          // Ignore in headless environments
+        }
+      }
+    },
+    [isLoadingOverviews, activeOverview, hasLoggedToday]
+  );
 
   const handleSelectPatient = React.useCallback((patientId: string) => {
     const trimmed = patientId.trim();
@@ -220,9 +281,6 @@ export function App(): React.ReactElement {
   const activeModule = getClientModuleById(activeModuleId);
   const ActiveModuleComponent = activeModule.component;
 
-  const effectivePatientId =
-    activePatientId || overviews[0]?.patient.patient_id || "";
-
   return (
     <div className="flex min-h-screen w-full flex-col overflow-x-hidden bg-[#FAFBF9] text-[#111827]">
       <SeniorTopBar
@@ -238,6 +296,35 @@ export function App(): React.ReactElement {
       />
 
       <main className="mx-auto w-full max-w-2xl flex-1 px-3 pt-3 pb-36 space-y-3 sm:px-4 sm:pt-6 sm:space-y-4">
+        {checkInPromptBanner && activeModule.id === "daily-checkin" && !hasLoggedToday && (
+          <div
+            role="region"
+            aria-label={
+              language === "th"
+                ? "แจ้งเตือนบันทึกอาการประจำวันก่อนออกกำลังกาย"
+                : "Daily check-in required notice"
+            }
+            data-testid="checkin-required-banner"
+            className="flex items-start gap-3 rounded-2xl border-2 border-[#0F766E] bg-[#F0FDFA] p-4 text-[#111827]"
+          >
+            <ClipboardList
+              className="mt-0.5 h-6 w-6 shrink-0 text-[#0F766E]"
+              aria-hidden="true"
+            />
+            <div className="space-y-1">
+              <p className="text-[1rem] font-bold text-[#0F766E]">
+                {language === "th"
+                  ? "เช็กอาการประจำวันก่อนเริ่มออกกำลังกาย"
+                  : "Daily Check-In Required Before Exercise"}
+              </p>
+              <p className="text-[0.95rem] font-medium text-[#111827]">
+                {language === "th"
+                  ? "กรุณาบันทึกอาการวันนี้ก่อน เพื่อให้ระบบแนะนำท่าออกกำลังกายที่ปลอดภัยและช่วยนักกายภาพบำบัดติดตามอาการของคุณ"
+                  : "Please log today's symptoms first so we can recommend safe exercises and help your PT monitor your progress."}
+              </p>
+            </div>
+          </div>
+        )}
         {importError && (
           <div
             role="alert"

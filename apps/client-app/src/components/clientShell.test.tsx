@@ -488,4 +488,49 @@ describe("Full Client App shell integration", () => {
 
     targetRepo.dispose();
   });
+
+  it("auto-opens Daily Check-In before exercise for a new patient without today's log and blocks hep-plan until logged", async () => {
+    const repo = createLocalDataRepository({
+      storageKey: `test_client_new_pat_${Date.now()}`,
+      channelName: `test_client_new_pat_ch_${Date.now()}`,
+      enableDevBridge: false,
+    });
+    const newPatient = await repo.createPatient({
+      full_name_th: "คุณสมหญิง ใหม่เอี่ยม",
+      full_name_en: "Somying Newuser",
+      age: 68,
+    });
+
+    window.history.replaceState(
+      null,
+      "",
+      `/?patient=${encodeURIComponent(newPatient.patient_id)}`
+    );
+
+    render(
+      <DataRepositoryProvider repository={repo}>
+        <App />
+      </DataRepositoryProvider>
+    );
+
+    // Automatically opens Daily Check-In wizard with reassuring banner
+    await waitFor(() => {
+      expect(screen.getByTestId("checkin-required-banner")).toBeTruthy();
+      expect(screen.getByTestId("wizard-step-1")).toBeTruthy();
+    });
+
+    // User can still tap Home, then tapping HEP Plan routes straight back to Daily Check-In
+    fireEvent.click(document.getElementById("nav-tab-home")!);
+    await waitFor(() => {
+      expect(screen.getByTestId("home-greeting")).toBeTruthy();
+    });
+
+    fireEvent.click(document.getElementById("nav-tab-hep-plan")!);
+    await waitFor(() => {
+      expect(screen.getByTestId("checkin-required-banner")).toBeTruthy();
+      expect(screen.getByTestId("wizard-step-1")).toBeTruthy();
+    });
+
+    repo.dispose();
+  });
 });

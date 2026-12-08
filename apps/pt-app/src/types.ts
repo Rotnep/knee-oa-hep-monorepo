@@ -5,8 +5,7 @@ export type PTModuleId =
   | "dashboard"
   | "assessment"
   | "patient-monitor"
-  | "decision-audit"
-  | "sync-handoff";
+  | "decision-audit";
 
 export interface PTModuleProps {
   activePatientId: string;
@@ -22,6 +21,6 @@ export interface AppModuleConfig {
   description_en: string;
   description_th: string;
   requiresPatient: boolean;
-  iconName: "LayoutDashboard" | "ClipboardCheck" | "Activity" | "GitBranch" | "Share2";
+  iconName: "LayoutDashboard" | "ClipboardCheck" | "Activity" | "GitBranch";
   component: ComponentType<PTModuleProps>;
 }

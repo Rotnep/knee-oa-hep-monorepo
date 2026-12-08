@@ -365,6 +365,7 @@ describe("@knee-oa/shared-storage", () => {
       listPatients: listPatientsSpy,
       getPatient: async (id) => (id === mockPatient.patient_id ? mockPatient : null),
       createPatient: async () => mockPatient,
+      deletePatient: async () => {},
       getPTBaseline: async () => null,
       savePTBaseline: async (b) => b,
       submitDailyCheckIn: async () => {

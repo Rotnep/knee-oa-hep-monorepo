@@ -6,7 +6,6 @@ import {
   GitBranch,
   Languages,
   LayoutDashboard,
-  Share2,
   Stethoscope,
   X,
 } from "lucide-react";
@@ -35,7 +34,6 @@ const MODULE_ICONS: Record<
   ClipboardCheck,
   Activity,
   GitBranch,
-  Share2,
 };
 
 const STATUS_MARKER: Record<string, string> = {

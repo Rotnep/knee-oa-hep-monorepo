@@ -285,4 +285,26 @@ describe("SupabaseDataRepository (Production Adapter)", () => {
     expect(supaResult.mode).toBe("supabase");
     expect(supaResult.repository).toBeInstanceOf(SupabaseDataRepository);
   });
+
+  it("deletes a patient under PT care and notifies listeners", async () => {
+    const mock = createMockSupabaseClient();
+    const repo = createSupabaseDataRepository({
+      supabaseUrl: "https://demo.supabase.co",
+      supabaseAnonKey: "anon-key",
+      client: mock.client,
+    });
+
+    const before = await repo.listPatients();
+    expect(before).toHaveLength(3);
+
+    const listener = vi.fn();
+    const unsub = repo.subscribe(listener);
+    await repo.deletePatient("pat_wichai_03");
+    unsub();
+
+    expect(listener).toHaveBeenCalled();
+    const after = await repo.listPatients();
+    expect(after).toHaveLength(2);
+    expect(after.some((p) => p.patient_id === "pat_wichai_03")).toBe(false);
+  });
 });

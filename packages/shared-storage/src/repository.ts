@@ -76,6 +76,7 @@ export interface DataRepository {
   listPatients(): Promise<PatientProfile[]>;
   getPatient(patientId: string): Promise<PatientProfile | null>;
   createPatient(input: CreatePatientInput): Promise<PatientProfile>;
+  deletePatient(patientId: string): Promise<void>;
   getPTBaseline(patientId: string): Promise<PTBaselineAssessment | null>;
   savePTBaseline(baseline: SavePTBaselineInput): Promise<PTBaselineAssessment>;
   submitDailyCheckIn(input: SubmitDailyCheckInInput): Promise<DailyLogRecord>;

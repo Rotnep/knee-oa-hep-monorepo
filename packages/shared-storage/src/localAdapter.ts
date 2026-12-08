@@ -775,6 +775,15 @@ export function createLocalDataRepository(
       return deepClone(profile);
     },
 
+    async deletePatient(patientId: string): Promise<void> {
+      syncFromStorageIfNewer();
+      if (!db.bundles[patientId]) {
+        return;
+      }
+      delete db.bundles[patientId];
+      commitLocalMutation();
+    },
+
     async getPTBaseline(patientId: string): Promise<PTBaselineAssessment | null> {
       syncFromStorageIfNewer();
       const bundle = db.bundles[patientId];

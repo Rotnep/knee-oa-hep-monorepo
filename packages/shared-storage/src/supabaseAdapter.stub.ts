@@ -121,6 +121,11 @@ export class SupabaseDataRepositoryStub implements DataRepository {
     return this.notImplemented("createPatient");
   }
 
+  async deletePatient(_patientId: string): Promise<void> {
+    // TODO: DELETE FROM public.patients WHERE patient_id = $1;
+    return this.notImplemented("deletePatient");
+  }
+
   async getPTBaseline(
     _patientId: string
   ): Promise<PTBaselineAssessment | null> {

@@ -393,6 +393,18 @@ export class SupabaseDataRepository implements DataRepository {
     return mapPatientRow(data as PatientRow);
   }
 
+  async deletePatient(patientId: string): Promise<void> {
+    await this.ensureSeededIfEmpty();
+    const { error } = await this.client
+      .from("patients")
+      .delete()
+      .eq("patient_id", patientId)
+      .eq("clinic_id", this.clinicId);
+
+    if (error) throw new Error(`deletePatient failed: ${error.message}`);
+    this.notifyListeners();
+  }
+
   async getPTBaseline(patientId: string): Promise<PTBaselineAssessment | null> {
     await this.ensureSeededIfEmpty();
     const { data, error } = await this.client

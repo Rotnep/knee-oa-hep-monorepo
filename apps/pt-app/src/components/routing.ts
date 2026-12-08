@@ -11,8 +11,6 @@ const SUBPATH_TO_MODULE: Record<string, PTModuleId> = {
   "patient-monitor": "patient-monitor",
   audit: "decision-audit",
   "decision-audit": "decision-audit",
-  sync: "sync-handoff",
-  "sync-handoff": "sync-handoff",
 };
 
 function safeDecode(segment: string): string {
@@ -67,8 +65,6 @@ export function buildPathForRoute(
       return `/patients/${encodedId}/monitor`;
     case "decision-audit":
       return `/patients/${encodedId}/audit`;
-    case "sync-handoff":
-      return `/patients/${encodedId}/sync`;
     default:
       return "/dashboard";
   }

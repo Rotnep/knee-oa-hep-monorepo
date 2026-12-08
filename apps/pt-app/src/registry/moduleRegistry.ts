@@ -3,7 +3,6 @@ import { DashboardModule } from "../modules/dashboard";
 import { AssessmentModule } from "../modules/assessment";
 import { PatientMonitorModule } from "../modules/patient-monitor";
 import { DecisionAuditModule } from "../modules/decision-audit";
-import { SyncHandoffModule } from "../modules/sync-handoff";
 
 export const PT_APP_MODULES: AppModuleConfig[] = [
   {
@@ -53,18 +52,6 @@ export const PT_APP_MODULES: AppModuleConfig[] = [
     requiresPatient: true,
     iconName: "GitBranch",
     component: DecisionAuditModule,
-  },
-  {
-    id: "sync-handoff",
-    label_en: "Sync & Handoff",
-    label_th: "ซิงก์ & ส่งต่อข้อมูล",
-    description_en:
-      "Client App demo link, KEOA1 sync payload, JSON backup/import, and seed reset",
-    description_th:
-      "สร้างลิงก์ Client App รหัส KEOA1 สำรอง/นำเข้า JSON และรีเซ็ตข้อมูลตัวอย่าง",
-    requiresPatient: true,
-    iconName: "Share2",
-    component: SyncHandoffModule,
   },
 ];
 
