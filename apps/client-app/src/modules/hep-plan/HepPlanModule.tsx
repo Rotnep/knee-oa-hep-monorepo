@@ -375,7 +375,11 @@ export function HepPlanModule({
         )}
 
         {/* 2-3 Exercise Cards */}
-        <div className="space-y-5">
+        <div
+          className={`grid grid-cols-1 gap-5 ${
+            exercises.length > 1 ? "lg:grid-cols-2 lg:items-start lg:gap-6" : ""
+          }`}
+        >
           {exercises.map((exercise, idx) => (
             <ExerciseCard
               key={exercise.id}
@@ -390,7 +394,7 @@ export function HepPlanModule({
         </div>
 
         {/* Vertical Footer Navigation Buttons */}
-        <div className="flex flex-col gap-3.5 pt-2">
+        <div className="flex flex-col gap-3.5 pt-2 sm:flex-row sm:gap-4">
           <button
             id="btn-edit-checkin-from-hep"
             type="button"

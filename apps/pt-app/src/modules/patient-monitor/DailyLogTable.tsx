@@ -71,7 +71,7 @@ export function DailyLogTable({
             : "No daily check-in records found in the selected date range."}
         </div>
       ) : (
-        <div className="divide-y divide-slate-100">
+        <div className="grid grid-cols-1 divide-y divide-slate-100 xl:grid-cols-2 xl:gap-4 xl:divide-y-0 xl:p-5">
           {logs.map((record) => {
             const { checkin, inference } = record;
             const painMeta = getPainLevelMeta(checkin.nprs);
@@ -99,7 +99,7 @@ export function DailyLogTable({
               <article
                 key={checkin.log_id || checkin.date}
                 data-testid={`daily-log-row-${checkin.date}`}
-                className={`p-4 transition-colors sm:p-5 ${
+                className={`p-4 transition-colors sm:p-5 xl:rounded-xl xl:border xl:border-slate-200 ${
                   isHighlighted
                     ? "bg-teal-50/50"
                     : inference.status === "LOCK_HEP"

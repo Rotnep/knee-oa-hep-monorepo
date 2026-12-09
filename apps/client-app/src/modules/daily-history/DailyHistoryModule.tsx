@@ -219,17 +219,19 @@ export function DailyHistoryModule({
           </button>
         </section>
       ) : (
-        <>
-          <SevenDayPainChart
-            dates={sevenDayDates}
-            todayDate={todayDate}
-            logsByDate={logsByDate}
-            language={language}
-          />
+        <div className="flex flex-col gap-5 lg:grid lg:grid-cols-12 lg:items-start lg:gap-6">
+          <div className="min-w-0 lg:col-span-5">
+            <SevenDayPainChart
+              dates={sevenDayDates}
+              todayDate={todayDate}
+              logsByDate={logsByDate}
+              language={language}
+            />
+          </div>
 
           <section
             aria-labelledby="history-cards-heading"
-            className="space-y-4"
+            className="min-w-0 space-y-4 lg:col-span-7"
           >
             <h2
               id="history-cards-heading"
@@ -257,7 +259,7 @@ export function DailyHistoryModule({
               ))}
             </div>
           </section>
-        </>
+        </div>
       )}
     </div>
   );

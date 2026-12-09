@@ -295,7 +295,7 @@ export function App(): React.ReactElement {
         onGoHome={() => handleNavigate("home")}
       />
 
-      <main className="mx-auto w-full max-w-xl flex-1 px-3 pt-3 pb-36 space-y-3 sm:px-4 sm:pt-6 sm:space-y-4">
+      <main className="mx-auto w-full max-w-xl flex-1 px-3 pt-3 pb-36 space-y-3 sm:px-5 sm:pt-6 sm:space-y-4 md:max-w-2xl lg:max-w-5xl lg:px-8 lg:pb-32 lg:space-y-5">
         {checkInPromptBanner && activeModule.id === "daily-checkin" && !hasLoggedToday && (
           <div
             role="region"

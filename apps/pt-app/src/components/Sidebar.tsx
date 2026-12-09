@@ -227,7 +227,7 @@ export function Sidebar({
   return (
     <>
       {/* Desktop persistent sidebar */}
-      <aside className="hidden lg:block lg:w-72 lg:shrink-0">
+      <aside className="hidden lg:block lg:w-64 lg:shrink-0 xl:w-72">
         <div className="sticky top-0 h-screen">{sidebarContent}</div>
       </aside>
 

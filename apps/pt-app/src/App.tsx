@@ -222,7 +222,7 @@ export function App(): React.ReactElement {
         />
 
         <main className="flex-1">
-          <div className="mx-auto max-w-4xl px-4 py-5 sm:px-6 space-y-5">
+          <div className="mx-auto w-full max-w-7xl px-3.5 py-4 sm:px-6 sm:py-5 lg:px-8 lg:py-6 space-y-5">
             {importError && (
               <div className="flex items-center justify-between gap-3 rounded-lg border border-[#FCA5A5] bg-[#FEF2F2] px-4 py-2.5 text-xs font-medium text-[#DC2626]">
                 <div className="flex items-center gap-2">

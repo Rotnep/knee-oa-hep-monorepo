@@ -37,7 +37,7 @@ export function BottomNav({
       aria-label={language === "th" ? "เมนูหลักด้านล่าง" : "Primary navigation"}
       className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-[#9CA3AF] bg-white shadow-[0_-4px_16px_rgba(17,24,39,0.08)]"
     >
-      <div className="mx-auto grid w-full max-w-2xl grid-cols-3 gap-4 px-2 py-2.5 sm:px-4">
+      <div className="mx-auto grid w-full max-w-2xl grid-cols-3 gap-4 px-2 py-2.5 sm:px-4 lg:max-w-4xl lg:gap-5 lg:px-8">
         {navModules.map((mod) => {
           const isActive = activeModuleId === mod.id;
           const label = language === "th" ? mod.label_th : mod.label_en;
@@ -50,14 +50,14 @@ export function BottomNav({
               data-testid={`bottom-nav-${mod.id}`}
               onClick={() => onNavigate(mod.id)}
               aria-current={isActive ? "page" : undefined}
-              className={`flex min-h-[60px] w-full min-w-0 flex-col items-center justify-center gap-1 rounded-2xl border-2 px-1.5 py-2 text-center cursor-pointer ${
+              className={`flex min-h-[60px] w-full min-w-0 flex-col items-center justify-center gap-1 rounded-2xl lg:flex-row lg:gap-2.5 border-2 px-1.5 py-2 text-center cursor-pointer ${
                 isActive
                   ? "border-[#115E59] bg-[#115E59] text-white shadow-sm"
                   : "border-[#6B7280] bg-[#FAFBF9] text-[#111827] hover:border-[#115E59] hover:bg-[#F0FDFA]"
               }`}
             >
               {renderModuleIcon(mod.iconName)}
-              <span className="w-full text-[1rem] font-bold leading-snug break-words">
+              <span className="w-full text-[1rem] font-bold leading-snug break-words lg:w-auto">
                 {label}
               </span>
             </button>

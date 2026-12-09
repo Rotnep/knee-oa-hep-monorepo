@@ -639,9 +639,9 @@ export function AssessmentModule({
       ) : null}
 
       {/* Vertical-First Single-Column Clinical Assessment Workflow */}
-      <div className="flex flex-col gap-6">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-12 xl:items-start">
         {/* Section 1: Dynamic Body Chart + Findings + Symptom Summary */}
-        <section className="flex flex-col gap-5">
+        <section className="flex flex-col gap-5 xl:col-span-5">
           <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-2xs">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
               <h2 className="text-base font-bold text-slate-900">
@@ -719,7 +719,7 @@ export function AssessmentModule({
         </section>
 
         {/* Section 2: Physical Exam + Live Defaults + Safety Ceiling + Save */}
-        <section className="flex flex-col gap-5">
+        <section className="flex flex-col gap-5 xl:col-span-7">
           <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-2xs">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
               <h2 className="text-base font-bold text-slate-900">

@@ -232,7 +232,7 @@ export function PatientMonitorModule({
   return (
     <div className="space-y-6" data-testid="patient-monitor-module">
       {/* Header + Controls */}
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
             <h2 className="text-xl font-bold tracking-tight text-slate-900">
@@ -346,7 +346,7 @@ export function PatientMonitorModule({
         aria-label={
           language === "th" ? "สรุปผลทางคลินิกรายสัปดาห์" : "Weekly Clinical Summary"
         }
-        className="grid grid-cols-1 gap-3 sm:grid-cols-2"
+        className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4"
         data-testid="weekly-clinical-summary-strip"
       >
         {/* 1. Avg Pain */}

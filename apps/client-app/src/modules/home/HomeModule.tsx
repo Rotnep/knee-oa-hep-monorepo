@@ -162,7 +162,8 @@ export function HomeModule({
   const painMeta = todayLog ? getPainLevelMeta(todayLog.checkin.nprs) : null;
 
   return (
-    <div className="flex flex-col gap-3 sm:gap-5">
+    <div className="flex flex-col gap-3 sm:gap-5 lg:grid lg:grid-cols-12 lg:items-start lg:gap-6">
+      <div className="flex min-w-0 flex-col gap-3 sm:gap-5 lg:col-span-7">
       {/* Greeting & Friendly Date Card */}
       <section className="rounded-2xl border-2 border-[#D1D5DB] bg-white p-4 shadow-sm sm:p-6 space-y-1.5 sm:space-y-3">
         <div className="flex items-center gap-2 text-[1rem] font-bold text-[#115E59]">
@@ -362,16 +363,18 @@ export function HomeModule({
         </section>
       )}
 
+      </div>
+
       {/* Quick Summary Strip */}
       <section
         aria-label={language === "th" ? "สรุปผลวันนี้" : "Today's Summary"}
-        className="rounded-2xl border-2 border-[#D1D5DB] bg-white p-5 shadow-sm sm:p-6 space-y-4"
+        className="min-w-0 lg:col-span-5 rounded-2xl border-2 border-[#D1D5DB] bg-white p-5 shadow-sm sm:p-6 space-y-4"
       >
         <h2 className="text-[1.2rem] font-bold text-[#111827]">
           {language === "th" ? "สรุปอาการและท่าฝึกวันนี้" : "Today's Quick Summary"}
         </h2>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-1">
           {/* Pain Score Badge */}
           <div
             data-testid="home-pain-summary"
@@ -434,7 +437,7 @@ export function HomeModule({
           {/* Exercise Completion Count */}
           <div
             data-testid="home-exercise-summary"
-            className="flex flex-col gap-3 rounded-xl border-2 border-[#D1D5DB] bg-[#FAFBF9] p-4 sm:col-span-2"
+            className="flex flex-col gap-3 rounded-xl border-2 border-[#D1D5DB] bg-[#FAFBF9] p-4 sm:col-span-2 lg:col-span-1"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="flex items-center gap-2 text-[1rem] font-bold text-[#1F2937]">

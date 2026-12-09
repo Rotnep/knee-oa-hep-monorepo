@@ -313,7 +313,7 @@ export function DailyCheckInModule({
     <div
       data-testid="daily-checkin-wizard"
       data-font-scale={fontScale}
-      className="flex flex-col gap-5 w-full max-w-full overflow-x-hidden"
+      className="mx-auto flex flex-col gap-5 w-full max-w-full overflow-x-hidden lg:max-w-3xl"
       style={{
         fontSize: `${bodyFontPx}px`,
         lineHeight: 1.6,

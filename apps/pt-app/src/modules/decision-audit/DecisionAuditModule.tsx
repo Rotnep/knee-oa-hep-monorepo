@@ -333,7 +333,7 @@ export function DecisionAuditModule({
   return (
     <div className="space-y-6" data-testid="decision-audit-module">
       {/* Page Title & Vertical-Friendly Controls */}
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
             <h2 className="text-xl font-bold tracking-tight text-slate-900">
@@ -525,7 +525,8 @@ export function DecisionAuditModule({
       )}
 
       {/* Vertical-First Clinical Reasoning Flow + Symptom Simulator */}
-      <div className="flex flex-col gap-5">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-12 xl:items-start xl:gap-6">
+        <div className="flex min-w-0 flex-col gap-5 xl:col-span-7">
         <SafetyGatePanel
           result={displayedResult}
           checkIn={displayedCheckIn}
@@ -539,7 +540,9 @@ export function DecisionAuditModule({
           treeModel={treeModel}
           language={language}
         />
+        </div>
 
+        <div className="min-w-0 xl:col-span-5 xl:sticky xl:top-24 xl:max-h-[calc(100vh-7rem)] xl:overflow-y-auto">
         <CheckInSimulatorPanel
           simState={simState}
           isSimulating={simulatorMode}
@@ -548,6 +551,7 @@ export function DecisionAuditModule({
           onUpdate={handleUpdateSimulator}
           onResetToLatestLog={handleResetToLatestLog}
         />
+        </div>
       </div>
     </div>
   );

@@ -244,7 +244,7 @@ export function DashboardModule({
       {/* Paired 2x2 Summary Badges (Vertical-first compact pairing) */}
       <section
         aria-label={language === "th" ? "สรุปสถานะผู้ป่วยในคลินิก" : "Clinic Summary"}
-        className="grid grid-cols-2 gap-3"
+        className="grid grid-cols-2 gap-2.5 sm:gap-3.5 xl:grid-cols-4 xl:gap-4"
       >
         <button
           type="button"
@@ -366,10 +366,10 @@ export function DashboardModule({
       </section>
 
       {/* Searchable Combobox + Filter Toolbar + Vertical Patient Cards */}
-      <section className="rounded-xl border border-[#E2E8F0] bg-white p-4 shadow-2xs space-y-4">
+      <section className="rounded-xl border border-[#E2E8F0] bg-white p-4 shadow-2xs lg:p-5 space-y-4">
         {/* Vertical-first Search & Filter Controls */}
-        <div className="flex flex-col gap-3 border-b border-[#E2E8F0] pb-4">
-          <div>
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between lg:gap-6 border-b border-[#E2E8F0] pb-4">
+          <div className="w-full lg:max-w-md">
             <label
               htmlFor="pt-dashboard-search"
               className="mb-1.5 block text-xs font-semibold text-[#475569]"
@@ -457,7 +457,7 @@ export function DashboardModule({
             )}
           </div>
         ) : (
-          <div className="flex flex-col gap-3.5">
+          <div className="grid grid-cols-1 gap-3.5 xl:grid-cols-2 xl:gap-4">
             {filteredOverviews.map((ov) => {
               const { patient, baseline, latestLog } = ov;
               const isActiveRow = patient.patient_id === activePatientId;
@@ -500,7 +500,7 @@ export function DashboardModule({
                   key={patient.patient_id}
                   data-testid={`pt-triage-row-${patient.patient_id}`}
                   onClick={() => onSelectPatient(patient.patient_id)}
-                  className={`rounded-xl border p-4 transition-colors cursor-pointer space-y-3.5 ${
+                  className={`rounded-xl border p-4 transition-colors cursor-pointer space-y-3.5 flex flex-col justify-between ${
                     isActiveRow
                       ? "border-[#0D9488] bg-[#0D9488]/[0.03] ring-1 ring-[#0D9488]/20"
                       : "border-[#E2E8F0] bg-white hover:border-slate-300"

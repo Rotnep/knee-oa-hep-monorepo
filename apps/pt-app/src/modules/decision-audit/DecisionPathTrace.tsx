@@ -377,7 +377,7 @@ export function DecisionPathTrace({
             </div>
 
             {result.capped_out_exercises.length > 0 && (
-              <div className="mt-3 flex flex-col gap-2.5">
+              <div className="mt-3 grid grid-cols-1 gap-2.5 md:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
                 {result.capped_out_exercises.map((ex) => (
                   <ExerciseAuditCard
                     key={`capped-${ex.id}`}
@@ -419,7 +419,7 @@ export function DecisionPathTrace({
               ? `ท่าบริหารที่แนะนำสำหรับผู้ป่วยวันนี้ (${result.recommended_exercises.length} ท่า)`
               : `Prescribed Home Exercises (${result.recommended_exercises.length})`}
           </h4>
-          <div className="flex flex-col gap-3">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
             {result.recommended_exercises.map((ex) => (
               <ExerciseAuditCard
                 key={ex.id}

@@ -111,7 +111,7 @@ export function SymptomDistributionCards({
   }, [baseline, zoneFrequencies.items]);
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 lg:items-start">
       {/* Body-Zone Frequency Card */}
       <section
         className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs"

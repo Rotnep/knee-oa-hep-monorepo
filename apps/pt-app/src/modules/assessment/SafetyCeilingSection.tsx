@@ -85,7 +85,7 @@ export function SafetyCeilingSection({
         </div>
 
         <div
-          className="grid grid-cols-1 gap-2.5"
+          className="grid grid-cols-1 gap-2.5 md:grid-cols-2"
           role="radiogroup"
           aria-label={t(language, "pt.assess.safetyCeilingTitle")}
         >

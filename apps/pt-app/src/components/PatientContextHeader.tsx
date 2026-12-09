@@ -78,7 +78,7 @@ export function PatientContextHeader({
 
   return (
     <header className="sticky top-0 z-30 border-b border-[#E2E8F0] bg-white/95 backdrop-blur-xs">
-      <div className="mx-auto flex max-w-4xl flex-col gap-3 px-4 py-3 sm:px-6">
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-3 px-3.5 py-3 sm:px-6 lg:px-8">
         {/* Top Row: Mobile Drawer Trigger + Searchable Patient Combobox + New Patient CTA */}
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex min-w-0 flex-1 items-center gap-2.5">
@@ -91,7 +91,7 @@ export function PatientContextHeader({
               <Menu className="h-4 w-4" />
             </button>
 
-            <div className="min-w-0 flex-1 sm:max-w-sm">
+            <div className="min-w-0 flex-1 sm:max-w-sm lg:max-w-md">
               <PatientSearchCombobox
                 overviews={comboboxOverviews}
                 activePatientId={patient?.patient_id ?? ""}
@@ -123,7 +123,7 @@ export function PatientContextHeader({
                     ? "Switch language to English"
                     : "เปลี่ยนภาษาเป็นภาษาไทย"
                 }
-                className="inline-flex items-center rounded-lg border border-[#E2E8F0] bg-white px-2.5 py-2 text-xs font-bold text-[#0F172A] hover:bg-slate-50 lg:hidden cursor-pointer"
+                className="inline-flex items-center rounded-lg border border-[#E2E8F0] bg-white h-9 shrink-0 px-2.5 py-2 text-xs font-bold text-[#0F172A] hover:bg-slate-50 lg:hidden cursor-pointer"
               >
                 {language === "th" ? "TH / EN" : "EN / TH"}
               </button>
@@ -144,10 +144,10 @@ export function PatientContextHeader({
               data-testid="pt-new-patient-btn"
               type="button"
               onClick={onOpenNewPatient}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#0D9488] px-3.5 py-2 text-[13px] font-semibold text-white shadow-xs hover:bg-[#0F766E] active:scale-[0.99]"
+              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-[#0D9488] px-2.5 py-2 sm:px-3.5 text-[13px] font-semibold text-white shadow-xs hover:bg-[#0F766E] active:scale-[0.99]"
             >
               <UserPlus className="h-4 w-4 shrink-0" />
-              <span>
+              <span className="sr-only sm:not-sr-only">
                 {language === "th" ? "+ เพิ่มผู้ป่วยใหม่" : "+ New Patient"}
               </span>
             </button>
