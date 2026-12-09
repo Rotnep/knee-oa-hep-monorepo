@@ -2,7 +2,7 @@ import * as React from "react";
 import {
   Activity,
   Calendar,
-  Cpu,
+  ClipboardList,
   FlaskConical,
   Info,
   RotateCcw,
@@ -26,9 +26,13 @@ import {
   STATUS_LABELS,
   formatDisplayDate,
   t,
-  type Language,
 } from "@knee-oa/ui-tokens";
 import type { PTModuleProps } from "../../types";
+import {
+  formatClinicalStatus,
+  formatMmtGrade,
+  formatPatientChartCode,
+} from "../../utils/clinicalFormatters";
 import { SafetyGatePanel } from "./SafetyGatePanel";
 import { AppliedDefaultsPanel } from "./AppliedDefaultsPanel";
 import { DecisionPathTrace } from "./DecisionPathTrace";
@@ -139,7 +143,7 @@ export function DecisionAuditModule({
         setError(
           err instanceof Error
             ? err.message
-            : "Failed to load decision audit data."
+            : "Failed to load clinical decision report."
         );
       } finally {
         if (!cancelled) {
@@ -186,21 +190,22 @@ export function DecisionAuditModule({
   );
 
   const { simulatedCheckIn, simulatedResult } = React.useMemo(() => {
-    const simulatedBaseline: Partial<PTBaselineAssessment> = simState.omitOptionalBaselineDefaults
-      ? {
-          patient_id: activePatientId || "sim_patient",
-          condition_id: conditionId,
-          max_allowed_tier: simState.max_allowed_tier,
-        }
-      : {
-          ...(baseline ?? {
+    const simulatedBaseline: Partial<PTBaselineAssessment> =
+      simState.omitOptionalBaselineDefaults
+        ? {
             patient_id: activePatientId || "sim_patient",
             condition_id: conditionId,
-          }),
-          patient_id: activePatientId || "sim_patient",
-          condition_id: conditionId,
-          max_allowed_tier: simState.max_allowed_tier,
-        };
+            max_allowed_tier: simState.max_allowed_tier,
+          }
+        : {
+            ...(baseline ?? {
+              patient_id: activePatientId || "sim_patient",
+              condition_id: conditionId,
+            }),
+            patient_id: activePatientId || "sim_patient",
+            condition_id: conditionId,
+            max_allowed_tier: simState.max_allowed_tier,
+          };
 
     const checkIn: ClientDailyCheckIn = {
       log_id: "sim_checkin",
@@ -321,10 +326,14 @@ export function DecisionAuditModule({
       : plugin.name_en
     : conditionId;
 
+  const prescribedNames = displayedResult.recommended_exercises
+    .map((ex) => (language === "th" ? ex.name_th : ex.name_en))
+    .join(" · ");
+
   return (
     <div className="space-y-6" data-testid="decision-audit-module">
-      {/* Page Title & Controls */}
-      <div className="flex flex-wrap items-start justify-between gap-4">
+      {/* Page Title & Vertical-Friendly Controls */}
+      <div className="flex flex-col gap-3">
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
             <h2 className="text-xl font-bold tracking-tight text-slate-900">
@@ -338,34 +347,42 @@ export function DecisionAuditModule({
                 borderColor: statusMeta.border,
               }}
             >
-              {displayedResult.status}
+              {formatClinicalStatus(displayedResult.status, language)}
             </span>
           </div>
           <p className="mt-1 text-sm text-slate-600">
             {language === "th"
               ? overview.patient.full_name_th
               : overview.patient.full_name_en}{" "}
-            (<span className="font-mono text-xs">{overview.patient.patient_id}</span>) ·{" "}
-            {conditionName}
+            (
+            <span className="font-semibold text-slate-700 tabular-nums">
+              {formatPatientChartCode(overview.patient.patient_id)}
+            </span>
+            ) · {conditionName}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          {logs.length > 0 && !simulatorMode && (
-            <div className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs shadow-2xs">
+          {logs.length > 0 && (
+            <div className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 shadow-2xs">
               <Calendar className="h-3.5 w-3.5 text-slate-400" />
-              <label htmlFor="audit-log-date-select" className="text-slate-500">
-                {language === "th" ? "บันทึกวันที่:" : "Log Date:"}
-              </label>
               <select
                 id="audit-log-date-select"
+                aria-label={language === "th" ? "เลือกวันที่บันทึก" : "Select Log Date"}
                 value={activeLog?.checkin.date ?? ""}
-                onChange={(e) => setSelectedLogDate(e.target.value)}
-                className="bg-transparent font-semibold text-slate-800 outline-none"
+                onChange={(e) => {
+                  const date = e.target.value;
+                  setSelectedLogDate(date);
+                  const found = logs.find((l) => l.checkin.date === date) ?? null;
+                  setSimState(buildDefaultSimulatorState(baseline, found));
+                  setSimulatorMode(false);
+                }}
+                className="bg-transparent text-xs font-medium text-slate-800 outline-none"
               >
                 {logs.map((l) => (
                   <option key={l.checkin.date} value={l.checkin.date}>
-                    {formatDisplayDate(l.checkin.date, language)} ({l.inference.status})
+                    {formatDisplayDate(l.checkin.date, language)} (
+                    {formatClinicalStatus(l.inference.status, language)})
                   </option>
                 ))}
               </select>
@@ -378,7 +395,7 @@ export function DecisionAuditModule({
             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
           >
             <Activity className="h-3.5 w-3.5 text-teal-600" />
-            <span>{language === "th" ? "ติดตามอาการ" : "Symptom Monitor"}</span>
+            <span>{language === "th" ? "รายงานอาการ" : "Symptom Monitor"}</span>
           </button>
 
           <button
@@ -396,59 +413,68 @@ export function DecisionAuditModule({
             <span>
               {simulatorMode
                 ? language === "th"
-                  ? "โหมดจำลองทำงานอยู่ (สลับดูจริง)"
+                  ? "กำลังจำลองผล (สลับดูบันทึกจริง)"
                   : "Simulation Active (View Stored Log)"
                 : language === "th"
-                  ? "Simulate Check-In Sandbox"
-                  : "Simulate Check-In"}
+                  ? "ทดลองจำลองอาการผู้ป่วย"
+                  : "Symptom Simulator"}
             </span>
           </button>
         </div>
       </div>
 
-      {/* Model Provenance Header */}
+      {/* Concise Clinical Summary Card (Zero Raw Code / Provenance Internals) */}
       <section
         className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs"
-        data-testid="model-provenance-header"
+        data-testid="clinical-report-summary"
       >
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="flex items-start gap-3">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-white">
-              <Cpu className="h-4 w-4" />
-            </span>
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <h3 className="text-sm font-bold text-slate-900">
-                  {language === "th"
-                    ? "Hybrid Pipeline: Stage 1 Deterministic Safety Gate → Stage 2 Multi-Label CART Decision Tree"
-                    : "Hybrid Pipeline: Stage 1 Deterministic Safety Gate → Stage 2 Multi-Label CART Decision Tree"}
-                </h3>
-                <span className="rounded bg-slate-100 px-2 py-0.5 font-mono text-[11px] font-semibold text-slate-700">
-                  v{treeModel.version}
-                </span>
-              </div>
-              <p className="mt-1 text-xs text-slate-600">
+        <div className="flex items-start gap-3">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-teal-700 text-white">
+            <ClipboardList className="h-4 w-4" />
+          </span>
+          <div className="min-w-0 flex-1 space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-sm font-bold text-slate-900">
                 {language === "th"
-                  ? treeModel.description_th
-                  : treeModel.description_en}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-600">
-            <span className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 font-mono">
-              model: <strong>{treeModel.model_id}</strong>
-            </span>
-            <span className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 font-mono">
-              source: <strong>{treeModel.trained_from ?? "knee_hep_xy_train.csv"}</strong>
-            </span>
-            {treeModel.cleared_training_samples !== undefined && (
-              <span className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1">
-                {treeModel.cleared_training_samples}/
-                {treeModel.total_dataset_rows ?? treeModel.cleared_training_samples}{" "}
-                cleared rows
+                  ? "สรุปการประเมินและแผนบริหารข้อเข่าประจำวัน"
+                  : "Concise Clinical Evaluation & HEP Summary"}
+              </h3>
+              <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
+                {language === "th"
+                  ? `เพดานระดับ ${displayedResult.effective_max_tier}`
+                  : `Tier ${displayedResult.effective_max_tier} Ceiling`}
               </span>
-            )}
+            </div>
+
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 text-xs">
+              <div className="rounded-lg border border-slate-100 bg-slate-50 px-3 py-2">
+                <span className="text-slate-500">
+                  {language === "th" ? "ระดับความปวดวันประเมิน:" : "Pain Intensity:"}
+                </span>{" "}
+                <strong className="text-slate-900 tabular-nums">
+                  {displayedCheckIn.nprs}/10
+                </strong>
+              </div>
+              <div className="rounded-lg border border-slate-100 bg-slate-50 px-3 py-2">
+                <span className="text-slate-500">
+                  {language === "th" ? "กำลังกล้ามเนื้อหน้าขา (Quad MMT):" : "Quad Strength (MMT):"}
+                </span>{" "}
+                <strong className="text-slate-900 tabular-nums">
+                  {formatMmtGrade(displayedResult.resolved_baseline.pt_mmt_quad)}/5
+                </strong>
+              </div>
+            </div>
+
+            <p className="text-xs leading-relaxed text-slate-700">
+              <strong className="text-slate-900">
+                {language === "th" ? "ท่าที่แนะนำ: " : "Recommended Exercises: "}
+              </strong>
+              {displayedResult.recommended_exercises.length > 0
+                ? prescribedNames
+                : language === "th"
+                  ? "งดออกกำลังกายชั่วคราวตามเกณฑ์ความปลอดภัย"
+                  : "Home exercise temporarily paused for safety"}
+            </p>
           </div>
         </div>
       </section>
@@ -464,12 +490,12 @@ export function DecisionAuditModule({
             <span>
               <strong>
                 {language === "th"
-                  ? "กำลังแสดงผลจาก Simulate Check-In Sandbox (ยังไม่บันทึก):"
+                  ? "กำลังแสดงผลการจำลองอาการ (ยังไม่บันทึก):"
                   : "Viewing Live Simulated Evaluation (Not Saved):"}
               </strong>{" "}
               {language === "th"
-                ? `NPRS ${simulatedCheckIn.nprs}/10 · เพดานจำลอง Tier ${simState.max_allowed_tier}`
-                : `NPRS ${simulatedCheckIn.nprs}/10 · Simulated Max Tier ${simState.max_allowed_tier}`}
+                ? `ความปวด ${simulatedCheckIn.nprs}/10 · เพดานจำลองระดับ ${simState.max_allowed_tier}`
+                : `Pain ${simulatedCheckIn.nprs}/10 · Simulated Max Tier ${simState.max_allowed_tier}`}
             </span>
           </div>
           <button
@@ -491,43 +517,37 @@ export function DecisionAuditModule({
             <Info className="mt-0.5 h-4 w-4 shrink-0 text-sky-600" />
             <span>
               {language === "th"
-                ? "ผู้ป่วยรายนี้ยังไม่มีบันทึกอาการรายวัน — กำลังแสดงตัวอย่างจาก PT Baseline และค่าตั้งต้น หรือทดลองจำลองอาการได้ที่แผงด้านขวา"
-                : "This patient has no submitted daily check-in yet — previewing baseline evaluation with default check-in inputs, or adjust values in the Simulate Check-In Sandbox."}
+                ? "ผู้ป่วยรายนี้ยังไม่มีบันทึกอาการรายวัน — กำลังแสดงแนวทางเบื้องต้นจากผลตรวจร่างกายตั้งต้น หรือสามารถทดลองจำลองอาการได้ที่แผงด้านล่าง"
+                : "This patient has no submitted daily check-in yet — previewing baseline evaluation with default check-in inputs, or adjust values in the Symptom Simulator below."}
             </span>
           </div>
         )
       )}
 
-      {/* 2-Column Audit Workspace: Left (Stage 1 + Defaults + Stage 2 Trace), Right (Always-Accessible Simulator Sandbox) */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <div className="space-y-5 lg:col-span-7">
-          <SafetyGatePanel
-            result={displayedResult}
-            checkIn={displayedCheckIn}
-            language={language}
-          />
+      {/* Vertical-First Clinical Reasoning Flow + Symptom Simulator */}
+      <div className="flex flex-col gap-5">
+        <SafetyGatePanel
+          result={displayedResult}
+          checkIn={displayedCheckIn}
+          language={language}
+        />
 
-          <AppliedDefaultsPanel result={displayedResult} language={language} />
+        <AppliedDefaultsPanel result={displayedResult} language={language} />
 
-          <DecisionPathTrace
-            result={displayedResult}
-            treeModel={treeModel}
-            language={language}
-          />
-        </div>
+        <DecisionPathTrace
+          result={displayedResult}
+          treeModel={treeModel}
+          language={language}
+        />
 
-        <div className="lg:col-span-5">
-          <div className="lg:sticky lg:top-6">
-            <CheckInSimulatorPanel
-              simState={simState}
-              isSimulating={simulatorMode}
-              simulatedResult={simulatedResult}
-              language={language}
-              onUpdate={handleUpdateSimulator}
-              onResetToLatestLog={handleResetToLatestLog}
-            />
-          </div>
-        </div>
+        <CheckInSimulatorPanel
+          simState={simState}
+          isSimulating={simulatorMode}
+          simulatedResult={simulatedResult}
+          language={language}
+          onUpdate={handleUpdateSimulator}
+          onResetToLatestLog={handleResetToLatestLog}
+        />
       </div>
     </div>
   );

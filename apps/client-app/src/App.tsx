@@ -295,14 +295,14 @@ export function App(): React.ReactElement {
         onGoHome={() => handleNavigate("home")}
       />
 
-      <main className="mx-auto w-full max-w-2xl flex-1 px-3 pt-3 pb-36 space-y-3 sm:px-4 sm:pt-6 sm:space-y-4">
+      <main className="mx-auto w-full max-w-xl flex-1 px-3 pt-3 pb-36 space-y-3 sm:px-4 sm:pt-6 sm:space-y-4">
         {checkInPromptBanner && activeModule.id === "daily-checkin" && !hasLoggedToday && (
           <div
             role="region"
             aria-label={
               language === "th"
-                ? "แจ้งเตือนบันทึกอาการประจำวันก่อนออกกำลังกาย"
-                : "Daily check-in required notice"
+                ? "เช็กอาการสำคัญก่อนฝึก"
+                : "Important safety check before exercise"
             }
             data-testid="checkin-required-banner"
             className="flex items-start gap-3 rounded-2xl border-2 border-[#0F766E] bg-[#F0FDFA] p-4 text-[#111827]"
@@ -314,13 +314,13 @@ export function App(): React.ReactElement {
             <div className="space-y-1">
               <p className="text-[1rem] font-bold text-[#0F766E]">
                 {language === "th"
-                  ? "เช็กอาการประจำวันก่อนเริ่มออกกำลังกาย"
-                  : "Daily Check-In Required Before Exercise"}
+                  ? "เช็กอาการสำคัญก่อนฝึก"
+                  : "Important Safety Check Before Exercise"}
               </p>
               <p className="text-[0.95rem] font-medium text-[#111827]">
                 {language === "th"
                   ? "กรุณาบันทึกอาการวันนี้ก่อน เพื่อให้ระบบแนะนำท่าออกกำลังกายที่ปลอดภัยและช่วยนักกายภาพบำบัดติดตามอาการของคุณ"
-                  : "Please log today's symptoms first so we can recommend safe exercises and help your PT monitor your progress."}
+                  : "Please log today's symptoms first so we can recommend safe exercises and help your physical therapist monitor your progress."}
               </p>
             </div>
           </div>

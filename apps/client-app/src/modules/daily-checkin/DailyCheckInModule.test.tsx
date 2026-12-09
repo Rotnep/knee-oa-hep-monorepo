@@ -180,7 +180,7 @@ describe("DailyCheckInModule", () => {
       "ขั้นตอนที่ 4 จาก 4"
     );
     expect(screen.getByTestId("review-safety-card")).toHaveTextContent(
-      "ไม่มีอาการเตือน"
+      "ไม่พบอาการผิดปกติ"
     );
     expect(screen.getByTestId("review-zones-card")).toHaveTextContent(
       "ด้านหน้าเข่า"

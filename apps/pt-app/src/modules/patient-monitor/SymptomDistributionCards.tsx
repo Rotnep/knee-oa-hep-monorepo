@@ -111,7 +111,7 @@ export function SymptomDistributionCards({
   }, [baseline, zoneFrequencies.items]);
 
   return (
-    <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+    <div className="flex flex-col gap-5">
       {/* Body-Zone Frequency Card */}
       <section
         className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs"
@@ -184,8 +184,8 @@ export function SymptomDistributionCards({
             <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" />
             <span>
               {language === "th"
-                ? `พบตำแหน่งที่ผู้ป่วยรายงานใหม่ซึ่งยังไม่เคยบันทึกใน PT Baseline: ${newlyReportedZones.join(", ")}`
-                : `Client reported new zone(s) not marked in PT baseline: ${newlyReportedZones.join(", ")}`}
+                ? `พบตำแหน่งที่ผู้ป่วยรายงานใหม่ซึ่งยังไม่เคยบันทึกในผลตรวจร่างกายตั้งต้น: ${newlyReportedZones.join(", ")}`
+                : `Client reported new zone(s) not marked in baseline physical exam: ${newlyReportedZones.join(", ")}`}
             </span>
           </div>
         )}

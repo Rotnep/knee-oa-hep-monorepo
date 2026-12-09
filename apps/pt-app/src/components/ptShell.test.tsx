@@ -327,11 +327,12 @@ describe("Full App shell integration", () => {
       </DataRepositoryProvider>
     );
 
-    // Wait for Pranee selected via ?patient= fallback
+    // Wait for Pranee selected via ?patient= fallback (app opens in Thai by default)
     await waitFor(() => {
       expect(screen.getByTestId("pt-header-patient-name").textContent).toContain(
-        "Pranee Rakkhao"
+        "คุณปราณี รักษ์เข่า"
       );
+      expect(document.documentElement.lang).toBe("th");
     });
 
     // Navigate via dynamic sidebar slots across all modules
@@ -356,14 +357,14 @@ describe("Full App shell integration", () => {
     // Verify Sync & Handoff menu was removed from PT App
     expect(screen.queryByTestId("pt-nav-sync-handoff")).toBeNull();
 
-    // Switch patient via sidebar dropdown while on decision-audit module
+    // Switch patient via sidebar combobox while on decision-audit module
     fireEvent.change(screen.getByTestId("pt-patient-selector"), {
       target: { value: "pat_wichai_03" },
     });
     await waitFor(() => {
       expect(window.location.pathname).toBe("/patients/pat_wichai_03/audit");
       expect(screen.getByTestId("pt-header-patient-name").textContent).toContain(
-        "Wichai Mankong"
+        "คุณวิชัย มั่นคง"
       );
     });
 
@@ -374,12 +375,16 @@ describe("Full App shell integration", () => {
       expect(screen.getByTestId("pt-dashboard-search")).toBeTruthy();
     });
 
-    // Toggle language to Thai
+    // Toggle language from Thai to English, then back to Thai
     fireEvent.click(screen.getByTestId("pt-lang-toggle"));
     await waitFor(() => {
       expect(screen.getByTestId("pt-header-patient-name").textContent).toContain(
-        "คุณวิชัย มั่นคง"
+        "Wichai Mankong"
       );
+      expect(document.documentElement.lang).toBe("en");
+    });
+    fireEvent.click(screen.getByTestId("pt-lang-toggle"));
+    await waitFor(() => {
       expect(document.documentElement.lang).toBe("th");
     });
 
@@ -443,4 +448,80 @@ describe("Full App shell integration", () => {
     expect(remaining.some((p) => p.patient_id === "pat_wichai_03")).toBe(false);
     repo.dispose();
   });
+
+  it("supports typing Thai/English names and browsing via dropdown in both header and dashboard Searchable Comboboxes", async () => {
+    const repo = createLocalDataRepository({
+      storageKey: `test_pt_combobox_${Date.now()}`,
+      channelName: `test_pt_combobox_ch_${Date.now()}`,
+      enableDevBridge: false,
+    });
+
+    window.history.replaceState(null, "", "/dashboard");
+
+    render(
+      <DataRepositoryProvider repository={repo}>
+        <App />
+      </DataRepositoryProvider>
+    );
+
+    // Wait for dashboard & initial patient Somchai
+    await waitFor(() => {
+      expect(screen.getByTestId("pt-header-patient-search")).toBeTruthy();
+      expect(screen.getByTestId("pt-dashboard-search")).toBeTruthy();
+    });
+
+    // 1. Type Thai name into Top Header Combobox & select filtered option
+    const headerInput = screen.getByTestId("pt-header-patient-search");
+    fireEvent.focus(headerInput);
+    fireEvent.change(headerInput, { target: { value: "ปราณี" } });
+    await waitFor(() => {
+      expect(screen.getByTestId("pt-header-patient-listbox")).toBeTruthy();
+      expect(screen.getByTestId("pt-header-option-pat_pranee_02")).toBeTruthy();
+    });
+    expect(screen.queryByTestId("pt-header-option-pat_somchai_01")).toBeNull();
+    fireEvent.click(screen.getByTestId("pt-header-option-pat_pranee_02"));
+
+    await waitFor(() => {
+      expect(screen.getByTestId("pt-header-patient-name").textContent).toContain(
+        "คุณปราณี รักษ์เข่า"
+      );
+    });
+
+    // 2. Open Top Header Combobox via Dropdown toggle button and select Somchai
+    fireEvent.click(screen.getByTestId("pt-header-patient-dropdown-btn"));
+    await waitFor(() => {
+      expect(screen.getByTestId("pt-header-option-pat_somchai_01")).toBeTruthy();
+    });
+    fireEvent.click(screen.getByTestId("pt-header-option-pat_somchai_01"));
+    await waitFor(() => {
+      expect(screen.getByTestId("pt-header-patient-name").textContent).toContain(
+        "คุณสมชาย ใจดี"
+      );
+    });
+
+    // 3. Dashboard Combobox: browse all via dropdown toggle button and pick Wichai
+    fireEvent.click(screen.getByTestId("pt-dashboard-patient-dropdown-btn"));
+    await waitFor(() => {
+      expect(screen.getByTestId("pt-dashboard-patient-listbox")).toBeTruthy();
+      expect(
+        screen.getByTestId("pt-dashboard-option-pat_wichai_03")
+      ).toBeTruthy();
+    });
+    fireEvent.click(screen.getByTestId("pt-dashboard-option-pat_wichai_03"));
+    await waitFor(() => {
+      expect(screen.getByTestId("pt-header-patient-name").textContent).toContain(
+        "คุณวิชัย มั่นคง"
+      );
+    });
+
+    // 4. Dashboard Combobox typing English or Thai name filters roster cards
+    fireEvent.change(screen.getByTestId("pt-dashboard-search"), {
+      target: { value: "Somchai" },
+    });
+    expect(screen.getByTestId("pt-triage-row-pat_somchai_01")).toBeTruthy();
+    expect(screen.queryByTestId("pt-triage-row-pat_pranee_02")).toBeNull();
+
+    repo.dispose();
+  });
 });
+

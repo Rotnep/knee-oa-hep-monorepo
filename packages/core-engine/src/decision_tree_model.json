@@ -30,8 +30,8 @@
       "node_id": "node_0",
       "type": "split",
       "feature": "pt_nprs",
-      "feature_label_en": "Daily Pain Intensity (NPRS 0-10)",
-      "feature_label_th": "ระดับความปวดวันนี้ (NPRS 0-10)",
+      "feature_label_en": "Daily Pain Intensity (NPRS)",
+      "feature_label_th": "ระดับความปวดรายวัน (NPRS)",
       "operator": "<=",
       "threshold": 3.5,
       "left": "node_1",
@@ -39,17 +39,17 @@
       "sample_count": 17,
       "gini_impurity": 0.31735,
       "impurity_gain": 0.085978,
-      "rationale_left_en": "Daily Pain Intensity (NPRS 0-10) <= 3.5/10; route to left branch (12 training cases).",
-      "rationale_left_th": "ระดับความปวดวันนี้ (NPRS 0-10) <= 3.5/10 จึงเข้าสู่แขนงซ้าย",
-      "rationale_right_en": "Daily Pain Intensity (NPRS 0-10) > 3.5/10; route to right branch (5 training cases).",
-      "rationale_right_th": "ระดับความปวดวันนี้ (NPRS 0-10) > 3.5/10 จึงเข้าสู่แขนงขวา"
+      "rationale_left_en": "Daily Pain Intensity (NPRS) is at or below 3.5/10.",
+      "rationale_left_th": "ระดับความปวดรายวัน (NPRS) อยู่ในเกณฑ์ไม่เกิน 3.5/10",
+      "rationale_right_en": "Daily Pain Intensity (NPRS) exceeds 3.5/10.",
+      "rationale_right_th": "ระดับความปวดรายวัน (NPRS) มากกว่าเกณฑ์ 3.5/10"
     },
     "node_1": {
       "node_id": "node_1",
       "type": "split",
       "feature": "pt_mmt_quad",
-      "feature_label_en": "Quadriceps MMT Strength (0-5)",
-      "feature_label_th": "กำลังกล้ามเนื้อต้นขาด้านหน้า (MMT 0-5)",
+      "feature_label_en": "Quadriceps Strength (Quad MMT)",
+      "feature_label_th": "กำลังกล้ามเนื้อต้นขาด้านหน้า (Quad MMT)",
       "operator": "<=",
       "threshold": 3.75,
       "left": "node_2",
@@ -57,17 +57,17 @@
       "sample_count": 12,
       "gini_impurity": 0.289683,
       "impurity_gain": 0.113492,
-      "rationale_left_en": "Quadriceps MMT Strength (0-5) <= 3.75/5; route to left branch (5 training cases).",
-      "rationale_left_th": "กำลังกล้ามเนื้อต้นขาด้านหน้า (MMT 0-5) <= 3.75/5 จึงเข้าสู่แขนงซ้าย",
-      "rationale_right_en": "Quadriceps MMT Strength (0-5) > 3.75/5; route to right branch (7 training cases).",
-      "rationale_right_th": "กำลังกล้ามเนื้อต้นขาด้านหน้า (MMT 0-5) > 3.75/5 จึงเข้าสู่แขนงขวา"
+      "rationale_left_en": "Quadriceps Strength (Quad MMT) is at or below 3.75/5.",
+      "rationale_left_th": "กำลังกล้ามเนื้อต้นขาด้านหน้า (Quad MMT) อยู่ในเกณฑ์ไม่เกิน 3.75/5",
+      "rationale_right_en": "Quadriceps Strength (Quad MMT) exceeds 3.75/5.",
+      "rationale_right_th": "กำลังกล้ามเนื้อต้นขาด้านหน้า (Quad MMT) มากกว่าเกณฑ์ 3.75/5"
     },
     "node_11": {
       "node_id": "node_11",
       "type": "split",
       "feature": "pt_nprs",
-      "feature_label_en": "Daily Pain Intensity (NPRS 0-10)",
-      "feature_label_th": "ระดับความปวดวันนี้ (NPRS 0-10)",
+      "feature_label_en": "Daily Pain Intensity (NPRS)",
+      "feature_label_th": "ระดับความปวดรายวัน (NPRS)",
       "operator": "<=",
       "threshold": 4.5,
       "left": "leaf_11",
@@ -75,17 +75,17 @@
       "sample_count": 5,
       "gini_impurity": 0.091429,
       "impurity_gain": 0.072381,
-      "rationale_left_en": "Daily Pain Intensity (NPRS 0-10) <= 4.5/10; route to left branch (2 training cases).",
-      "rationale_left_th": "ระดับความปวดวันนี้ (NPRS 0-10) <= 4.5/10 จึงเข้าสู่แขนงซ้าย",
-      "rationale_right_en": "Daily Pain Intensity (NPRS 0-10) > 4.5/10; route to right branch (3 training cases).",
-      "rationale_right_th": "ระดับความปวดวันนี้ (NPRS 0-10) > 4.5/10 จึงเข้าสู่แขนงขวา"
+      "rationale_left_en": "Daily Pain Intensity (NPRS) is at or below 4.5/10.",
+      "rationale_left_th": "ระดับความปวดรายวัน (NPRS) อยู่ในเกณฑ์ไม่เกิน 4.5/10",
+      "rationale_right_en": "Daily Pain Intensity (NPRS) exceeds 4.5/10.",
+      "rationale_right_th": "ระดับความปวดรายวัน (NPRS) มากกว่าเกณฑ์ 4.5/10"
     },
     "node_2": {
       "node_id": "node_2",
       "type": "split",
       "feature": "pt_nprs",
-      "feature_label_en": "Daily Pain Intensity (NPRS 0-10)",
-      "feature_label_th": "ระดับความปวดวันนี้ (NPRS 0-10)",
+      "feature_label_en": "Daily Pain Intensity (NPRS)",
+      "feature_label_th": "ระดับความปวดรายวัน (NPRS)",
       "operator": "<=",
       "threshold": 2.5,
       "left": "node_3",
@@ -93,17 +93,17 @@
       "sample_count": 5,
       "gini_impurity": 0.137143,
       "impurity_gain": 0.051429,
-      "rationale_left_en": "Daily Pain Intensity (NPRS 0-10) <= 2.5/10; route to left branch (2 training cases).",
-      "rationale_left_th": "ระดับความปวดวันนี้ (NPRS 0-10) <= 2.5/10 จึงเข้าสู่แขนงซ้าย",
-      "rationale_right_en": "Daily Pain Intensity (NPRS 0-10) > 2.5/10; route to right branch (3 training cases).",
-      "rationale_right_th": "ระดับความปวดวันนี้ (NPRS 0-10) > 2.5/10 จึงเข้าสู่แขนงขวา"
+      "rationale_left_en": "Daily Pain Intensity (NPRS) is at or below 2.5/10.",
+      "rationale_left_th": "ระดับความปวดรายวัน (NPRS) อยู่ในเกณฑ์ไม่เกิน 2.5/10",
+      "rationale_right_en": "Daily Pain Intensity (NPRS) exceeds 2.5/10.",
+      "rationale_right_th": "ระดับความปวดรายวัน (NPRS) มากกว่าเกณฑ์ 2.5/10"
     },
     "node_6": {
       "node_id": "node_6",
       "type": "split",
       "feature": "pt_mmt_quad",
-      "feature_label_en": "Quadriceps MMT Strength (0-5)",
-      "feature_label_th": "กำลังกล้ามเนื้อต้นขาด้านหน้า (MMT 0-5)",
+      "feature_label_en": "Quadriceps Strength (Quad MMT)",
+      "feature_label_th": "กำลังกล้ามเนื้อต้นขาด้านหน้า (Quad MMT)",
       "operator": "<=",
       "threshold": 4.25,
       "left": "node_7",
@@ -111,10 +111,10 @@
       "sample_count": 7,
       "gini_impurity": 0.204082,
       "impurity_gain": 0.12585,
-      "rationale_left_en": "Quadriceps MMT Strength (0-5) <= 4.25/5; route to left branch (4 training cases).",
-      "rationale_left_th": "กำลังกล้ามเนื้อต้นขาด้านหน้า (MMT 0-5) <= 4.25/5 จึงเข้าสู่แขนงซ้าย",
-      "rationale_right_en": "Quadriceps MMT Strength (0-5) > 4.25/5; route to right branch (3 training cases).",
-      "rationale_right_th": "กำลังกล้ามเนื้อต้นขาด้านหน้า (MMT 0-5) > 4.25/5 จึงเข้าสู่แขนงขวา"
+      "rationale_left_en": "Quadriceps Strength (Quad MMT) is at or below 4.25/5.",
+      "rationale_left_th": "กำลังกล้ามเนื้อต้นขาด้านหน้า (Quad MMT) อยู่ในเกณฑ์ไม่เกิน 4.25/5",
+      "rationale_right_en": "Quadriceps Strength (Quad MMT) exceeds 4.25/5.",
+      "rationale_right_th": "กำลังกล้ามเนื้อต้นขาด้านหน้า (Quad MMT) มากกว่าเกณฑ์ 4.25/5"
     },
     "leaf_11": {
       "node_id": "leaf_11",
@@ -125,8 +125,8 @@
         7
       ],
       "gini_impurity": 0.0,
-      "clinical_summary_en": "CART pure leaf (CSV patient_id [6, 7], Tier 1): Isometric Quadriceps Setting (Quad Set), Supine Heel Slides (Gentle Knee Flexion), Seated Gentle Knee Dangling (Joint Unloading).",
-      "clinical_summary_th": "ผลลัพธ์จากต้นไม้ตัดสินใจ (ระดับ 1): เกร็งกล้ามเนื้อต้นขาด้านหน้าแบบไม่ขยับข้อเข่า, นอนหงายลากส้นเท้าเข้าหาตัวเบาๆ, นั่งห้อยขาแกว่งเข่าเบาๆ ลดแรงกดในข้อ",
+      "clinical_summary_en": "Recommended (Tier 1): Isometric Quadriceps Setting (Quad Set), Supine Heel Slides (Gentle Knee Flexion), Seated Gentle Knee Dangling (Joint Unloading).",
+      "clinical_summary_th": "ท่าที่แนะนำ (ระดับ 1): เกร็งกล้ามเนื้อต้นขาด้านหน้าแบบไม่ขยับข้อเข่า, นอนหงายลากส้นเท้าเข้าหาตัวเบาๆ, นั่งห้อยขาแกว่งเข่าเบาๆ ลดแรงกดในข้อ",
       "primary_exercise_ids": [
         "ex_knee_iso_quad",
         "ex_knee_heel_slide",
@@ -140,8 +140,8 @@
       "node_id": "node_12",
       "type": "split",
       "feature": "pt_nprs",
-      "feature_label_en": "Daily Pain Intensity (NPRS 0-10)",
-      "feature_label_th": "ระดับความปวดวันนี้ (NPRS 0-10)",
+      "feature_label_en": "Daily Pain Intensity (NPRS)",
+      "feature_label_th": "ระดับความปวดรายวัน (NPRS)",
       "operator": "<=",
       "threshold": 5.5,
       "left": "leaf_12",
@@ -149,17 +149,17 @@
       "sample_count": 3,
       "gini_impurity": 0.031746,
       "impurity_gain": 0.031746,
-      "rationale_left_en": "Daily Pain Intensity (NPRS 0-10) <= 5.5/10; route to left branch (2 training cases).",
-      "rationale_left_th": "ระดับความปวดวันนี้ (NPRS 0-10) <= 5.5/10 จึงเข้าสู่แขนงซ้าย",
-      "rationale_right_en": "Daily Pain Intensity (NPRS 0-10) > 5.5/10; route to right branch (1 training case).",
-      "rationale_right_th": "ระดับความปวดวันนี้ (NPRS 0-10) > 5.5/10 จึงเข้าสู่แขนงขวา"
+      "rationale_left_en": "Daily Pain Intensity (NPRS) is at or below 5.5/10.",
+      "rationale_left_th": "ระดับความปวดรายวัน (NPRS) อยู่ในเกณฑ์ไม่เกิน 5.5/10",
+      "rationale_right_en": "Daily Pain Intensity (NPRS) exceeds 5.5/10.",
+      "rationale_right_th": "ระดับความปวดรายวัน (NPRS) มากกว่าเกณฑ์ 5.5/10"
     },
     "node_3": {
       "node_id": "node_3",
       "type": "split",
       "feature": "pt_arom_flex",
-      "feature_label_en": "Active Knee Flexion AROM (deg)",
-      "feature_label_th": "องศางอเข่าด้วยตัวเอง (AROM)",
+      "feature_label_en": "Active Knee Flexion (AROM)",
+      "feature_label_th": "มุมงอเข่าทำเอง (AROM)",
       "operator": "<=",
       "threshold": 112.5,
       "left": "leaf_0",
@@ -167,17 +167,17 @@
       "sample_count": 2,
       "gini_impurity": 0.071429,
       "impurity_gain": 0.071429,
-      "rationale_left_en": "Active Knee Flexion AROM (deg) <= 112.5°; route to left branch (1 training case).",
-      "rationale_left_th": "องศางอเข่าด้วยตัวเอง (AROM) <= 112.5° จึงเข้าสู่แขนงซ้าย",
-      "rationale_right_en": "Active Knee Flexion AROM (deg) > 112.5°; route to right branch (1 training case).",
-      "rationale_right_th": "องศางอเข่าด้วยตัวเอง (AROM) > 112.5° จึงเข้าสู่แขนงขวา"
+      "rationale_left_en": "Active Knee Flexion (AROM) is at or below 112.5°.",
+      "rationale_left_th": "มุมงอเข่าทำเอง (AROM) อยู่ในเกณฑ์ไม่เกิน 112.5°",
+      "rationale_right_en": "Active Knee Flexion (AROM) exceeds 112.5°.",
+      "rationale_right_th": "มุมงอเข่าทำเอง (AROM) มากกว่าเกณฑ์ 112.5°"
     },
     "node_4": {
       "node_id": "node_4",
       "type": "split",
       "feature": "pt_pain_area_anterior",
-      "feature_label_en": "Anterior Knee Pain Area (0/1)",
-      "feature_label_th": "อาการปวดบริเวณด้านหน้าเข่า (0/1)",
+      "feature_label_en": "Anterior Knee Pain",
+      "feature_label_th": "อาการปวดบริเวณด้านหน้าเข่า",
       "operator": "<=",
       "threshold": 0.5,
       "left": "leaf_2",
@@ -185,17 +185,17 @@
       "sample_count": 3,
       "gini_impurity": 0.095238,
       "impurity_gain": 0.071429,
-      "rationale_left_en": "Anterior Knee Pain Area (0/1) is absent (<= 0.5); route to left branch (1 training case).",
-      "rationale_left_th": "ไม่พบ อาการปวดบริเวณด้านหน้าเข่า (0/1) (<= 0.5) จึงเข้าสู่แขนงซ้าย",
-      "rationale_right_en": "Anterior Knee Pain Area (0/1) is present (> 0.5); route to right branch (2 training cases).",
-      "rationale_right_th": "พบ อาการปวดบริเวณด้านหน้าเข่า (0/1) (> 0.5) จึงเข้าสู่แขนงขวา"
+      "rationale_left_en": "No Anterior Knee Pain reported.",
+      "rationale_left_th": "ไม่พบอาการปวดบริเวณด้านหน้าเข่า",
+      "rationale_right_en": "Anterior Knee Pain is present.",
+      "rationale_right_th": "ตรวจพบอาการปวดบริเวณด้านหน้าเข่า"
     },
     "node_7": {
       "node_id": "node_7",
       "type": "split",
       "feature": "pt_nprs",
-      "feature_label_en": "Daily Pain Intensity (NPRS 0-10)",
-      "feature_label_th": "ระดับความปวดวันนี้ (NPRS 0-10)",
+      "feature_label_en": "Daily Pain Intensity (NPRS)",
+      "feature_label_th": "ระดับความปวดรายวัน (NPRS)",
       "operator": "<=",
       "threshold": 1.5,
       "left": "leaf_5",
@@ -203,17 +203,17 @@
       "sample_count": 4,
       "gini_impurity": 0.089286,
       "impurity_gain": 0.041667,
-      "rationale_left_en": "Daily Pain Intensity (NPRS 0-10) <= 1.5/10; route to left branch (1 training case).",
-      "rationale_left_th": "ระดับความปวดวันนี้ (NPRS 0-10) <= 1.5/10 จึงเข้าสู่แขนงซ้าย",
-      "rationale_right_en": "Daily Pain Intensity (NPRS 0-10) > 1.5/10; route to right branch (3 training cases).",
-      "rationale_right_th": "ระดับความปวดวันนี้ (NPRS 0-10) > 1.5/10 จึงเข้าสู่แขนงขวา"
+      "rationale_left_en": "Daily Pain Intensity (NPRS) is at or below 1.5/10.",
+      "rationale_left_th": "ระดับความปวดรายวัน (NPRS) อยู่ในเกณฑ์ไม่เกิน 1.5/10",
+      "rationale_right_en": "Daily Pain Intensity (NPRS) exceeds 1.5/10.",
+      "rationale_right_th": "ระดับความปวดรายวัน (NPRS) มากกว่าเกณฑ์ 1.5/10"
     },
     "node_9": {
       "node_id": "node_9",
       "type": "split",
       "feature": "pt_pain_area_anterior",
-      "feature_label_en": "Anterior Knee Pain Area (0/1)",
-      "feature_label_th": "อาการปวดบริเวณด้านหน้าเข่า (0/1)",
+      "feature_label_en": "Anterior Knee Pain",
+      "feature_label_th": "อาการปวดบริเวณด้านหน้าเข่า",
       "operator": "<=",
       "threshold": 0.5,
       "left": "node_10",
@@ -221,10 +221,10 @@
       "sample_count": 3,
       "gini_impurity": 0.063492,
       "impurity_gain": 0.039683,
-      "rationale_left_en": "Anterior Knee Pain Area (0/1) is absent (<= 0.5); route to left branch (2 training cases).",
-      "rationale_left_th": "ไม่พบ อาการปวดบริเวณด้านหน้าเข่า (0/1) (<= 0.5) จึงเข้าสู่แขนงซ้าย",
-      "rationale_right_en": "Anterior Knee Pain Area (0/1) is present (> 0.5); route to right branch (1 training case).",
-      "rationale_right_th": "พบ อาการปวดบริเวณด้านหน้าเข่า (0/1) (> 0.5) จึงเข้าสู่แขนงขวา"
+      "rationale_left_en": "No Anterior Knee Pain reported.",
+      "rationale_left_th": "ไม่พบอาการปวดบริเวณด้านหน้าเข่า",
+      "rationale_right_en": "Anterior Knee Pain is present.",
+      "rationale_right_th": "ตรวจพบอาการปวดบริเวณด้านหน้าเข่า"
     },
     "leaf_12": {
       "node_id": "leaf_12",
@@ -235,8 +235,8 @@
         5
       ],
       "gini_impurity": 0.0,
-      "clinical_summary_en": "CART pure leaf (CSV patient_id [4, 5], Tier 1): Isometric Quadriceps Setting (Quad Set), Seated Gentle Knee Dangling (Joint Unloading), Supine Isometric Hip Abduction (Band/Towel Press).",
-      "clinical_summary_th": "ผลลัพธ์จากต้นไม้ตัดสินใจ (ระดับ 1): เกร็งกล้ามเนื้อต้นขาด้านหน้าแบบไม่ขยับข้อเข่า, นั่งห้อยขาแกว่งเข่าเบาๆ ลดแรงกดในข้อ, นอนหงายดันเข่าออกด้านข้างต้านผ้า/ยางยืด (เกร็งสะโพก)",
+      "clinical_summary_en": "Recommended (Tier 1): Isometric Quadriceps Setting (Quad Set), Seated Gentle Knee Dangling (Joint Unloading), Supine Isometric Hip Abduction (Band/Towel Press).",
+      "clinical_summary_th": "ท่าที่แนะนำ (ระดับ 1): เกร็งกล้ามเนื้อต้นขาด้านหน้าแบบไม่ขยับข้อเข่า, นั่งห้อยขาแกว่งเข่าเบาๆ ลดแรงกดในข้อ, นอนหงายดันเข่าออกด้านข้างต้านผ้าหรือยางยืด (เกร็งสะโพก)",
       "primary_exercise_ids": [
         "ex_knee_iso_quad",
         "ex_knee_seated_dangle",
@@ -254,8 +254,8 @@
         8
       ],
       "gini_impurity": 0.0,
-      "clinical_summary_en": "CART pure leaf (CSV patient_id [8], Tier 1): Isometric Quadriceps Setting (Quad Set), Supine Isometric Hip Abduction (Band/Towel Press).",
-      "clinical_summary_th": "ผลลัพธ์จากต้นไม้ตัดสินใจ (ระดับ 1): เกร็งกล้ามเนื้อต้นขาด้านหน้าแบบไม่ขยับข้อเข่า, นอนหงายดันเข่าออกด้านข้างต้านผ้า/ยางยืด (เกร็งสะโพก)",
+      "clinical_summary_en": "Recommended (Tier 1): Isometric Quadriceps Setting (Quad Set), Supine Isometric Hip Abduction (Band/Towel Press).",
+      "clinical_summary_th": "ท่าที่แนะนำ (ระดับ 1): เกร็งกล้ามเนื้อต้นขาด้านหน้าแบบไม่ขยับข้อเข่า, นอนหงายดันเข่าออกด้านข้างต้านผ้าหรือยางยืด (เกร็งสะโพก)",
       "primary_exercise_ids": [
         "ex_knee_iso_quad",
         "ex_hip_iso_abd"
@@ -273,8 +273,8 @@
         11
       ],
       "gini_impurity": 0.0,
-      "clinical_summary_en": "CART pure leaf (CSV patient_id [11], Tier 1-2): Supine Heel Slides (Gentle Knee Flexion), Straight Leg Raise (SLR), Side-Lying Clamshell (Gluteus Medius).",
-      "clinical_summary_th": "ผลลัพธ์จากต้นไม้ตัดสินใจ (ระดับ 1-2): นอนหงายลากส้นเท้าเข้าหาตัวเบาๆ, นอนหงายยกขาเหยียดตรง, นอนตะแคงเปิดเข่าท่าหอยแครง (เสริมกำลังสะโพกด้านข้าง)",
+      "clinical_summary_en": "Recommended (Tier 1–2): Supine Heel Slides (Gentle Knee Flexion), Straight Leg Raise (SLR), Side-Lying Clamshell (Gluteus Medius).",
+      "clinical_summary_th": "ท่าที่แนะนำ (ระดับ 1–2): นอนหงายลากส้นเท้าเข้าหาตัวเบาๆ, นอนหงายยกขาเหยียดตรง, นอนตะแคงเปิดเข่าท่าหอยแครง (เสริมกำลังสะโพกด้านข้าง)",
       "primary_exercise_ids": [
         "ex_knee_heel_slide",
         "ex_knee_slr",
@@ -296,8 +296,8 @@
         12
       ],
       "gini_impurity": 0.0,
-      "clinical_summary_en": "CART pure leaf (CSV patient_id [12], Tier 2): Straight Leg Raise (SLR), Short Arc Quad (SAQ, 30° to 0°), Side-Lying Clamshell (Gluteus Medius).",
-      "clinical_summary_th": "ผลลัพธ์จากต้นไม้ตัดสินใจ (ระดับ 2): นอนหงายยกขาเหยียดตรง, นอนหงายรองหมอนใต้เข่า เหยียดปลายเท้าขึ้นสุด (30-0 องศา), นอนตะแคงเปิดเข่าท่าหอยแครง (เสริมกำลังสะโพกด้านข้าง)",
+      "clinical_summary_en": "Recommended (Tier 2): Straight Leg Raise (SLR), Short Arc Quad (SAQ, 30° to 0°), Side-Lying Clamshell (Gluteus Medius).",
+      "clinical_summary_th": "ท่าที่แนะนำ (ระดับ 2): นอนหงายยกขาเหยียดตรง, นอนหงายรองหมอนใต้เข่า เหยียดปลายเท้าขึ้นสุด (30 ถึง 0 องศา), นอนตะแคงเปิดเข่าท่าหอยแครง (เสริมกำลังสะโพกด้านข้าง)",
       "primary_exercise_ids": [
         "ex_knee_slr",
         "ex_knee_saq",
@@ -319,8 +319,8 @@
         10
       ],
       "gini_impurity": 0.0,
-      "clinical_summary_en": "CART pure leaf (CSV patient_id [10], Tier 2): Short Arc Quad (SAQ, 30° to 0°), Side-Lying Clamshell (Gluteus Medius), Double-Leg Glute Bridge.",
-      "clinical_summary_th": "ผลลัพธ์จากต้นไม้ตัดสินใจ (ระดับ 2): นอนหงายรองหมอนใต้เข่า เหยียดปลายเท้าขึ้นสุด (30-0 องศา), นอนตะแคงเปิดเข่าท่าหอยแครง (เสริมกำลังสะโพกด้านข้าง), นอนหงายชันเข่ายกสะโพกขึ้น",
+      "clinical_summary_en": "Recommended (Tier 2): Short Arc Quad (SAQ, 30° to 0°), Side-Lying Clamshell (Gluteus Medius), Double-Leg Glute Bridge.",
+      "clinical_summary_th": "ท่าที่แนะนำ (ระดับ 2): นอนหงายรองหมอนใต้เข่า เหยียดปลายเท้าขึ้นสุด (30 ถึง 0 องศา), นอนตะแคงเปิดเข่าท่าหอยแครง (เสริมกำลังสะโพกด้านข้าง), นอนหงายชันเข่ายกสะโพกขึ้น",
       "primary_exercise_ids": [
         "ex_knee_saq",
         "ex_hip_clamshell",
@@ -338,8 +338,8 @@
       "node_id": "node_5",
       "type": "split",
       "feature": "pt_arom_flex",
-      "feature_label_en": "Active Knee Flexion AROM (deg)",
-      "feature_label_th": "องศางอเข่าด้วยตัวเอง (AROM)",
+      "feature_label_en": "Active Knee Flexion (AROM)",
+      "feature_label_th": "มุมงอเข่าทำเอง (AROM)",
       "operator": "<=",
       "threshold": 112.5,
       "left": "leaf_3",
@@ -347,10 +347,10 @@
       "sample_count": 2,
       "gini_impurity": 0.035714,
       "impurity_gain": 0.035714,
-      "rationale_left_en": "Active Knee Flexion AROM (deg) <= 112.5°; route to left branch (1 training case).",
-      "rationale_left_th": "องศางอเข่าด้วยตัวเอง (AROM) <= 112.5° จึงเข้าสู่แขนงซ้าย",
-      "rationale_right_en": "Active Knee Flexion AROM (deg) > 112.5°; route to right branch (1 training case).",
-      "rationale_right_th": "องศางอเข่าด้วยตัวเอง (AROM) > 112.5° จึงเข้าสู่แขนงขวา"
+      "rationale_left_en": "Active Knee Flexion (AROM) is at or below 112.5°.",
+      "rationale_left_th": "มุมงอเข่าทำเอง (AROM) อยู่ในเกณฑ์ไม่เกิน 112.5°",
+      "rationale_right_en": "Active Knee Flexion (AROM) exceeds 112.5°.",
+      "rationale_right_th": "มุมงอเข่าทำเอง (AROM) มากกว่าเกณฑ์ 112.5°"
     },
     "leaf_5": {
       "node_id": "leaf_5",
@@ -360,8 +360,8 @@
         16
       ],
       "gini_impurity": 0.0,
-      "clinical_summary_en": "CART pure leaf (CSV patient_id [16], Tier 3): Wall-Supported Mini-Squat (0° to 45°), Low Forward Step-Up (10-15 cm Step), Supported Tandem / Single-Leg Balance.",
-      "clinical_summary_th": "ผลลัพธ์จากต้นไม้ตัดสินใจ (ระดับ 3): ยืนพิงกำแพงย่อเข่าตื้นๆ (0-45 องศา), ฝึกก้าวขึ้น-ลงสเต็ปเตี้ย (สูง 10-15 ซม.), ฝึกทรงตัวยืนต่อเท้า (มีราวจับประคอง)",
+      "clinical_summary_en": "Recommended (Tier 3): Wall-Supported Mini-Squat (0° to 45°), Low Forward Step-Up (10-15 cm Step), Supported Tandem / Single-Leg Balance.",
+      "clinical_summary_th": "ท่าที่แนะนำ (ระดับ 3): ยืนพิงกำแพงย่อเข่าตื้นๆ (0 ถึง 45 องศา), ฝึกก้าวขึ้น-ลงแท่นเตี้ย (สูง 10–15 ซม.), ฝึกทรงตัวยืนต่อเท้า (มีราวจับประคอง)",
       "primary_exercise_ids": [
         "ex_ckc_wall_mini_squat",
         "ex_ckc_step_up_low",
@@ -383,8 +383,8 @@
       "node_id": "node_8",
       "type": "split",
       "feature": "pt_pain_area_medial",
-      "feature_label_en": "Medial Knee Pain Area (0/1)",
-      "feature_label_th": "อาการปวดบริเวณด้านในเข่า (0/1)",
+      "feature_label_en": "Medial Knee Pain",
+      "feature_label_th": "อาการปวดบริเวณด้านในเข่า",
       "operator": "<=",
       "threshold": 0.5,
       "left": "leaf_6",
@@ -392,17 +392,17 @@
       "sample_count": 3,
       "gini_impurity": 0.063492,
       "impurity_gain": 0.063492,
-      "rationale_left_en": "Medial Knee Pain Area (0/1) is absent (<= 0.5); route to left branch (2 training cases).",
-      "rationale_left_th": "ไม่พบ อาการปวดบริเวณด้านในเข่า (0/1) (<= 0.5) จึงเข้าสู่แขนงซ้าย",
-      "rationale_right_en": "Medial Knee Pain Area (0/1) is present (> 0.5); route to right branch (1 training case).",
-      "rationale_right_th": "พบ อาการปวดบริเวณด้านในเข่า (0/1) (> 0.5) จึงเข้าสู่แขนงขวา"
+      "rationale_left_en": "No Medial Knee Pain reported.",
+      "rationale_left_th": "ไม่พบอาการปวดบริเวณด้านในเข่า",
+      "rationale_right_en": "Medial Knee Pain is present.",
+      "rationale_right_th": "ตรวจพบอาการปวดบริเวณด้านในเข่า"
     },
     "node_10": {
       "node_id": "node_10",
       "type": "split",
       "feature": "pt_nprs",
-      "feature_label_en": "Daily Pain Intensity (NPRS 0-10)",
-      "feature_label_th": "ระดับความปวดวันนี้ (NPRS 0-10)",
+      "feature_label_en": "Daily Pain Intensity (NPRS)",
+      "feature_label_th": "ระดับความปวดรายวัน (NPRS)",
       "operator": "<=",
       "threshold": 0.5,
       "left": "leaf_8",
@@ -410,10 +410,10 @@
       "sample_count": 2,
       "gini_impurity": 0.035714,
       "impurity_gain": 0.035714,
-      "rationale_left_en": "Daily Pain Intensity (NPRS 0-10) <= 0.5/10; route to left branch (1 training case).",
-      "rationale_left_th": "ระดับความปวดวันนี้ (NPRS 0-10) <= 0.5/10 จึงเข้าสู่แขนงซ้าย",
-      "rationale_right_en": "Daily Pain Intensity (NPRS 0-10) > 0.5/10; route to right branch (1 training case).",
-      "rationale_right_th": "ระดับความปวดวันนี้ (NPRS 0-10) > 0.5/10 จึงเข้าสู่แขนงขวา"
+      "rationale_left_en": "Daily Pain Intensity (NPRS) is at or below 0.5/10.",
+      "rationale_left_th": "ระดับความปวดรายวัน (NPRS) อยู่ในเกณฑ์ไม่เกิน 0.5/10",
+      "rationale_right_en": "Daily Pain Intensity (NPRS) exceeds 0.5/10.",
+      "rationale_right_th": "ระดับความปวดรายวัน (NPRS) มากกว่าเกณฑ์ 0.5/10"
     },
     "leaf_10": {
       "node_id": "leaf_10",
@@ -423,8 +423,8 @@
         19
       ],
       "gini_impurity": 0.0,
-      "clinical_summary_en": "CART pure leaf (CSV patient_id [19], Tier 3-4): Supported Tandem / Single-Leg Balance, Supported Split Squat (Shallow Lunge), Resistance Band Lateral Walk (Mini-Band).",
-      "clinical_summary_th": "ผลลัพธ์จากต้นไม้ตัดสินใจ (ระดับ 3-4): ฝึกทรงตัวยืนต่อเท้า (มีราวจับประคอง), ยืนก้าวเท้าย่อเข่าตื้น (มือจับพนักเก้าอี้ประคอง), เดินก้าวข้างต้านยางยืด (เสริมความมั่นคงข้อเข่าแนวด้านข้าง)",
+      "clinical_summary_en": "Recommended (Tier 3–4): Supported Tandem / Single-Leg Balance, Supported Split Squat (Shallow Lunge), Resistance Band Lateral Walk (Mini-Band).",
+      "clinical_summary_th": "ท่าที่แนะนำ (ระดับ 3–4): ฝึกทรงตัวยืนต่อเท้า (มีราวจับประคอง), ยืนก้าวเท้าย่อเข่าตื้น (มือจับพนักเก้าอี้ประคอง), เดินก้าวข้างต้านยางยืด (เสริมความมั่นคงข้อเข่าแนวด้านข้าง)",
       "primary_exercise_ids": [
         "ex_balance_tandem_stand",
         "ex_ckc_split_squat_assisted",
@@ -450,8 +450,8 @@
         9
       ],
       "gini_impurity": 0.0,
-      "clinical_summary_en": "CART pure leaf (CSV patient_id [9], Tier 2): Straight Leg Raise (SLR), Double-Leg Glute Bridge.",
-      "clinical_summary_th": "ผลลัพธ์จากต้นไม้ตัดสินใจ (ระดับ 2): นอนหงายยกขาเหยียดตรง, นอนหงายชันเข่ายกสะโพกขึ้น",
+      "clinical_summary_en": "Recommended (Tier 2): Straight Leg Raise (SLR), Double-Leg Glute Bridge.",
+      "clinical_summary_th": "ท่าที่แนะนำ (ระดับ 2): นอนหงายยกขาเหยียดตรง, นอนหงายชันเข่ายกสะโพกขึ้น",
       "primary_exercise_ids": [
         "ex_knee_slr",
         "ex_hip_glute_bridge"
@@ -472,8 +472,8 @@
         13
       ],
       "gini_impurity": 0.0,
-      "clinical_summary_en": "CART pure leaf (CSV patient_id [13], Tier 2): Straight Leg Raise (SLR), Side-Lying Clamshell (Gluteus Medius), Double-Leg Glute Bridge.",
-      "clinical_summary_th": "ผลลัพธ์จากต้นไม้ตัดสินใจ (ระดับ 2): นอนหงายยกขาเหยียดตรง, นอนตะแคงเปิดเข่าท่าหอยแครง (เสริมกำลังสะโพกด้านข้าง), นอนหงายชันเข่ายกสะโพกขึ้น",
+      "clinical_summary_en": "Recommended (Tier 2): Straight Leg Raise (SLR), Side-Lying Clamshell (Gluteus Medius), Double-Leg Glute Bridge.",
+      "clinical_summary_th": "ท่าที่แนะนำ (ระดับ 2): นอนหงายยกขาเหยียดตรง, นอนตะแคงเปิดเข่าท่าหอยแครง (เสริมกำลังสะโพกด้านข้าง), นอนหงายชันเข่ายกสะโพกขึ้น",
       "primary_exercise_ids": [
         "ex_knee_slr",
         "ex_hip_clamshell",
@@ -495,8 +495,8 @@
         17
       ],
       "gini_impurity": 0.0,
-      "clinical_summary_en": "CART pure leaf (CSV patient_id [14, 17], Tier 3): Controlled Sit-to-Stand (Chair Squat), Wall-Supported Mini-Squat (0° to 45°), Supported Tandem / Single-Leg Balance.",
-      "clinical_summary_th": "ผลลัพธ์จากต้นไม้ตัดสินใจ (ระดับ 3): ฝึกลุกขึ้นยืนและค่อยๆ นั่งลงบนเก้าอี้แบบควบคุมจังหวะ, ยืนพิงกำแพงย่อเข่าตื้นๆ (0-45 องศา), ฝึกทรงตัวยืนต่อเท้า (มีราวจับประคอง)",
+      "clinical_summary_en": "Recommended (Tier 3): Controlled Sit-to-Stand (Chair Squat), Wall-Supported Mini-Squat (0° to 45°), Supported Tandem / Single-Leg Balance.",
+      "clinical_summary_th": "ท่าที่แนะนำ (ระดับ 3): ฝึกลุกขึ้นยืนและค่อยๆ นั่งลงบนเก้าอี้แบบควบคุมจังหวะ, ยืนพิงกำแพงย่อเข่าตื้นๆ (0 ถึง 45 องศา), ฝึกทรงตัวยืนต่อเท้า (มีราวจับประคอง)",
       "primary_exercise_ids": [
         "ex_ckc_sit_to_stand",
         "ex_ckc_wall_mini_squat",
@@ -520,8 +520,8 @@
         15
       ],
       "gini_impurity": 0.0,
-      "clinical_summary_en": "CART pure leaf (CSV patient_id [15], Tier 3): Controlled Sit-to-Stand (Chair Squat), Low Forward Step-Up (10-15 cm Step), Supported Tandem / Single-Leg Balance.",
-      "clinical_summary_th": "ผลลัพธ์จากต้นไม้ตัดสินใจ (ระดับ 3): ฝึกลุกขึ้นยืนและค่อยๆ นั่งลงบนเก้าอี้แบบควบคุมจังหวะ, ฝึกก้าวขึ้น-ลงสเต็ปเตี้ย (สูง 10-15 ซม.), ฝึกทรงตัวยืนต่อเท้า (มีราวจับประคอง)",
+      "clinical_summary_en": "Recommended (Tier 3): Controlled Sit-to-Stand (Chair Squat), Low Forward Step-Up (10-15 cm Step), Supported Tandem / Single-Leg Balance.",
+      "clinical_summary_th": "ท่าที่แนะนำ (ระดับ 3): ฝึกลุกขึ้นยืนและค่อยๆ นั่งลงบนเก้าอี้แบบควบคุมจังหวะ, ฝึกก้าวขึ้น-ลงแท่นเตี้ย (สูง 10–15 ซม.), ฝึกทรงตัวยืนต่อเท้า (มีราวจับประคอง)",
       "primary_exercise_ids": [
         "ex_ckc_sit_to_stand",
         "ex_ckc_step_up_low",
@@ -547,8 +547,8 @@
         20
       ],
       "gini_impurity": 0.0,
-      "clinical_summary_en": "CART pure leaf (CSV patient_id [20], Tier 4): Supported Split Squat (Shallow Lunge), Resistance Band Lateral Walk (Mini-Band).",
-      "clinical_summary_th": "ผลลัพธ์จากต้นไม้ตัดสินใจ (ระดับ 4): ยืนก้าวเท้าย่อเข่าตื้น (มือจับพนักเก้าอี้ประคอง), เดินก้าวข้างต้านยางยืด (เสริมความมั่นคงข้อเข่าแนวด้านข้าง)",
+      "clinical_summary_en": "Recommended (Tier 4): Supported Split Squat (Shallow Lunge), Resistance Band Lateral Walk (Mini-Band).",
+      "clinical_summary_th": "ท่าที่แนะนำ (ระดับ 4): ยืนก้าวเท้าย่อเข่าตื้น (มือจับพนักเก้าอี้ประคอง), เดินก้าวข้างต้านยางยืด (เสริมความมั่นคงข้อเข่าแนวด้านข้าง)",
       "primary_exercise_ids": [
         "ex_ckc_split_squat_assisted",
         "ex_hip_monster_walk"
@@ -576,8 +576,8 @@
         18
       ],
       "gini_impurity": 0.0,
-      "clinical_summary_en": "CART pure leaf (CSV patient_id [18], Tier 3-4): Low Forward Step-Up (10-15 cm Step), Supported Split Squat (Shallow Lunge), Resistance Band Lateral Walk (Mini-Band).",
-      "clinical_summary_th": "ผลลัพธ์จากต้นไม้ตัดสินใจ (ระดับ 3-4): ฝึกก้าวขึ้น-ลงสเต็ปเตี้ย (สูง 10-15 ซม.), ยืนก้าวเท้าย่อเข่าตื้น (มือจับพนักเก้าอี้ประคอง), เดินก้าวข้างต้านยางยืด (เสริมความมั่นคงข้อเข่าแนวด้านข้าง)",
+      "clinical_summary_en": "Recommended (Tier 3–4): Low Forward Step-Up (10-15 cm Step), Supported Split Squat (Shallow Lunge), Resistance Band Lateral Walk (Mini-Band).",
+      "clinical_summary_th": "ท่าที่แนะนำ (ระดับ 3–4): ฝึกก้าวขึ้น-ลงแท่นเตี้ย (สูง 10–15 ซม.), ยืนก้าวเท้าย่อเข่าตื้น (มือจับพนักเก้าอี้ประคอง), เดินก้าวข้างต้านยางยืด (เสริมความมั่นคงข้อเข่าแนวด้านข้าง)",
       "primary_exercise_ids": [
         "ex_ckc_step_up_low",
         "ex_ckc_split_squat_assisted",

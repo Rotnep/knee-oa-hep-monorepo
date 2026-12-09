@@ -202,6 +202,9 @@ describe("@knee-oa/core-engine clinical library & tree integrity", () => {
 
     for (const ex of all) {
       expect(EXERCISE_DETAILS[ex.id]).toBeDefined();
+      expect(ex.image_url).toMatch(/^data:image\/svg\+xml/);
+      expect(ex.image_alt_th.trim().length).toBeGreaterThan(5);
+      expect(ex.image_alt_en.trim().length).toBeGreaterThan(5);
       expect(ex.precaution_th.trim().length).toBeGreaterThan(5);
       expect(ex.steps_th.length).toBeGreaterThanOrEqual(3);
       expect(ex.steps_th.length).toBeLessThanOrEqual(4);

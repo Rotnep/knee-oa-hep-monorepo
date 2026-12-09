@@ -81,15 +81,10 @@ export function StatusBadge({
     <span
       data-status={status}
       title={localizedLabel}
-      className={`inline-flex items-center rounded-full border font-medium whitespace-nowrap ${sizeClass} ${style.bg} ${style.border} ${style.text}`}
+      className={`inline-flex items-center rounded-full border font-semibold whitespace-nowrap ${sizeClass} ${style.bg} ${style.border} ${style.text}`}
     >
       <Icon className={size === "md" ? "h-3.5 w-3.5 shrink-0" : "h-3 w-3 shrink-0"} />
-      <span className="font-semibold tracking-tight">{status}</span>
-      {showLabel && (
-        <span className="hidden sm:inline font-normal opacity-90">
-          · {localizedLabel}
-        </span>
-      )}
+      <span>{localizedLabel}</span>
     </span>
   );
 }
@@ -122,7 +117,7 @@ export function TierBadge({
       <span
         className={`inline-flex items-center rounded-md border border-slate-200 bg-slate-50 font-medium text-slate-500 whitespace-nowrap ${sizeClass}`}
       >
-        {language === "th" ? "ยังไม่กำหนด Tier (ตั้งต้น 1)" : "Unassessed (Default Tier 1)"}
+        {language === "th" ? "ยังไม่กำหนดระดับ (ตั้งต้นระดับ 1)" : "Unassessed (Default Tier 1)"}
       </span>
     );
   }
@@ -135,10 +130,7 @@ export function TierBadge({
       title={titleText}
       className={`inline-flex items-center gap-1 rounded-md border font-semibold whitespace-nowrap ${sizeClass} ${TIER_STYLES[tier]}`}
     >
-      <span>Tier {tier}</span>
-      {language === "th" && (
-        <span className="font-normal opacity-80">(ระดับ {tier})</span>
-      )}
+      <span>{language === "th" ? `ระดับ ${tier}` : `Tier ${tier}`}</span>
     </span>
   );
 }

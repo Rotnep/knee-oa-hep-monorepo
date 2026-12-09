@@ -27,10 +27,10 @@ const TIERS: readonly ExerciseTier[] = [1, 2, 3, 4];
 
 const GRADE_OPTIONS: Array<{ value: string; label_en: string; label_th: string }> = [
   { value: "", label_en: "Not assessed", label_th: "ไม่ได้ประเมิน" },
-  { value: "none", label_en: "None", label_th: "ไม่พบ (None)" },
-  { value: "mild", label_en: "Mild", label_th: "เล็กน้อย (Mild)" },
-  { value: "moderate", label_en: "Moderate", label_th: "ปานกลาง (Moderate)" },
-  { value: "severe", label_en: "Severe", label_th: "มาก (Severe)" },
+  { value: "none", label_en: "None", label_th: "ไม่พบ" },
+  { value: "mild", label_en: "Mild", label_th: "เล็กน้อย" },
+  { value: "moderate", label_en: "Moderate", label_th: "ปานกลาง" },
+  { value: "severe", label_en: "Severe", label_th: "มาก" },
 ];
 
 export function SafetyCeilingSection({
@@ -78,12 +78,14 @@ export function SafetyCeilingSection({
             </p>
           </div>
           <span className="inline-flex items-center rounded-full border border-teal-200 bg-teal-50 px-2.5 py-0.5 text-xs font-bold text-teal-800">
-            <code>exercise.tier &lt;= {maxAllowedTier}</code>
+            {language === "th"
+              ? `ไม่เกินระดับ ${maxAllowedTier}`
+              : `Up to Tier ${maxAllowedTier}`}
           </span>
         </div>
 
         <div
-          className="grid grid-cols-1 gap-2.5 sm:grid-cols-2"
+          className="grid grid-cols-1 gap-2.5"
           role="radiogroup"
           aria-label={t(language, "pt.assess.safetyCeilingTitle")}
         >
@@ -98,7 +100,7 @@ export function SafetyCeilingSection({
                 role="radio"
                 aria-checked={selected}
                 onClick={() => onMaxAllowedTierChange(tier)}
-                className={`flex flex-col justify-between rounded-xl border p-3.5 text-left transition-all ${
+                className={`flex flex-col justify-between rounded-xl border p-3.5 text-left transition-all cursor-pointer ${
                   selected
                     ? "border-2 border-teal-600 bg-teal-50/70 shadow-xs"
                     : "border border-slate-200 bg-slate-50/60 hover:border-teal-300 hover:bg-white"
@@ -113,7 +115,7 @@ export function SafetyCeilingSection({
                           : "bg-slate-200 text-slate-700"
                       }`}
                     >
-                      Tier {tier}
+                      {language === "th" ? `ระดับ ${tier}` : `Tier ${tier}`}
                     </span>
                     <span
                       className={`inline-flex h-5 w-5 items-center justify-center rounded-full border ${
@@ -146,8 +148,8 @@ export function SafetyCeilingSection({
               className="mb-1 block text-xs font-semibold text-slate-700"
             >
               {language === "th"
-                ? "เหตุผลทางคลินิกในการกำหนด Safety Ceiling (Tier Rationale)"
-                : "Safety Ceiling Rationale (tier_rationale)"}
+                ? "เหตุผลทางคลินิกในการกำหนดระดับความหนัก"
+                : "Clinical Rationale for Intensity Ceiling"}
             </label>
             <input
               id="input-tier_rationale"
@@ -156,8 +158,8 @@ export function SafetyCeilingSection({
               onChange={(e) => onTierRationaleChange(e.target.value)}
               placeholder={
                 language === "th"
-                  ? "เช่น กำลังกล้ามเนื้อ 3/5 และยังปวดขอบข้อด้านใน จึงจำกัดไม่เกิน Tier 2..."
-                  : "e.g. Quad MMT 3/5 with medial joint tenderness; cap at Tier 2 supine strengthening..."
+                  ? "เช่น กำลังกล้ามเนื้อเกรด 3+/5 และยังกดเจ็บขอบข้อด้านใน จึงจำกัดไม่เกินระดับ 2..."
+                  : "e.g. Quad MMT 3+/5 with medial joint line tenderness; limit to Tier 2..."
               }
               className="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-teal-600 focus:bg-white focus:outline-none"
             />
@@ -177,7 +179,7 @@ export function SafetyCeilingSection({
               onChange={(e) => onClinicalNotesChange(e.target.value)}
               placeholder={
                 language === "th"
-                  ? "เป้าหมายการรักษา ข้อควรระวังเฉพาะราย หรือกำหนดนัดประเมินซ้ำ..."
+                  ? "เป้าหมายการรักษา คำแนะนำเฉพาะราย หรือกำหนดนัดประเมินซ้ำ..."
                   : "Reassessment criteria, joint protection cues, and progression goals..."
               }
               className="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-teal-600 focus:bg-white focus:outline-none"
@@ -186,7 +188,7 @@ export function SafetyCeilingSection({
         </div>
       </div>
 
-      {/* Collapsible Extensible Exam Accordion (pt_exam_extra) */}
+      {/* Collapsible Extensible Exam Accordion */}
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
         <button
           id="btn-toggle-exam-extra"
@@ -216,7 +218,7 @@ export function SafetyCeilingSection({
         {isExtraOpen ? (
           <div
             data-testid="exam-extra-panel"
-            className="grid grid-cols-1 gap-3 border-t border-slate-200 p-4 sm:grid-cols-2"
+            className="grid grid-cols-1 gap-3 border-t border-slate-200 p-4"
           >
             <div>
               <label

@@ -110,7 +110,10 @@ describe("HepPlanModule", () => {
       "ปวดเข่ามากตอนกลางคืนจนรบกวนการนอน"
     );
     expect(screen.getByTestId("safety-triggers-list")).toHaveTextContent(
-      "NPRS 8/10"
+      "8 จาก 10 คะแนน"
+    );
+    expect(screen.getByTestId("safety-triggers-list").textContent).not.toContain(
+      "NPRS"
     );
     expect(screen.queryAllByTestId(/^exercise-card-/)).toHaveLength(0);
 
@@ -147,7 +150,7 @@ describe("HepPlanModule", () => {
     ).toBeInTheDocument();
   });
 
-  it("renders CLEARED exercises, dosage badges, steps, precaution, and persists completion toggles", async () => {
+  it("renders CLEARED exercises, SVG illustrations, dosage badges, steps, safety guidance, and persists completion toggles", async () => {
     const repo = createTestRepo();
     renderHepPlan(repo, {
       activePatientId: "pat_somchai_01",
@@ -164,7 +167,7 @@ describe("HepPlanModule", () => {
 
     expect(screen.getByTestId("hep-safety-reminder")).toBeInTheDocument();
     expect(screen.getByTestId("pt-ceiling-badge")).toHaveTextContent(
-      "ระดับความปลอดภัยที่ PT กำหนด: ระดับ 2"
+      "ระดับท่าฝึกที่นักกายภาพบำบัดแนะนำ: ระดับ 2"
     );
     expect(screen.getByTestId("hep-progress-summary")).toHaveTextContent(
       "ทำแล้ว 0 จาก 2 ท่า"
@@ -174,10 +177,21 @@ describe("HepPlanModule", () => {
     expect(cardSlr).toHaveAttribute("data-exercise-tier", "2");
     expect(cardSlr).toHaveTextContent("นอนหงายยกขาเหยียดตรง");
     expect(cardSlr).toHaveTextContent("Straight Leg Raise (SLR)");
+    expect(cardSlr).toHaveTextContent("คำแนะนำความปลอดภัย");
     expect(cardSlr).toHaveTextContent("จำนวนครั้ง");
     expect(cardSlr).toHaveTextContent("จำนวนเซต");
-    expect(cardSlr).toHaveTextContent("ค้างไว้");
+    expect(cardSlr).toHaveTextContent("เวลาค้าง / จังหวะ");
     expect(cardSlr).toHaveTextContent("ความถี่");
+
+    // Verify every rendered exercise card shows a clean illustration image
+    const slrImg = screen.getByTestId("exercise-image-ex_knee_slr") as HTMLImageElement;
+    expect(slrImg.tagName).toBe("IMG");
+    expect(slrImg.getAttribute("src")).toMatch(/^data:image\/svg\+xml/);
+    expect(slrImg.getAttribute("alt")).toBeTruthy();
+
+    const bridgeImg = screen.getByTestId("exercise-image-ex_hip_glute_bridge") as HTMLImageElement;
+    expect(bridgeImg.tagName).toBe("IMG");
+    expect(bridgeImg.getAttribute("src")).toMatch(/^data:image\/svg\+xml/);
 
     const toggleSlrBtn = document.getElementById(
       "btn-toggle-ex-ex_knee_slr"
@@ -269,7 +283,7 @@ describe("HepPlanModule", () => {
 
     await waitFor(() => {
       expect(screen.getByTestId("pt-ceiling-badge")).toHaveTextContent(
-        "ระดับความปลอดภัยที่ PT กำหนด: ระดับ 1"
+        "ระดับท่าฝึกที่นักกายภาพบำบัดแนะนำ: ระดับ 1"
       );
     });
 

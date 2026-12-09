@@ -56,9 +56,11 @@ export function resolveBaselineWithDefaults(
     applied_defaults.push({
       field: "condition_id",
       default_value: CONSERVATIVE_DEFAULTS.condition_id,
-      display_value: "knee_oa",
-      reason_en: "Omitted condition_id defaulted conservatively to Knee OA.",
-      reason_th: "ไม่ได้ระบุกลุ่มอาการ จึงใช้ค่ามาตรฐานเริ่มต้นเป็นข้อเข่าเสื่อม (knee_oa)",
+      display_value: "ข้อเข่าเสื่อม (Knee OA)",
+      reason_en:
+        "Not specified yet — using the Knee Osteoarthritis care plan by default.",
+      reason_th:
+        "ยังไม่ได้ระบุกลุ่มอาการ — ใช้แนวทางดูแลข้อเข่าเสื่อมเป็นค่าเริ่มต้น",
     });
   } else {
     condition_id = String(input.condition_id).trim();
@@ -72,9 +74,10 @@ export function resolveBaselineWithDefaults(
     applied_defaults.push({
       field: "affected_side",
       default_value: CONSERVATIVE_DEFAULTS.affected_side,
-      display_value: "right",
-      reason_en: "Omitted affected_side defaulted to right knee.",
-      reason_th: "ไม่ได้ระบุข้างที่มีอาการ จึงตั้งค่าเริ่มต้นเป็นเข่าขวา",
+      display_value: "เข่าขวา",
+      reason_en: "Side not selected yet — temporarily set to Right Knee.",
+      reason_th:
+        "ยังไม่ได้เลือกข้างที่มีอาการ — ตั้งค่าเบื้องต้นเป็นเข่าขวาชั่วคราว",
     });
   } else {
     affected_side = input.affected_side as AffectedSide;
@@ -85,11 +88,11 @@ export function resolveBaselineWithDefaults(
     applied_defaults.push({
       field: "pt_mmt_quad",
       default_value: CONSERVATIVE_DEFAULTS.pt_mmt_quad,
-      display_value: "3/5",
+      display_value: "เกรด 3/5",
       reason_en:
-        "Missing quadriceps MMT grade defaulted conservatively to 3/5 (moderate weakness).",
+        "Not recorded yet — using Grade 3/5 (fair antigravity strength) so exercises stay gentle.",
       reason_th:
-        "ไม่ได้ระบุกำลังกล้ามเนื้อต้นขา (MMT) จึงใช้ค่าเริ่มต้นเชิงปลอดภัย 3/5",
+        "ยังไม่ได้ระบุผลตรวจ — ใช้เกรด 3/5 (พอต้านแรงโน้มถ่วงได้) ไปก่อนเพื่อไม่ให้ท่าฝึกหนักเกินไป",
     });
   } else {
     pt_mmt_quad = Math.min(5, Math.max(0, input.pt_mmt_quad));
@@ -102,9 +105,9 @@ export function resolveBaselineWithDefaults(
       default_value: CONSERVATIVE_DEFAULTS.pt_arom_flex,
       display_value: "95°",
       reason_en:
-        "Missing active knee flexion ROM defaulted conservatively to 95° (limited ROM).",
+        "Not measured yet — using 95° temporarily to avoid deep knee-bending exercises.",
       reason_th:
-        "ไม่ได้ระบุองศางอเข่าด้วยตัวเอง (AROM) จึงใช้ค่าเริ่มต้นเชิงปลอดภัย 95°",
+        "ยังไม่ได้วัดองศา — ประเมินไว้ที่ 95° ชั่วคราว เพื่อหลีกเลี่ยงท่าที่ต้องงอเข่าลึก",
     });
   } else {
     pt_arom_flex = Math.min(145, Math.max(0, input.pt_arom_flex));
@@ -117,9 +120,9 @@ export function resolveBaselineWithDefaults(
       default_value: CONSERVATIVE_DEFAULTS.pt_prom_flex,
       display_value: "100°",
       reason_en:
-        "Missing passive knee flexion ROM defaulted conservatively to 100°.",
+        "Not measured yet — using 100° temporarily to protect joint comfort.",
       reason_th:
-        "ไม่ได้ระบุองศางอเข่าแบบผู้ตรวจช่วยขยับ (PROM) จึงใช้ค่าเริ่มต้นเชิงปลอดภัย 100°",
+        "ยังไม่ได้วัดองศา — ประเมินไว้ที่ 100° ชั่วคราว เพื่อถนอมข้อเข่า",
     });
   } else {
     pt_prom_flex = Math.min(150, Math.max(0, input.pt_prom_flex));
@@ -130,11 +133,11 @@ export function resolveBaselineWithDefaults(
     applied_defaults.push({
       field: "pt_muscle_tight",
       default_value: CONSERVATIVE_DEFAULTS.pt_muscle_tight,
-      display_value: "moderate",
+      display_value: "ตึงปานกลาง",
       reason_en:
-        'Missing muscle tightness status defaulted conservatively to "moderate".',
+        "Not assessed yet — assuming moderate tightness so gentle stretching is included safely.",
       reason_th:
-        "ไม่ได้ระบุความตึงตัวของกล้ามเนื้อรอบเข่า จึงใช้ค่าเริ่มต้นเชิงปลอดภัยระดับปานกลาง",
+        "ยังไม่ได้ประเมิน — สมมติว่าตึงระดับปานกลางไว้ก่อน เพื่อจัดท่ายืดคลายกล้ามเนื้อเบาๆ อย่างปลอดภัย",
     });
   } else {
     pt_muscle_tight = input.pt_muscle_tight as MuscleTightnessLevel;
@@ -147,9 +150,9 @@ export function resolveBaselineWithDefaults(
       default_value: CONSERVATIVE_DEFAULTS.pt_func_pain_stairs,
       display_value: "5/10",
       reason_en:
-        "Missing stair-climbing pain score defaulted conservatively to 5/10.",
+        "Not recorded yet — assuming moderate stair pain (5/10) to avoid heavy step-loading.",
       reason_th:
-        "ไม่ได้ระบุระดับความปวดขณะขึ้น-ลงบันได จึงใช้ค่าเริ่มต้นเชิงปลอดภัย 5/10",
+        "ยังไม่ได้ประเมิน — ใช้ระดับปวดปานกลาง (5/10) ไว้ก่อน เพื่อเลี่ยงท่าขึ้นลงน้ำหนักที่กดข้อเข่ามาก",
     });
   } else {
     pt_func_pain_stairs = input.pt_func_pain_stairs as number | boolean;
@@ -163,11 +166,11 @@ export function resolveBaselineWithDefaults(
     applied_defaults.push({
       field: "max_allowed_tier",
       default_value: CONSERVATIVE_DEFAULTS.max_allowed_tier,
-      display_value: "Tier 1",
+      display_value: "ระดับ 1",
       reason_en:
-        "Missing clinician safety ceiling defaulted conservatively to Tier 1 (safest level).",
+        "Not set yet — starting at gentle Level 1 unloaded exercises for safety.",
       reason_th:
-        "ไม่ได้กำหนดเพดานความปลอดภัยของระดับท่า จึงจำกัดไว้ที่ระดับ 1 เพื่อความปลอดภัยสูงสุด",
+        "ยังไม่ได้กำหนดระดับความหนัก — เริ่มที่ท่าเบาระดับ 1 (ไม่ลงน้ำหนัก) เพื่อความปลอดภัย",
     });
   } else {
     max_allowed_tier = Number(input.max_allowed_tier) as ExerciseTier;

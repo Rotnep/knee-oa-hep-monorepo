@@ -12,6 +12,7 @@ import {
 import type { PatientOverview } from "@knee-oa/shared-storage";
 import { t, type Language } from "@knee-oa/ui-tokens";
 import type { AppModuleConfig, PTModuleId } from "../types";
+import { PatientSearchCombobox } from "./PatientSearchCombobox";
 
 export interface SidebarProps {
   modules: AppModuleConfig[];
@@ -34,13 +35,6 @@ const MODULE_ICONS: Record<
   ClipboardCheck,
   Activity,
   GitBranch,
-};
-
-const STATUS_MARKER: Record<string, string> = {
-  LOCK_HEP: "LOCK",
-  REFER_PT_REASSESS: "REFER",
-  CLEARED: "CLEARED",
-  PENDING_CHECKIN: "PENDING",
 };
 
 export function Sidebar({
@@ -92,56 +86,40 @@ export function Sidebar({
 
       {/* Live Sync Pill */}
       <div className="border-b border-[#E2E8F0] bg-[#F8FAFC] px-4 py-2">
-        <div className="flex items-center justify-between text-[11px] font-medium text-[#475569]">
+        <div className="flex items-center text-[11px] font-medium text-[#475569]">
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2 w-2 rounded-full bg-[#059669] animate-pulse" />
             <span>{t(language, "common.liveSyncActive")}</span>
           </span>
-          <span className="font-mono text-[10px] text-slate-400">:5174</span>
         </div>
       </div>
 
-      {/* Quick Patient Selector */}
+      {/* Searchable Patient Selector Combobox */}
       <div className="border-b border-[#E2E8F0] px-4 py-3">
         <label
           htmlFor="pt-patient-selector"
           className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-[#475569]"
         >
-          {language === "th" ? "ผู้ป่วยที่กำลังดูแล" : "Active Patient"}
+          {language === "th" ? "ค้นหา / เปลี่ยนผู้ป่วย" : "Find / Switch Patient"}
         </label>
-        <select
-          id="pt-patient-selector"
-          data-testid="pt-patient-selector"
-          value={activePatientId}
-          onChange={(e) => {
-            onSelectPatient(e.target.value);
+        <PatientSearchCombobox
+          overviews={overviews}
+          activePatientId={activePatientId}
+          onSelectPatient={(pid) => {
+            onSelectPatient(pid);
             onCloseMobile();
           }}
-          disabled={overviews.length === 0}
-          className="w-full rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-2 text-[13px] font-medium text-[#0F172A] hover:border-slate-300 focus:border-[#0D9488] focus:bg-white disabled:opacity-50"
-        >
-          {overviews.length === 0 ? (
-            <option value="">
-              {language === "th" ? "ไม่มีข้อมูลผู้ป่วย" : "No patients"}
-            </option>
-          ) : (
-            overviews.map((ov) => {
-              const name =
-                language === "th"
-                  ? ov.patient.full_name_th
-                  : ov.patient.full_name_en;
-              const marker = STATUS_MARKER[ov.latestStatus] ?? ov.latestStatus;
-              return (
-                <option
-                  key={ov.patient.patient_id}
-                  value={ov.patient.patient_id}
-                >
-                  {name} · [{marker}]
-                </option>
-              );
-            })
-          )}
-        </select>
+          language={language}
+          mode="switcher"
+          inputId="pt-patient-selector"
+          inputTestId="pt-patient-selector"
+          toggleTestId="pt-sidebar-patient-dropdown-btn"
+          listboxTestId="pt-sidebar-patient-listbox"
+          optionTestIdPrefix="pt-sidebar-option"
+          placeholder={
+            language === "th" ? "พิมพ์ชื่อหรือกดเลือก..." : "Search name or select..."
+          }
+        />
       </div>
 
       {/* Dynamic Feature Module Slots */}
@@ -237,8 +215,8 @@ export function Sidebar({
         >
           <span>
             {language === "th"
-              ? "เปิดแอปผู้ป่วย (Client)"
-              : "Open Client App (:5173)"}
+              ? "เปิดแอปสำหรับผู้ป่วย"
+              : "Open Patient App"}
           </span>
           <ExternalLink className="h-3.5 w-3.5 shrink-0" />
         </a>

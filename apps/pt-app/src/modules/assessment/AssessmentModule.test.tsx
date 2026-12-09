@@ -129,20 +129,28 @@ describe("AssessmentModule", () => {
     fireEvent.click(document.getElementById("btn-clear-pt_func_pain_stairs")!);
 
     expect(screen.getByTestId("default-pill-pt_mmt_quad")).toHaveTextContent(
-      "Using conservative default: 3/5"
+      "Not entered · Using 3/5"
     );
     expect(screen.getByTestId("default-pill-pt_arom_flex")).toHaveTextContent(
-      "Using conservative default: 95°"
+      "Not entered · Using 95°"
     );
     expect(screen.getByTestId("default-pill-pt_prom_flex")).toHaveTextContent(
-      "Using conservative default: 100°"
+      "Not entered · Using 100°"
     );
     expect(screen.getByTestId("default-pill-pt_muscle_tight")).toHaveTextContent(
-      "Using conservative default: moderate"
+      "Not entered · Using Moderate"
     );
     expect(
       screen.getByTestId("default-pill-pt_func_pain_stairs")
-    ).toHaveTextContent("Using conservative default: 5/10");
+    ).toHaveTextContent("Not entered · Using 5/10");
+
+    const previewBox = screen.getByTestId("resolved-baseline-preview");
+    expect(previewBox.textContent).not.toMatch(
+      /Missing |defaulted conservatively|pt_mmt_quad:|pt_arom_flex:|pt_prom_flex:/i
+    );
+    expect(previewBox).toHaveTextContent(
+      "Not recorded yet — using Grade 3/5"
+    );
 
     // Select Tier 1 safety ceiling and fill rationale + extra accordion fields
     fireEvent.click(document.getElementById("tier-card-1")!);
@@ -214,7 +222,7 @@ describe("AssessmentModule", () => {
     expect(onNavigate).toHaveBeenCalledWith("decision-audit", "pat_somchai_01");
   });
 
-  it("supports 0.5 half-grade MMT selection and validates out-of-range ROM inputs", async () => {
+  it("supports standard +/- MMT selection (3+, 4-) and validates out-of-range ROM inputs", async () => {
     const repo = createTestRepo();
     renderAssessment(repo, { activePatientId: "pat_somchai_01", language: "en" });
 
@@ -222,14 +230,22 @@ describe("AssessmentModule", () => {
       expect(screen.getByTestId("pt-assessment-module")).toBeInTheDocument();
     });
 
-    // Clear MMT then select half-grade 3.5/5
+    // Clear MMT then select clinical 3+/5 and 4-/5
     fireEvent.click(document.getElementById("btn-clear-pt_mmt_quad")!);
     expect(screen.getByTestId("default-pill-pt_mmt_quad")).toBeInTheDocument();
 
-    fireEvent.click(document.getElementById("mmt-grade-3_5")!);
+    fireEvent.click(document.getElementById("mmt-grade-3_plus")!);
     expect(
       screen.queryByTestId("default-pill-pt_mmt_quad")
     ).not.toBeInTheDocument();
+    expect(screen.getByTestId("mmt-selected-description")).toHaveTextContent(
+      "Grade 3+/5"
+    );
+
+    fireEvent.click(document.getElementById("mmt-grade-4_minus")!);
+    expect(screen.getByTestId("mmt-selected-description")).toHaveTextContent(
+      "Grade 4-/5"
+    );
 
     // Out of range AROM (> 145) disables save button and shows validation error
     const aromInput = document.getElementById(
@@ -251,7 +267,7 @@ describe("AssessmentModule", () => {
     });
 
     const saved = await repo.getPTBaseline("pat_somchai_01");
-    expect(saved?.pt_mmt_quad).toBe(3.5);
+    expect(saved?.pt_mmt_quad).toBe(3.7);
     expect(saved?.pt_arom_flex).toBe(118);
   });
 
@@ -327,16 +343,21 @@ describe("AssessmentModule", () => {
       </DataRepositoryProvider>
     );
 
-    // Pranee has LOCK_HEP status
+    // Pranee has exercise-on-hold status
     await waitFor(() => {
       expect(screen.getByTestId("pt-assessment-module")).toBeInTheDocument();
     });
-    expect(screen.getAllByText(/งดฝึกชั่วคราว|Red Flag/).length).toBeGreaterThan(0);
+    expect(
+      screen.getAllByText(/งดออกกำลังกายชั่วคราว|พบสัญญาณอันตราย/).length
+    ).toBeGreaterThan(0);
 
-    // Clear MMT to verify Thai conservative default badge
+    // Clear MMT to verify Thai natural preliminary default badge & explanation
     fireEvent.click(document.getElementById("btn-clear-pt_mmt_quad")!);
     expect(screen.getByTestId("default-pill-pt_mmt_quad")).toHaveTextContent(
-      "ใช้ค่าปลอดภัยตั้งต้น: 3/5"
+      "ยังไม่ได้ระบุ · ใช้ค่าเบื้องต้น 3/5"
+    );
+    expect(screen.getByTestId("resolved-baseline-preview")).toHaveTextContent(
+      "ยังไม่ได้ระบุผลตรวจ — ใช้เกรด 3/5 (พอต้านแรงโน้มถ่วงได้) ไปก่อนเพื่อไม่ให้ท่าฝึกหนักเกินไป"
     );
 
     // Switch patient to Wichai (Tier 3, REFER_PT_REASSESS)

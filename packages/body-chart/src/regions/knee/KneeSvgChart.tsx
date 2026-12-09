@@ -352,6 +352,10 @@ function KneeViewsSvg({
   const postLeftApp = getApp(posteriorLeftZone);
   const postRightApp = getApp(posteriorRightZone);
 
+  const [activeView, setActiveView] = React.useState<"anterior" | "posterior">(
+    "anterior"
+  );
+
   const sideBadgeLabel =
     mode === "pt"
       ? language === "th"
@@ -363,12 +367,61 @@ function KneeViewsSvg({
 
   return (
     <div
-      className="grid grid-cols-1 md:grid-cols-2 gap-4"
+      className="flex flex-col gap-3"
       data-affected-side={mode === "pt" ? affectedSide : "standard"}
     >
+      {/* Paired Anterior / Posterior View Toggle */}
+      <div
+        role="tablist"
+        aria-label={
+          language === "th"
+            ? "เลือกมุมมองด้านหน้าหรือด้านหลังเข่า"
+            : "Switch between Anterior and Posterior knee views"
+        }
+        className="mx-auto grid w-full max-w-[360px] grid-cols-2 gap-2 rounded-2xl border-2 border-slate-200 bg-slate-100 p-1.5"
+      >
+        <button
+          id={`${idPrefix}-toggle-anterior`}
+          type="button"
+          role="tab"
+          aria-selected={activeView === "anterior"}
+          onClick={() => setActiveView("anterior")}
+          className={`flex items-center justify-center rounded-xl px-3 font-bold transition-colors cursor-pointer ${
+            mode === "client" ? "min-h-[56px] text-[1rem]" : "min-h-[42px] text-xs"
+          } ${
+            activeView === "anterior"
+              ? "bg-[#0F766E] text-white shadow-xs"
+              : "bg-white text-[#1E293B] hover:bg-slate-50"
+          }`}
+        >
+          {language === "th" ? "ด้านหน้าเข่า (Anterior)" : "Anterior (Front)"}
+        </button>
+
+        <button
+          id={`${idPrefix}-toggle-posterior`}
+          type="button"
+          role="tab"
+          aria-selected={activeView === "posterior"}
+          onClick={() => setActiveView("posterior")}
+          className={`flex items-center justify-center rounded-xl px-3 font-bold transition-colors cursor-pointer ${
+            mode === "client" ? "min-h-[56px] text-[1rem]" : "min-h-[42px] text-xs"
+          } ${
+            activeView === "posterior"
+              ? "bg-[#0F766E] text-white shadow-xs"
+              : "bg-white text-[#1E293B] hover:bg-slate-50"
+          }`}
+        >
+          {language === "th" ? "ด้านหลังเข่า (Posterior)" : "Posterior (Back)"}
+        </button>
+      </div>
+
       {/* ==================== ANTERIOR VIEW ==================== */}
       <div
-        className="rounded-2xl border bg-white p-3 sm:p-4 shadow-xs"
+        className={
+          activeView === "anterior"
+            ? "mx-auto w-full max-w-[360px] rounded-2xl border bg-white p-3 sm:p-4 shadow-xs"
+            : "hidden"
+        }
         style={{
           borderColor: isBilateral ? "#0D9488" : "#CBD5E1",
           borderWidth: isBilateral ? "2px" : "1px",
@@ -645,7 +698,11 @@ function KneeViewsSvg({
 
       {/* ==================== POSTERIOR VIEW ==================== */}
       <div
-        className="rounded-2xl border bg-white p-3 sm:p-4 shadow-xs"
+        className={
+          activeView === "posterior"
+            ? "mx-auto w-full max-w-[360px] rounded-2xl border bg-white p-3 sm:p-4 shadow-xs"
+            : "hidden"
+        }
         style={{
           borderColor: isBilateral ? "#0D9488" : "#CBD5E1",
           borderWidth: isBilateral ? "2px" : "1px",
@@ -1073,7 +1130,7 @@ function ClientKneeChartInner({
             : "Or tap zone buttons below (multi-select):"}
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+        <div className="flex flex-col gap-3">
           {KNEE_ZONES.map((zone) => {
             const active = selectedSet.has(zone.id);
             const label = language === "th" ? zone.label_th : zone.label_en;
@@ -1604,7 +1661,9 @@ function PTKneeChartInner({
                   <span className="font-bold">
                     {getZoneLabel(finding.zone, language)}
                   </span>
-                  <span className="opacity-75">({sideVal})</span>
+                  <span className="opacity-75">
+                    ({language === "th" ? SIDE_LABELS[sideVal].th : SIDE_LABELS[sideVal].en})
+                  </span>
                   <span>·</span>
                   <span className="font-semibold">
                     {language === "th" ? meta.short_th : meta.short_en}

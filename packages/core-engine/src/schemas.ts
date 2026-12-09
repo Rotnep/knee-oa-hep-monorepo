@@ -116,6 +116,9 @@ export interface Exercise {
   max_nprs: number;
   precaution: string;
   precaution_th: string;
+  image_url: string;
+  image_alt_th: string;
+  image_alt_en: string;
   steps_th: string[];
   steps_en: string[];
   dosage_badges: DosageBadges;

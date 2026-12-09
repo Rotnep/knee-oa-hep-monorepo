@@ -1,6 +1,6 @@
 import * as React from "react";
 import { AlertCircle, CheckCircle2, Circle } from "lucide-react";
-import type { Exercise } from "@knee-oa/core-engine";
+import { getExerciseById, type Exercise } from "@knee-oa/core-engine";
 import { TIER_DESCRIPTIONS, t, type Language } from "@knee-oa/ui-tokens";
 
 export interface ExerciseCardProps {
@@ -26,6 +26,16 @@ export function ExerciseCard({
   const steps = language === "th" ? exercise.steps_th : exercise.steps_en;
   const precautionText =
     language === "th" ? exercise.precaution_th : exercise.precaution;
+
+  const catalogExercise = React.useMemo(
+    () => getExerciseById(exercise.id),
+    [exercise.id]
+  );
+  const imageUrl = exercise.image_url || catalogExercise?.image_url || "";
+  const imageAlt =
+    language === "th"
+      ? exercise.image_alt_th || catalogExercise?.image_alt_th || primaryTitle
+      : exercise.image_alt_en || catalogExercise?.image_alt_en || primaryTitle;
 
   const dosageItems = [
     {
@@ -97,9 +107,9 @@ export function ExerciseCard({
         </div>
       </div>
 
-      {/* 4 Crisp Dosage Badges */}
+      {/* Compact 2-Item Paired Dosage Badges */}
       <div
-        className="grid grid-cols-2 gap-4 sm:grid-cols-4"
+        className="grid grid-cols-2 gap-3"
         aria-label={language === "th" ? "ขนาดการฝึก" : "Exercise Dosage"}
       >
         {dosageItems.map((item) => (
@@ -108,7 +118,7 @@ export function ExerciseCard({
             data-testid={`dosage-${exercise.id}-${item.key}`}
             className="min-w-0 rounded-xl border-2 border-[#E5E7EB] bg-[#FAFBF9] p-3.5 space-y-1"
           >
-            <div className="font-semibold text-[#374151] text-[1em] leading-[1.3]">
+            <div className="font-semibold text-[#374151] text-[0.95em] leading-[1.3]">
               {item.label}
             </div>
             <div className="font-bold text-[#111827] text-[1.05em] leading-[1.35] break-words">
@@ -117,6 +127,21 @@ export function ExerciseCard({
           </div>
         ))}
       </div>
+
+      {/* High-Visibility Anatomical Exercise Illustration */}
+      {imageUrl && (
+        <div
+          data-testid={`exercise-illustration-${exercise.id}`}
+          className="overflow-hidden rounded-2xl border-2 border-[#99F6E4] bg-[#F8FAFC] p-3"
+        >
+          <img
+            data-testid={`exercise-image-${exercise.id}`}
+            src={imageUrl}
+            alt={imageAlt}
+            className="mx-auto block h-auto w-full max-w-[380px] rounded-xl object-contain"
+          />
+        </div>
+      )}
 
       {/* Numbered Step-by-Step Instructions */}
       <div className="space-y-3">

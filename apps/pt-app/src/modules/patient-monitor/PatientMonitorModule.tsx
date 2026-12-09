@@ -24,6 +24,10 @@ import {
   t,
 } from "@knee-oa/ui-tokens";
 import type { PTModuleProps } from "../../types";
+import {
+  formatClinicalStatus,
+  formatPatientChartCode,
+} from "../../utils/clinicalFormatters";
 import { NprsTrajectoryChart } from "./NprsTrajectoryChart";
 import { SymptomDistributionCards } from "./SymptomDistributionCards";
 import { DailyLogTable } from "./DailyLogTable";
@@ -227,8 +231,8 @@ export function PatientMonitorModule({
 
   return (
     <div className="space-y-6" data-testid="patient-monitor-module">
-      {/* Header + Range Selector */}
-      <div className="flex flex-wrap items-start justify-between gap-4">
+      {/* Header + Controls */}
+      <div className="flex flex-col gap-3">
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
             <h2 className="text-xl font-bold tracking-tight text-slate-900">
@@ -242,13 +246,15 @@ export function PatientMonitorModule({
                 borderColor: statusMeta.border,
               }}
             >
-              {latestStatus}
+              {formatClinicalStatus(latestStatus, language)}
             </span>
           </div>
           <p className="mt-1 text-sm text-slate-600">
             {language === "th" ? patient.full_name_th : patient.full_name_en} (
-            <span className="font-mono text-xs">{patient.patient_id}</span>) ·{" "}
-            {conditionName}
+            <span className="font-semibold text-slate-700 tabular-nums">
+              {formatPatientChartCode(patient.patient_id)}
+            </span>
+            ) · {conditionName}
           </p>
         </div>
 
@@ -293,7 +299,9 @@ export function PatientMonitorModule({
             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
           >
             <ClipboardCheck className="h-3.5 w-3.5 text-teal-600" />
-            <span>{language === "th" ? "ปรับ Assessment" : "Assessment"}</span>
+            <span>
+              {language === "th" ? "ประเมินและวางแผนฝึก" : "Assessment & Plan"}
+            </span>
           </button>
 
           <button
@@ -302,7 +310,7 @@ export function PatientMonitorModule({
             className="inline-flex items-center gap-1.5 rounded-lg border border-teal-200 bg-teal-50 px-3 py-2 text-xs font-semibold text-teal-800 hover:bg-teal-100"
           >
             <GitBranch className="h-3.5 w-3.5" />
-            <span>{language === "th" ? "Decision Audit" : "Decision Audit"}</span>
+            <span>{t(language, "pt.nav.audit")}</span>
           </button>
         </div>
       </div>
@@ -333,22 +341,24 @@ export function PatientMonitorModule({
         </div>
       )}
 
-      {/* Weekly Clinical Summary Strip */}
+      {/* Weekly Clinical Summary Strip (Paired 2x2) */}
       <section
         aria-label={
           language === "th" ? "สรุปผลทางคลินิกรายสัปดาห์" : "Weekly Clinical Summary"
         }
-        className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
+        className="grid grid-cols-1 gap-3 sm:grid-cols-2"
         data-testid="weekly-clinical-summary-strip"
       >
-        {/* 1. Avg NPRS */}
+        {/* 1. Avg Pain */}
         <div
           className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs"
           data-testid="kpi-avg-nprs"
         >
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-slate-500">
-              {language === "th" ? `ค่าเฉลี่ย NPRS (${rangeDays} วัน)` : `Avg NPRS (${rangeDays}d)`}
+              {language === "th"
+                ? `ความปวดเฉลี่ย (${rangeDays} วัน)`
+                : `Avg Pain Score (${rangeDays}d)`}
             </span>
             <Activity className="h-4 w-4 text-teal-600" />
           </div>
@@ -365,14 +375,16 @@ export function PatientMonitorModule({
           </p>
         </div>
 
-        {/* 2. Peak NPRS */}
+        {/* 2. Peak Pain */}
         <div
           className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs"
           data-testid="kpi-peak-nprs"
         >
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-slate-500">
-              {language === "th" ? `NPRS สูงสุด (${rangeDays} วัน)` : `Peak NPRS (${rangeDays}d)`}
+              {language === "th"
+                ? `ความปวดสูงสุด (${rangeDays} วัน)`
+                : `Peak Pain Score (${rangeDays}d)`}
             </span>
             <TrendingUp
               className={`h-4 w-4 ${
@@ -382,7 +394,7 @@ export function PatientMonitorModule({
               }`}
             />
           </div>
-          <div className="mt-2 flex items-center gap-2">
+          <div className="mt-2 flex flex-wrap items-center gap-2">
             <span
               className={`text-2xl font-bold tabular-nums ${
                 summaryStats.peakNprs !== null && summaryStats.peakNprs >= 7
@@ -394,8 +406,8 @@ export function PatientMonitorModule({
             </span>
             <span className="text-xs text-slate-400">/ 10</span>
             {peakMeta && summaryStats.peakNprs !== null && summaryStats.peakNprs >= 7 && (
-              <span className="rounded bg-red-50 px-1.5 py-0.5 text-[10px] font-bold text-red-700">
-                ≥ 7 LOCK
+              <span className="rounded bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-700">
+                {language === "th" ? "ปวดสูง (งดฝึกชั่วคราว)" : "High Pain (Hold)"}
               </span>
             )}
           </div>
@@ -446,7 +458,7 @@ export function PatientMonitorModule({
           </div>
         </div>
 
-        {/* 4. Red-Flag / Neuro Incident Count */}
+        {/* 4. Warning Sign / Neuro Incident Count */}
         <div
           className={`rounded-xl border p-4 shadow-xs ${
             summaryStats.incidentCount > 0
@@ -458,8 +470,8 @@ export function PatientMonitorModule({
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-slate-600">
               {language === "th"
-                ? "Red-Flag / Neuro Incidents"
-                : "Red-Flag / Neuro Incidents"}
+                ? "วันพบสัญญาณเตือน / อาการทางประสาท"
+                : "Warning Sign / Neuro Incidents"}
             </span>
             <AlertOctagon
               className={`h-4 w-4 ${
@@ -476,7 +488,11 @@ export function PatientMonitorModule({
               {summaryStats.incidentCount}
             </span>
             <span className="text-xs text-slate-500">
-              {language === "th" ? "ครั้ง" : summaryStats.incidentCount === 1 ? "incident" : "incidents"}
+              {language === "th"
+                ? "วัน"
+                : summaryStats.incidentCount === 1
+                  ? "incident"
+                  : "incidents"}
             </span>
           </div>
           <p className="mt-1 text-xs text-slate-500">

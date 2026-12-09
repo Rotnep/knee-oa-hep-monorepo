@@ -285,8 +285,8 @@ export function Step3PainAndSymptoms({
                         />
                         <span>
                           {language === "th"
-                            ? "แนะนำปรึกษา PT"
-                            : "PT check advised"}
+                            ? "แนะนำปรึกษานักกายภาพบำบัด"
+                            : "Physical therapist check advised"}
                         </span>
                       </span>
                     )}

@@ -253,7 +253,7 @@ export function HepPlanModule({
               }}
             >
               {language === "th"
-                ? `ความปวดวันนี้ ${checkin.nprs}/10`
+                ? `ระดับความปวดวันนี้ ${checkin.nprs}/10`
                 : `Today's Pain ${checkin.nprs}/10`}
             </span>
           </div>
@@ -266,8 +266,8 @@ export function HepPlanModule({
               <ShieldCheck className="h-5 w-5 shrink-0" aria-hidden="true" />
               <span>
                 {language === "th"
-                  ? `ระดับความปลอดภัยที่ PT กำหนด: ระดับ ${inference.pt_max_allowed_tier}`
-                  : `PT Safety Ceiling: Tier ${inference.pt_max_allowed_tier}`}
+                  ? `ระดับท่าฝึกที่นักกายภาพบำบัดแนะนำ: ระดับ ${inference.pt_max_allowed_tier}`
+                  : `PT-Recommended Intensity: Tier ${inference.pt_max_allowed_tier}`}
               </span>
             </span>
 
@@ -275,7 +275,7 @@ export function HepPlanModule({
               <span className="inline-flex items-center rounded-xl border-2 border-[#B45309] bg-[#FFFBEB] px-4 py-2 font-bold text-[#78350F] text-[1em]">
                 {language === "th"
                   ? `ปรับลดเพื่อความปลอดภัยวันนี้: ระดับ ${inference.effective_max_tier}`
-                  : `Safe Cap Today: Tier ${inference.effective_max_tier}`}
+                  : `Safe Limit Today: Tier ${inference.effective_max_tier}`}
               </span>
             )}
           </div>
@@ -389,8 +389,8 @@ export function HepPlanModule({
           ))}
         </div>
 
-        {/* Helpful Footer Navigation Buttons */}
-        <div className="grid grid-cols-1 gap-4 pt-2 sm:grid-cols-2">
+        {/* Vertical Footer Navigation Buttons */}
+        <div className="flex flex-col gap-3.5 pt-2">
           <button
             id="btn-edit-checkin-from-hep"
             type="button"

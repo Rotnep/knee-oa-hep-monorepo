@@ -11,11 +11,19 @@ import {
 import type {
   DecisionTreeLeafNode,
   DecisionTreeModel,
-  DecisionTreeSplitNode,
   Exercise,
   InferenceResult,
 } from "@knee-oa/core-engine";
-import { TIER_DESCRIPTIONS, t, type ExerciseTierKey, type Language } from "@knee-oa/ui-tokens";
+import {
+  TIER_DESCRIPTIONS,
+  t,
+  type ExerciseTierKey,
+  type Language,
+} from "@knee-oa/ui-tokens";
+import {
+  formatClinicalStatus,
+  formatDecisionStepForClinician,
+} from "../../utils/clinicalFormatters";
 
 export interface DecisionPathTraceProps {
   result: InferenceResult;
@@ -72,27 +80,26 @@ function ExerciseAuditCard({
               exercise.tier
             )}`}
           >
-            Tier {exercise.tier}
-          </span>
-          <span className="rounded bg-slate-100 px-2 py-0.5 font-mono text-[11px] text-slate-600">
-            {exercise.id}
+            {language === "th" ? `ระดับ ${exercise.tier}` : `Tier ${exercise.tier}`}
           </span>
           {isCapped ? (
             <span className="inline-flex items-center gap-1 rounded-full border border-red-300 bg-red-50 px-2 py-0.5 text-[11px] font-bold text-red-700">
               <Lock className="h-3 w-3" />
               {language === "th"
-                ? `ถูกตัดออก (> เพดาน Tier ${effectiveMaxTier})`
-                : `Capped Out (> Tier ${effectiveMaxTier} ceiling)`}
+                ? `งดชั่วคราว (เกินเพดานระดับ ${effectiveMaxTier})`
+                : `Paused (Above Tier ${effectiveMaxTier} ceiling)`}
             </span>
           ) : (
             <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
               <CheckCircle2 className="h-3 w-3" />
-              {language === "th" ? "จ่ายท่านี้" : "Prescribed"}
+              {language === "th" ? "แนะนำให้ฝึก" : "Prescribed"}
             </span>
           )}
         </div>
         <span className="text-[11px] text-slate-500">
-          max_nprs ≤ {exercise.max_nprs}
+          {language === "th"
+            ? `เหมาะสำหรับความปวดไม่เกิน ${exercise.max_nprs}/10`
+            : `Suitable up to Pain ${exercise.max_nprs}/10`}
         </span>
       </div>
 
@@ -111,24 +118,24 @@ function ExerciseAuditCard({
 
       {!isCapped && (
         <>
-          <div className="mt-3 flex flex-wrap gap-1.5 text-[11px]">
-            <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 font-medium text-slate-700">
+          <div className="mt-3 grid grid-cols-2 gap-1.5 text-[11px]">
+            <span className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 font-medium text-slate-700">
               {language === "th" ? exercise.dosage_badges.reps_th : exercise.dosage_badges.reps_en}
             </span>
-            <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 font-medium text-slate-700">
+            <span className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 font-medium text-slate-700">
               {language === "th" ? exercise.dosage_badges.sets_th : exercise.dosage_badges.sets_en}
             </span>
-            <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 font-medium text-slate-700">
+            <span className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 font-medium text-slate-700">
               {language === "th" ? exercise.dosage_badges.hold_th : exercise.dosage_badges.hold_en}
             </span>
-            <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 font-medium text-slate-700">
+            <span className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 font-medium text-slate-700">
               {language === "th" ? exercise.dosage_badges.freq_th : exercise.dosage_badges.freq_en}
             </span>
           </div>
 
           <div className="mt-2.5 rounded-lg border border-slate-100 bg-slate-50 px-3 py-2 text-[11px] text-slate-600">
             <strong className="text-slate-700">
-              {language === "th" ? "ข้อควรระวัง: " : "Precaution: "}
+              {language === "th" ? "ข้อควรระวัง: " : "Clinical Precaution: "}
             </strong>
             {language === "th" ? exercise.precaution_th : exercise.precaution}
           </div>
@@ -152,6 +159,7 @@ export function DecisionPathTrace({
   const isCleared = result.status === "CLEARED";
 
   if (!isCleared) {
+    const statusText = formatClinicalStatus(result.status, language);
     return (
       <section
         className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs"
@@ -167,8 +175,8 @@ export function DecisionPathTrace({
             </h3>
             <p className="mt-1 text-xs leading-relaxed text-slate-600">
               {language === "th"
-                ? `Stage 2 Decision Tree ถูกระงับการทำงานอัตโนมัติเนื่องจาก Stage 1 Safety Gate ส่งสถานะ ${result.status} — ระบบจึงไม่ประมวลผลต้นไม้ตัดสินใจและจ่ายท่าออกกำลังกาย 0 ท่าเพื่อความปลอดภัยสูงสุด`
-                : `Stage 2 CART Decision Tree traversal was halted because Stage 1 Safety Gate triggered ${result.status}. Zero exercises are prescribed when safety gates block automated HEP.`}
+                ? `งดการจัดท่าบริหารอัตโนมัติชั่วคราว เนื่องจากขั้นตอนคัดกรองความปลอดภัยรายงานสถานะ "${statusText}" เพื่อความปลอดภัยสูงสุดของผู้ป่วย`
+                : `Automated exercise selection was paused because clinical safety screening returned "${statusText}". Zero home exercises are prescribed while held.`}
             </p>
           </div>
         </div>
@@ -183,8 +191,8 @@ export function DecisionPathTrace({
 
   const leafSummary =
     language === "th"
-      ? result.leaf_clinical_summary_th
-      : result.leaf_clinical_summary_en;
+      ? leafTreeNode?.clinical_summary_th ?? result.leaf_clinical_summary_th
+      : leafTreeNode?.clinical_summary_en ?? result.leaf_clinical_summary_en;
 
   const swellingExcludedHeelSlide =
     result.safety_gate.precaution_acute_swelling &&
@@ -193,14 +201,14 @@ export function DecisionPathTrace({
 
   return (
     <div className="space-y-5">
-      {/* Stage 2 Decision Path Trace */}
+      {/* Clinical Reasoning Steps */}
       <section
         className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs"
         data-testid="stage2-decision-path-panel"
       >
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-teal-50 text-teal-700">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-teal-50 text-teal-700">
               <GitBranch className="h-4 w-4" />
             </span>
             <div>
@@ -209,30 +217,25 @@ export function DecisionPathTrace({
               </h3>
               <p className="text-xs text-slate-500">
                 {language === "th"
-                  ? `เส้นทางตัดสินใจแบบตรวจสอบได้ทีละโหนด (${result.decision_path.length} ขั้นตอน → ${result.leaf_node_id})`
-                  : `Step-by-step verifiable tree traversal (${result.decision_path.length} split step(s) → ${result.leaf_node_id})`}
+                  ? `สรุปเกณฑ์ทางคลินิกที่ใช้เลือกท่าบริหาร (${result.decision_path.length} ขั้นตอน)`
+                  : `Step-by-step clinical selection rationale (${result.decision_path.length} step(s))`}
               </p>
             </div>
           </div>
 
-          <span className="inline-flex items-center rounded-md border border-teal-200 bg-teal-50 px-2.5 py-1 font-mono text-xs font-bold text-teal-800">
-            {t(language, "pt.audit.leafNode")}: {result.leaf_node_id ?? "—"}
+          <span className="inline-flex items-center rounded-md border border-teal-200 bg-teal-50 px-2.5 py-1 text-xs font-semibold text-teal-800">
+            {language === "th"
+              ? `กลุ่มโปรแกรมระดับ ${result.effective_max_tier}`
+              : `Program Ceiling: Tier ${result.effective_max_tier}`}
           </span>
         </div>
 
         {/* Vertical Decision Path Nodes */}
         <div className="space-y-2">
           {result.decision_path.map((step, idx) => {
-            const rawNode = treeModel.nodes[step.node_id];
-            const splitNode =
-              rawNode && rawNode.type === "split"
-                ? (rawNode as DecisionTreeSplitNode)
-                : null;
             const isLeft = step.branch === "left";
-            const featureLabel =
-              language === "th" ? step.feature_label_th : step.feature_label_en;
-            const rationale =
-              language === "th" ? step.rationale_th : step.rationale_en;
+            const { findingLine, interpretationLine } =
+              formatDecisionStepForClinician(step, language);
 
             return (
               <React.Fragment key={`${step.node_id}-${idx}`}>
@@ -241,21 +244,18 @@ export function DecisionPathTrace({
                   className="rounded-xl border border-slate-200 bg-slate-50/60 p-4 transition hover:border-teal-200 hover:bg-white"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-slate-900 text-[11px] font-bold text-white">
+                    <div className="flex items-center gap-2.5">
+                      <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-900 text-[11px] font-bold text-white">
                         {idx + 1}
                       </span>
-                      <span className="rounded border border-slate-200 bg-white px-2 py-0.5 font-mono text-xs font-semibold text-slate-700">
-                        {step.node_id}
-                      </span>
                       <span className="text-sm font-bold text-slate-900">
-                        {featureLabel}
+                        {findingLine}
                       </span>
                     </div>
 
                     <span
                       data-testid={`decision-branch-${step.node_id}`}
-                      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-bold uppercase ${
+                      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
                         isLeft
                           ? "border-teal-300 bg-teal-50 text-teal-800"
                           : "border-indigo-300 bg-indigo-50 text-indigo-800"
@@ -263,39 +263,17 @@ export function DecisionPathTrace({
                     >
                       {isLeft
                         ? language === "th"
-                          ? "Left Branch (จริง ≤)"
-                          : "Left Branch (True ≤)"
+                          ? "ดูแลแบบอ่อนโยนตามเกณฑ์"
+                          : "Within Conservative Threshold"
                         : language === "th"
-                          ? "Right Branch (เท็จ >)"
-                          : "Right Branch (False >)"}
+                          ? "ผ่านเกณฑ์ก้าวหน้า"
+                          : "Cleared Higher Criterion"}
                     </span>
-                  </div>
-
-                  {/* Condition Evaluation Pill */}
-                  <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
-                    <span className="rounded-md border border-slate-200 bg-white px-2.5 py-1 font-mono text-slate-600">
-                      {step.feature}
-                    </span>
-                    <span className="rounded-md border border-slate-200 bg-white px-2.5 py-1 font-mono font-bold text-slate-900">
-                      {step.actual_value} {isLeft ? "<=" : ">"} {step.threshold}
-                    </span>
-                    <span className="text-slate-500">
-                      (threshold: <strong className="font-mono">{step.operator} {step.threshold}</strong>,{" "}
-                      actual: <strong className="font-mono">{step.actual_value}</strong>)
-                    </span>
-                    {splitNode?.sample_count !== undefined && (
-                      <span className="ml-auto text-[11px] text-slate-400">
-                        n={splitNode.sample_count}
-                        {splitNode.gini_impurity !== undefined
-                          ? ` · gini=${splitNode.gini_impurity.toFixed(3)}`
-                          : ""}
-                      </span>
-                    )}
                   </div>
 
                   {/* Clinical Rationale */}
                   <p className="mt-2.5 text-xs leading-relaxed text-slate-700">
-                    {rationale}
+                    {interpretationLine}
                   </p>
                 </div>
 
@@ -306,27 +284,22 @@ export function DecisionPathTrace({
             );
           })}
 
-          {/* Culminating Leaf Node Card */}
+          {/* Clinical Outcome Summary Card */}
           <div
             data-testid={`decision-leaf-${result.leaf_node_id ?? "none"}`}
             className="rounded-xl border-2 border-teal-500 bg-teal-50/50 p-4"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <span className="inline-flex items-center rounded-md bg-teal-700 px-2.5 py-1 font-mono text-xs font-bold text-white">
-                  {result.leaf_node_id ?? "LEAF"}
-                </span>
-                <span className="text-sm font-bold text-teal-950">
-                  {language === "th"
-                    ? "ข้อสรุปทางคลินิกจาก Leaf Node"
-                    : "Terminal Leaf Clinical Summary"}
-                </span>
-              </div>
+              <span className="text-sm font-bold text-teal-950">
+                {language === "th"
+                  ? "ข้อสรุปแผนการฝึกทางคลินิก"
+                  : "Clinical Program Recommendation"}
+              </span>
               {leafTreeNode?.sample_count !== undefined && (
                 <span className="text-xs font-medium text-teal-800">
                   {language === "th"
-                    ? `ตรงกับเคสฝึก ${leafTreeNode.sample_count} ราย`
-                    : `${leafTreeNode.sample_count} training sample(s)`}
+                    ? `เทียบเคียงกลุ่มอาการตัวอย่าง ${leafTreeNode.sample_count} ราย`
+                    : `Matched ${leafTreeNode.sample_count} reference clinical case(s)`}
                 </span>
               )}
             </div>
@@ -344,9 +317,9 @@ export function DecisionPathTrace({
         className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs"
         data-testid="prescribed-exercises-audit-panel"
       >
-        <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-slate-700">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-700">
               <Dumbbell className="h-4 w-4" />
             </span>
             <div>
@@ -355,15 +328,17 @@ export function DecisionPathTrace({
               </h3>
               <p className="text-xs text-slate-500">
                 {language === "th"
-                  ? `เพดานจาก PT: Tier ${result.pt_max_allowed_tier} · เพดานที่มีผลจริงวันนี้: Tier ${result.effective_max_tier}`
-                  : `PT Baseline Ceiling: Tier ${result.pt_max_allowed_tier} · Effective Max Tier Today: Tier ${result.effective_max_tier}`}
+                  ? `เพดานที่นักกายภาพฯ กำหนด: ระดับ ${result.pt_max_allowed_tier} · เพดานที่ใช้วันนี้: ระดับ ${result.effective_max_tier}`
+                  : `Clinician Ceiling: Tier ${result.pt_max_allowed_tier} · Active Today: Tier ${result.effective_max_tier}`}
               </p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <span className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 font-semibold text-slate-700">
-              PT Max: Tier {result.pt_max_allowed_tier}
+              {language === "th"
+                ? `เพดานแพทย์/นักกายภาพฯ: ระดับ ${result.pt_max_allowed_tier}`
+                : `Clinician Max: Tier ${result.pt_max_allowed_tier}`}
             </span>
             <span
               className={`rounded-md border px-2.5 py-1 font-bold ${
@@ -372,7 +347,9 @@ export function DecisionPathTrace({
                   : "border-teal-200 bg-teal-50 text-teal-800"
               }`}
             >
-              Effective Max: Tier {result.effective_max_tier}
+              {language === "th"
+                ? `ใช้งานจริงวันนี้: ระดับ ${result.effective_max_tier}`
+                : `Active Today: Tier ${result.effective_max_tier}`}
             </span>
           </div>
         </div>
@@ -393,14 +370,14 @@ export function DecisionPathTrace({
                 </div>
                 <p className="mt-1 text-amber-900">
                   {language === "th"
-                    ? `Leaf ${result.leaf_node_id} เสนอท่าที่สูงกว่า Tier ${result.effective_max_tier} จำนวน ${result.capped_out_exercises.length} ท่า — ระบบ Safety Ceiling ได้ตัดออกและแทนที่ด้วยท่าปลอดภัยระดับ ≤ Tier ${result.effective_max_tier}`
-                    : `Leaf ${result.leaf_node_id} suggested ${result.capped_out_exercises.length} exercise(s) above Tier ${result.effective_max_tier}. Strict ceiling enforcement blocked them and substituted safe Tier ≤ ${result.effective_max_tier} alternatives.`}
+                    ? `ระบบคัดกรองพบท่าที่สูงกว่าเพดานระดับ ${result.effective_max_tier} จำนวน ${result.capped_out_exercises.length} ท่า จึงได้ปรับออกชั่วคราวและจัดท่าฝึกที่ปลอดภัยไม่เกินระดับ ${result.effective_max_tier} ทดแทน`
+                    : `Safety ceiling held ${result.capped_out_exercises.length} higher-intensity exercise(s) and substituted safe alternatives within Tier ${result.effective_max_tier}.`}
                 </p>
               </div>
             </div>
 
             {result.capped_out_exercises.length > 0 && (
-              <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              <div className="mt-3 flex flex-col gap-2.5">
                 {result.capped_out_exercises.map((ex) => (
                   <ExerciseAuditCard
                     key={`capped-${ex.id}`}
@@ -430,19 +407,19 @@ export function DecisionPathTrace({
         {swellingExcludedHeelSlide && (
           <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-900">
             {language === "th"
-              ? "หมายเหตุบวมอุ่น: ท่า Supine Heel Slides (ex_knee_heel_slide) ถูกยกเว้นชั่วคราวเนื่องจากมีอาการเข่าบวมอุ่นเฉียบพลัน"
-              : "Effusion Precaution: Supine Heel Slides (ex_knee_heel_slide) was swapped out due to acute_swelling_warmth = true."}
+              ? "หมายเหตุข้อเข่าบวมอุ่น: ท่าลากส้นเท้าบนเตียง (Supine Heel Slides) ถูกงดชั่วคราวเนื่องจากพบอาการบวมหรืออุ่นร้อนเฉียบพลัน"
+              : "Joint Effusion Precaution: Supine Heel Slides were temporarily held due to acute knee swelling or warmth."}
           </div>
         )}
 
-        {/* Final Recommended Exercises */}
+        {/* Final Recommended Exercises (Vertical-First) */}
         <div className="mt-5">
-          <h4 className="mb-3 text-xs font-bold uppercase tracking-wide text-slate-500">
+          <h4 className="mb-3 text-xs font-bold tracking-wide text-slate-600">
             {language === "th"
-              ? `ท่าออกกำลังกายที่จ่ายจริง (${result.recommended_exercises.length} ท่า)`
-              : `Prescribed Exercises (${result.recommended_exercises.length})`}
+              ? `ท่าบริหารที่แนะนำสำหรับผู้ป่วยวันนี้ (${result.recommended_exercises.length} ท่า)`
+              : `Prescribed Home Exercises (${result.recommended_exercises.length})`}
           </h4>
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+          <div className="flex flex-col gap-3">
             {result.recommended_exercises.map((ex) => (
               <ExerciseAuditCard
                 key={ex.id}

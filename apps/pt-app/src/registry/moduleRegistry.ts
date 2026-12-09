@@ -7,12 +7,12 @@ import { DecisionAuditModule } from "../modules/decision-audit";
 export const PT_APP_MODULES: AppModuleConfig[] = [
   {
     id: "dashboard",
-    label_en: "Patient Triage",
-    label_th: "ภาพรวมผู้ป่วย (Triage)",
+    label_en: "Patient Overview",
+    label_th: "รายชื่อผู้ป่วย",
     description_en:
-      "Clinic triage queue, safety gate alerts, NPRS status, and 7-day adherence",
+      "Patient safety overview, recent pain levels, and 7-day exercise adherence",
     description_th:
-      "คิวคัดกรองผู้ป่วย สัญญาณเตือน Red Flags ระดับปวด และความสม่ำเสมอ 7 วัน",
+      "ภาพรวมผู้ป่วยในการดูแล อาการเตือนสำคัญ ระดับความปวด และความสม่ำเสมอ 7 วัน",
     requiresPatient: false,
     iconName: "LayoutDashboard",
     component: DashboardModule,
@@ -20,11 +20,11 @@ export const PT_APP_MODULES: AppModuleConfig[] = [
   {
     id: "assessment",
     label_en: "Clinical Assessment",
-    label_th: "ประเมินร่างกาย & Body Chart",
+    label_th: "ตรวจประเมินร่างกาย",
     description_en:
-      "PT SVG Body Chart, physical exam metrics, conservative defaults, and Max Tier ceiling",
+      "Knee pain body diagram, physical exam grading, and exercise intensity ceiling",
     description_th:
-      "ตรวจจุดปวดบน SVG Body Chart ค่าตรวจร่างกาย และกำหนดเพดานความปลอดภัย",
+      "แผนภาพระบุจุดปวด ผลตรวจร่างกาย และกำหนดเพดานความหนักท่าฝึกที่ปลอดภัย",
     requiresPatient: true,
     iconName: "ClipboardCheck",
     component: AssessmentModule,
@@ -34,21 +34,21 @@ export const PT_APP_MODULES: AppModuleConfig[] = [
     label_en: "Symptom Monitor",
     label_th: "ติดตามอาการรายวัน",
     description_en:
-      "Daily NPRS trajectory chart, body-zone frequency, and check-in history",
+      "Daily pain score trends, symptom locations, and exercise check-in history",
     description_th:
-      "กราฟแนวโน้มระดับปวด NPRS รายวัน สถิติตำแหน่งปวด และตารางบันทึกอาการ",
+      "แนวโน้มความปวดรายวัน ตำแหน่งที่มีอาการ และบันทึกการฝึกกายภาพบำบัด",
     requiresPatient: true,
     iconName: "Activity",
     component: PatientMonitorModule,
   },
   {
     id: "decision-audit",
-    label_en: "Decision Tree Audit",
-    label_th: "ตรวจสอบ Decision Tree",
+    label_en: "Prescription Report",
+    label_th: "สรุปผลคัดกรองและท่าฝึก",
     description_en:
-      "Stage 1 safety gate audit, Stage 2 CART decision_path trace, and live simulator",
+      "Safety screening checklist, clinical reasoning summary, and interactive simulator",
     description_th:
-      "ตรวจสอบ Stage 1 Safety Gate เส้นทาง Decision Tree และจำลองอาการ",
+      "สรุปการคัดกรองความปลอดภัย เกณฑ์เลือกท่าบริหาร และทดลองปรับเงื่อนไขอาการ",
     requiresPatient: true,
     iconName: "GitBranch",
     component: DecisionAuditModule,

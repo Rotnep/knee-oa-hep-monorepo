@@ -41,73 +41,73 @@ FEATURES = [
 
 FEATURE_METADATA: dict[str, dict[str, str]] = {
     "pt_nprs": {
-        "label_en": "Daily Pain Intensity (NPRS 0-10)",
-        "label_th": "ระดับความปวดวันนี้ (NPRS 0-10)",
+        "label_en": "Daily Pain Intensity (NPRS)",
+        "label_th": "ระดับความปวดรายวัน (NPRS)",
         "unit": "/10",
     },
     "pt_mmt_quad": {
-        "label_en": "Quadriceps MMT Strength (0-5)",
-        "label_th": "กำลังกล้ามเนื้อต้นขาด้านหน้า (MMT 0-5)",
+        "label_en": "Quadriceps Strength (Quad MMT)",
+        "label_th": "กำลังกล้ามเนื้อต้นขาด้านหน้า (Quad MMT)",
         "unit": "/5",
     },
     "pt_arom_flex": {
-        "label_en": "Active Knee Flexion AROM (deg)",
-        "label_th": "องศางอเข่าด้วยตัวเอง (AROM)",
+        "label_en": "Active Knee Flexion (AROM)",
+        "label_th": "มุมงอเข่าทำเอง (AROM)",
         "unit": "°",
     },
     "pt_prom_flex": {
-        "label_en": "Passive Knee Flexion PROM (deg)",
-        "label_th": "องศางอเข่าแบบผู้ตรวจช่วยขยับ (PROM)",
+        "label_en": "Passive Knee Flexion (PROM)",
+        "label_th": "มุมงอเข่าผู้ตรวจช่วย (PROM)",
         "unit": "°",
     },
     "pt_muscle_tight": {
-        "label_en": "Surrounding Muscle Tightness (0/1)",
-        "label_th": "ความตึงตัวของกล้ามเนื้อรอบเข่า (0/1)",
+        "label_en": "Periarticular Muscle Tightness",
+        "label_th": "ความตึงตัวของกล้ามเนื้อรอบเข่า",
         "unit": "",
     },
     "pt_func_pain_stairs": {
-        "label_en": "Functional Pain During Stairs (0/1)",
-        "label_th": "ความปวดขณะขึ้น-ลงบันได (0/1)",
+        "label_en": "Pain During Stairs",
+        "label_th": "ความปวดขณะขึ้น-ลงบันได",
         "unit": "",
     },
     "pat_feel_sharp": {
-        "label_en": "Sharp Pain Quality (0/1)",
-        "label_th": "อาการปวดแปล๊บๆ (0/1)",
+        "label_en": "Sharp Catching Pain",
+        "label_th": "อาการปวดแปล๊บๆ",
         "unit": "",
     },
     "pat_feel_dull": {
-        "label_en": "Dull / Aching Pain Quality (0/1)",
-        "label_th": "อาการปวดตื้อๆ (0/1)",
+        "label_en": "Dull Aching Pain",
+        "label_th": "อาการปวดตื้อๆ",
         "unit": "",
     },
     "pat_feel_tight": {
-        "label_en": "Tightness Symptom Quality (0/1)",
-        "label_th": "ความรู้สึกตึงข้อเข่า (0/1)",
+        "label_en": "Knee Stiffness / Tightness",
+        "label_th": "ความรู้สึกตึงข้อเข่า",
         "unit": "",
     },
     "pt_pain_area_anterior": {
-        "label_en": "Anterior Knee Pain Area (0/1)",
-        "label_th": "อาการปวดบริเวณด้านหน้าเข่า (0/1)",
+        "label_en": "Anterior Knee Pain",
+        "label_th": "อาการปวดบริเวณด้านหน้าเข่า",
         "unit": "",
     },
     "pt_pain_area_medial": {
-        "label_en": "Medial Knee Pain Area (0/1)",
-        "label_th": "อาการปวดบริเวณด้านในเข่า (0/1)",
+        "label_en": "Medial Knee Pain",
+        "label_th": "อาการปวดบริเวณด้านในเข่า",
         "unit": "",
     },
     "pt_pain_area_lateral": {
-        "label_en": "Lateral Knee Pain Area (0/1)",
-        "label_th": "อาการปวดบริเวณด้านนอกเข่า (0/1)",
+        "label_en": "Lateral Knee Pain",
+        "label_th": "อาการปวดบริเวณด้านนอกเข่า",
         "unit": "",
     },
     "pt_pain_area_posterior": {
-        "label_en": "Posterior Knee Pain Area (0/1)",
-        "label_th": "อาการปวดบริเวณด้านหลังเข่า (0/1)",
+        "label_en": "Posterior Knee Pain",
+        "label_th": "อาการปวดบริเวณด้านหลังเข่า",
         "unit": "",
     },
     "pt_pain_area_diffuse": {
-        "label_en": "Diffuse Knee Pain Area (0/1)",
-        "label_th": "อาการปวดทั่วทั้งเข่า (0/1)",
+        "label_en": "Diffuse Whole-Knee Pain",
+        "label_th": "อาการปวดทั่วทั้งเข่า",
         "unit": "",
     },
 }
@@ -198,36 +198,16 @@ def build_split_rationales(
         "pt_muscle_tight",
         "pt_func_pain_stairs",
     ):
-        left_en = (
-            f"{meta['label_en']} is absent (<= {thr_str}); route to left branch "
-            f"({left_n} training case{'s' if left_n != 1 else ''})."
-        )
-        left_th = (
-            f"ไม่พบ {meta['label_th']} (<= {thr_str}) จึงเข้าสู่แขนงซ้าย"
-        )
-        right_en = (
-            f"{meta['label_en']} is present (> {thr_str}); route to right branch "
-            f"({right_n} training case{'s' if right_n != 1 else ''})."
-        )
-        right_th = (
-            f"พบ {meta['label_th']} (> {thr_str}) จึงเข้าสู่แขนงขวา"
-        )
+        left_en = f"No {meta['label_en']} reported."
+        left_th = f"ไม่พบ{meta['label_th']}"
+        right_en = f"{meta['label_en']} is present."
+        right_th = f"ตรวจพบ{meta['label_th']}"
         return left_en, left_th, right_en, right_th
 
-    left_en = (
-        f"{meta['label_en']} <= {thr_str}{unit}; route to left branch "
-        f"({left_n} training case{'s' if left_n != 1 else ''})."
-    )
-    left_th = (
-        f"{meta['label_th']} <= {thr_str}{unit} จึงเข้าสู่แขนงซ้าย"
-    )
-    right_en = (
-        f"{meta['label_en']} > {thr_str}{unit}; route to right branch "
-        f"({right_n} training case{'s' if right_n != 1 else ''})."
-    )
-    right_th = (
-        f"{meta['label_th']} > {thr_str}{unit} จึงเข้าสู่แขนงขวา"
-    )
+    left_en = f"{meta['label_en']} is at or below {thr_str}{unit}."
+    left_th = f"{meta['label_th']} อยู่ในเกณฑ์ไม่เกิน {thr_str}{unit}"
+    right_en = f"{meta['label_en']} exceeds {thr_str}{unit}."
+    right_th = f"{meta['label_th']} มากกว่าเกณฑ์ {thr_str}{unit}"
     return left_en, left_th, right_en, right_th
 
 
@@ -309,17 +289,16 @@ def build_leaf_summaries(
 ) -> tuple[str, str]:
     tiers = sorted({exercises_by_id[eid]["tier"] for eid in primary_ids})
     tier_text_en = (
-        f"Tier {tiers[0]}" if len(tiers) == 1 else f"Tier {tiers[0]}-{tiers[-1]}"
+        f"Tier {tiers[0]}" if len(tiers) == 1 else f"Tier {tiers[0]}–{tiers[-1]}"
     )
     tier_text_th = (
-        f"ระดับ {tiers[0]}" if len(tiers) == 1 else f"ระดับ {tiers[0]}-{tiers[-1]}"
+        f"ระดับ {tiers[0]}" if len(tiers) == 1 else f"ระดับ {tiers[0]}–{tiers[-1]}"
     )
     names_en = ", ".join(exercises_by_id[eid]["name_en"] for eid in primary_ids)
     names_th = ", ".join(exercises_by_id[eid]["name_th"] for eid in primary_ids)
-    pids = ", ".join(str(s["patient_id"]) for s in samples)
 
-    summary_en = f"CART pure leaf (CSV patient_id [{pids}], {tier_text_en}): {names_en}."
-    summary_th = f"ผลลัพธ์จากต้นไม้ตัดสินใจ ({tier_text_th}): {names_th}"
+    summary_en = f"Recommended ({tier_text_en}): {names_en}."
+    summary_th = f"ท่าที่แนะนำ ({tier_text_th}): {names_th}"
     return summary_en, summary_th
 
 

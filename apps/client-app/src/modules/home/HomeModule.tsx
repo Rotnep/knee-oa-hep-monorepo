@@ -186,8 +186,8 @@ export function HomeModule({
             <ShieldCheck className="h-5 w-5 shrink-0 text-[#115E59]" aria-hidden="true" />
             <span>
               {language === "th"
-                ? `ระดับความปลอดภัยที่ PT กำหนด: ระดับ ${maxTier}`
-                : `PT Safety Ceiling: Tier ${maxTier}`}
+                ? `ระดับท่าฝึกที่นักกายภาพบำบัดแนะนำ: ระดับ ${maxTier}`
+                : `PT-Recommended Intensity: Tier ${maxTier}`}
             </span>
           </span>
 

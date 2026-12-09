@@ -602,8 +602,8 @@ export function AssessmentModule({
               </div>
               <div className="text-xs text-emerald-800">
                 {language === "th"
-                  ? `เพดานความปลอดภัยปัจจุบัน: Tier ${savedBannerInfo.tier} · ใช้ค่าตั้งต้นเชิงปลอดภัย ${savedBannerInfo.defaultsCount} รายการ`
-                  : `Active Safety Ceiling: Tier ${savedBannerInfo.tier} · ${savedBannerInfo.defaultsCount} conservative default(s) active`}
+                  ? `ระดับความหนักสูงสุดที่อนุญาต: ระดับ ${savedBannerInfo.tier} · ช่องที่เว้นว่างใช้ค่าปลอดภัยเบื้องต้น ${savedBannerInfo.defaultsCount} รายการ`
+                  : `Active Intensity Ceiling: Tier ${savedBannerInfo.tier} · ${savedBannerInfo.defaultsCount} blank item(s) using safe preliminary values`}
               </div>
             </div>
           </div>
@@ -620,8 +620,8 @@ export function AssessmentModule({
               <GitBranch size={14} />
               <span>
                 {language === "th"
-                  ? "เปิดตรวจสอบ Decision Audit"
-                  : "Open Decision Audit"}
+                  ? "ดูรายงานสรุปโปรแกรมฝึก"
+                  : "Open Prescription Report"}
               </span>
             </button>
           </div>
@@ -638,10 +638,10 @@ export function AssessmentModule({
         </div>
       ) : null}
 
-      {/* Clean 2-Column Clinical Workspace */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* LEFT COLUMN (lg:col-span-5): Dynamic Body Chart + Findings + Symptom Summary */}
-        <section className="flex flex-col gap-5 lg:col-span-5">
+      {/* Vertical-First Single-Column Clinical Assessment Workflow */}
+      <div className="flex flex-col gap-6">
+        {/* Section 1: Dynamic Body Chart + Findings + Symptom Summary */}
+        <section className="flex flex-col gap-5">
           <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-2xs">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
               <h2 className="text-base font-bold text-slate-900">
@@ -718,8 +718,8 @@ export function AssessmentModule({
           </div>
         </section>
 
-        {/* RIGHT COLUMN (lg:col-span-7): Physical Exam + Live Defaults + Safety Ceiling + Save */}
-        <section className="flex flex-col gap-5 lg:col-span-7">
+        {/* Section 2: Physical Exam + Live Defaults + Safety Ceiling + Save */}
+        <section className="flex flex-col gap-5">
           <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-2xs">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
               <h2 className="text-base font-bold text-slate-900">
@@ -727,8 +727,8 @@ export function AssessmentModule({
               </h2>
               <span className="text-xs text-slate-500">
                 {language === "th"
-                  ? "ช่องที่เว้นว่างจะใช้ค่าปลอดภัยตั้งต้นอัตโนมัติ"
-                  : "Optional fields left blank use conservative defaults"}
+                  ? "ช่องที่ยังไม่วัดจะใช้ค่าปลอดภัยเบื้องต้นให้อัตโนมัติ"
+                  : "Blank items automatically use safe preliminary values"}
               </span>
             </div>
 
@@ -763,18 +763,18 @@ export function AssessmentModule({
               />
 
               {/* Primary Save CTA Bar */}
-              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4">
+              <div className="flex flex-col gap-3 border-t border-slate-200 pt-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="text-xs text-slate-600">
                   {language === "th"
-                    ? `บันทึกแล้วระบบจะคำนวณท่าฝึกวันนี้ภายใต้เพดาน Tier ${maxAllowedTier} ทันที`
-                    : `Saving re-evaluates today's check-in immediately under Tier ${maxAllowedTier} ceiling.`}
+                    ? `เมื่อบันทึก ระบบจะปรับโปรแกรมท่าฝึกวันนี้ให้ไม่เกินระดับ ${maxAllowedTier} ทันที`
+                    : `Saving updates today's patient prescription under Tier ${maxAllowedTier} immediately.`}
                 </div>
 
                 <button
                   id="btn-save-baseline"
                   type="submit"
                   disabled={isSaving || hasValidationErrors}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-teal-600 px-5 py-3 text-sm font-bold text-white shadow-sm transition-colors hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-teal-600 px-5 py-3 text-sm font-bold text-white shadow-sm transition-colors hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
                 >
                   <Save size={16} />
                   <span>

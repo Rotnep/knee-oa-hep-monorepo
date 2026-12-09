@@ -9,6 +9,9 @@ import {
 import type { PTModuleProps } from "../../types";
 import { DecisionAuditModule } from "./index";
 
+const ZERO_CODE_REGEX =
+  /\b(LOCK_HEP|REFER_PT_REASSESS|PENDING_CHECKIN|CLEARED|pt_[a-z0-9_]+|pat_[a-z0-9_]+|ex_[a-z0-9_]+|red_flag_[a-z0-9_]+|symptom_numb|symptom_radiating|acute_swelling_warmth|max_allowed_tier|max_nprs|rule_triggered|tier_rationale|node_\d+|leaf_\d+|gini|knee_hep_xy_train|knee_oa_cart)\b|<=|>=|===|==/;
+
 function makeStorageKey(suffix: string): string {
   return `pt_audit_test_${suffix}_${Date.now()}_${Math.random()
     .toString(36)
@@ -25,7 +28,7 @@ describe("DecisionAuditModule", () => {
     vi.restoreAllMocks();
   });
 
-  it("renders model provenance, Stage 1 pass, vertical Stage 2 decision_path trace, and prescribed exercises for cleared patient", async () => {
+  it("renders concise clinical report, Stage 1 screening, readable decision steps, and prescribed exercises with zero raw code", async () => {
     const repo = createLocalDataRepository({
       storageKey: makeStorageKey("somchai"),
       enableDevBridge: false,
@@ -38,23 +41,25 @@ describe("DecisionAuditModule", () => {
       language: "en",
     };
 
-    render(
+    const { container, rerender } = render(
       <DataRepositoryProvider repository={repo}>
         <DecisionAuditModule {...props} />
       </DataRepositoryProvider>
     );
 
     await waitFor(() => {
-      expect(screen.getByTestId("model-provenance-header")).toHaveTextContent(
-        "knee_hep_xy_train.csv"
+      expect(screen.getByTestId("clinical-report-summary")).toHaveTextContent(
+        "Straight Leg Raise"
       );
     });
 
     expect(screen.getByTestId("safety-gate-passed-badge")).toHaveTextContent(
-      "PASS"
+      "Cleared for Home Exercises"
     );
     expect(screen.getByTestId("stage2-decision-path-panel")).toBeInTheDocument();
-    expect(screen.getByTestId("decision-step-node_0")).toBeInTheDocument();
+    expect(screen.getByTestId("decision-step-node_0")).toHaveTextContent(
+      "Daily Pain (NPRS): 3/10"
+    );
     expect(screen.getByTestId("decision-leaf-leaf_3")).toBeInTheDocument();
     expect(
       screen.getByTestId("recommended-exercise-ex_knee_slr")
@@ -63,17 +68,34 @@ describe("DecisionAuditModule", () => {
       screen.getByTestId("recommended-exercise-ex_hip_glute_bridge")
     ).toBeInTheDocument();
     expect(screen.getByTestId("ceiling-uncapped-banner")).toBeInTheDocument();
+    expect(container.textContent).not.toMatch(ZERO_CODE_REGEX);
+
+    // Check Thai translation of clinical report is natural & code-free
+    rerender(
+      <DataRepositoryProvider repository={repo}>
+        <DecisionAuditModule {...props} language="th" />
+      </DataRepositoryProvider>
+    );
+    await waitFor(() => {
+      expect(screen.getByTestId("safety-gate-passed-badge")).toHaveTextContent(
+        "พร้อมออกกำลังกายตามโปรแกรม"
+      );
+    });
+    expect(screen.getByTestId("decision-step-node_0")).toHaveTextContent(
+      "ระดับความปวด (NPRS): 3/10"
+    );
+    expect(container.textContent).not.toMatch(ZERO_CODE_REGEX);
 
     repo.dispose();
   });
 
-  it("displays Stage 1 triggers for LOCK_HEP and REFER_PT_REASSESS and halts Stage 2", async () => {
+  it("displays readable clinical triggers for safety hold and reassessment and halts exercise selection", async () => {
     const repo = createLocalDataRepository({
       storageKey: makeStorageKey("gates"),
       enableDevBridge: false,
     });
 
-    const { rerender } = render(
+    const { container, rerender } = render(
       <DataRepositoryProvider repository={repo}>
         <DecisionAuditModule
           activePatientId="pat_pranee_02"
@@ -86,14 +108,15 @@ describe("DecisionAuditModule", () => {
 
     await waitFor(() => {
       expect(screen.getByTestId("safety-gate-passed-badge")).toHaveTextContent(
-        "LOCK_HEP"
+        /Exercises Paused/
       );
     });
     expect(screen.getByTestId("safety-gate-triggers")).toHaveTextContent(
-      "red_flag_severe_night_pain"
+      "Severe night pain disrupting sleep"
     );
     expect(screen.getByTestId("safety-gate-acute-swelling")).toBeInTheDocument();
     expect(screen.getByTestId("stage2-halted-panel")).toBeInTheDocument();
+    expect(container.textContent).not.toMatch(ZERO_CODE_REGEX);
 
     rerender(
       <DataRepositoryProvider repository={repo}>
@@ -101,27 +124,28 @@ describe("DecisionAuditModule", () => {
           activePatientId="pat_wichai_03"
           onSelectPatient={vi.fn()}
           onNavigate={vi.fn()}
-          language="en"
+          language="th"
         />
       </DataRepositoryProvider>
     );
 
     await waitFor(() => {
       expect(screen.getByTestId("safety-gate-passed-badge")).toHaveTextContent(
-        "REFER_PT_REASSESS"
+        "ส่งต่อนักกายภาพบำบัดประเมินซ้ำ"
       );
     });
     expect(screen.getByTestId("safety-gate-triggers")).toHaveTextContent(
-      "symptom_numb"
+      "มีอาการชาบริเวณข้อเข่าหรือขา"
     );
     expect(screen.getByTestId("safety-gate-triggers")).toHaveTextContent(
-      "symptom_radiating"
+      "มีอาการปวดร้าวลงขาหรือน่อง"
     );
+    expect(container.textContent).not.toMatch(ZERO_CODE_REGEX);
 
     repo.dispose();
   });
 
-  it("displays applied conservative defaults badges when optional baseline fields are omitted", async () => {
+  it("displays human-readable conservative default labels when optional baseline fields are omitted", async () => {
     const repo = createLocalDataRepository({
       storageKey: makeStorageKey("defaults"),
       enableDevBridge: false,
@@ -147,7 +171,7 @@ describe("DecisionAuditModule", () => {
       acute_swelling_warmth: false,
     });
 
-    render(
+    const { container, rerender } = render(
       <DataRepositoryProvider repository={repo}>
         <DecisionAuditModule
           activePatientId={patient.patient_id}
@@ -164,6 +188,16 @@ describe("DecisionAuditModule", () => {
       );
     });
 
+    const defaultsPanelEn = screen.getByTestId("applied-defaults-panel");
+    expect(defaultsPanelEn.textContent).not.toMatch(
+      /Missing |defaulted conservatively/i
+    );
+    expect(defaultsPanelEn).toHaveTextContent(
+      "Not recorded yet — using Grade 3/5"
+    );
+    expect(screen.getByTestId("audit-default-pt_mmt_quad")).toHaveTextContent(
+      "Quadriceps Strength (Quad MMT)"
+    );
     expect(screen.getByTestId("audit-default-pt_arom_flex")).toHaveTextContent(
       "95°"
     );
@@ -173,17 +207,62 @@ describe("DecisionAuditModule", () => {
     expect(
       screen.getByTestId("audit-default-max_allowed_tier")
     ).toHaveTextContent("Tier 1");
+    expect(container.textContent).not.toMatch(ZERO_CODE_REGEX);
+
+    // Switch to Thai and verify plain human default wording
+    rerender(
+      <DataRepositoryProvider repository={repo}>
+        <DecisionAuditModule
+          activePatientId={patient.patient_id}
+          onSelectPatient={vi.fn()}
+          onNavigate={vi.fn()}
+          language="th"
+        />
+      </DataRepositoryProvider>
+    );
+    await waitFor(() => {
+      expect(screen.getByTestId("applied-defaults-panel")).toHaveTextContent(
+        "ยังไม่ได้ระบุผลตรวจ — ใช้เกรด 3/5"
+      );
+    });
+    expect(container.textContent).not.toMatch(ZERO_CODE_REGEX);
+
+    // Save explicit 3.7 MMT (4-) and verify +/- MMT formatting renders in clinical summary
+    await repo.savePTBaseline({
+      patient_id: patient.patient_id,
+      pt_mmt_quad: 3.7,
+      pt_arom_flex: 110,
+      pt_prom_flex: 115,
+      pt_muscle_tight: "mild",
+      pt_func_pain_stairs: 3,
+      max_allowed_tier: 2,
+    });
+    await repo.submitDailyCheckIn({
+      patient_id: patient.patient_id,
+      pain_zones: ["medial"],
+      nprs: 3,
+      symptom_qualities: ["dull"],
+      red_flag_fever: false,
+      red_flag_severe_night_pain: false,
+      acute_swelling_warmth: false,
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId("clinical-report-summary")).toHaveTextContent(
+        "4-/5"
+      );
+    });
 
     repo.dispose();
   });
 
-  it("runs Simulate Check-In sandbox live (ceiling cap, red flag, neuro screen) without mutating saved data and resets cleanly", async () => {
+  it("runs Symptom Simulator sandbox live (ceiling cap, safety hold, neuro screen) without mutating saved data and resets cleanly", async () => {
     const repo = createLocalDataRepository({
       storageKey: makeStorageKey("sim"),
       enableDevBridge: false,
     });
 
-    render(
+    const { container } = render(
       <DataRepositoryProvider repository={repo}>
         <DecisionAuditModule
           activePatientId="pat_somchai_01"
@@ -206,7 +285,7 @@ describe("DecisionAuditModule", () => {
     fireEvent.click(toggleBtn);
     expect(screen.getByTestId("simulation-active-banner")).toBeInTheDocument();
 
-    // 1. Lower simulated max_allowed_tier to 1 -> triggers ceiling enforcement on leaf_3 Tier 2 exercises
+    // 1. Lower simulated max_allowed_tier to 1 -> triggers ceiling enforcement
     fireEvent.click(document.getElementById("sim-tier-1") as HTMLButtonElement);
     await waitFor(() => {
       expect(screen.getByTestId("ceiling-capped-banner")).toBeInTheDocument();
@@ -214,24 +293,27 @@ describe("DecisionAuditModule", () => {
     expect(
       screen.getByTestId("capped-exercise-ex_knee_slr")
     ).toBeInTheDocument();
+    expect(container.textContent).not.toMatch(ZERO_CODE_REGEX);
 
-    // 2. Toggle numbness -> triggers REFER_PT_REASSESS
+    // 2. Toggle numbness -> triggers clinician reassessment
     fireEvent.click(
       document.getElementById("sim-quality-numb") as HTMLButtonElement
     );
     await waitFor(() => {
       expect(screen.getByTestId("safety-gate-passed-badge")).toHaveTextContent(
-        "REFER_PT_REASSESS"
+        "Refer for PT Reassessment"
       );
     });
+    expect(container.textContent).not.toMatch(ZERO_CODE_REGEX);
 
-    // 3. Raise NPRS to 8 -> triggers LOCK_HEP (Rule A overrides Rule B)
+    // 3. Raise pain to 8 -> triggers safety hold (overrides reassessment)
     fireEvent.click(document.getElementById("sim-nprs-8") as HTMLButtonElement);
     await waitFor(() => {
       expect(screen.getByTestId("safety-gate-passed-badge")).toHaveTextContent(
-        "LOCK_HEP"
+        /Exercises Paused/
       );
     });
+    expect(container.textContent).not.toMatch(ZERO_CODE_REGEX);
 
     // 4. Reset to Patient's Latest Log -> restores CLEARED Tier 2 Somchai log
     fireEvent.click(
@@ -239,7 +321,7 @@ describe("DecisionAuditModule", () => {
     );
     await waitFor(() => {
       expect(screen.getByTestId("safety-gate-passed-badge")).toHaveTextContent(
-        "PASS"
+        "Cleared for Home Exercises"
       );
     });
     expect(screen.queryByTestId("simulation-active-banner")).toBeNull();

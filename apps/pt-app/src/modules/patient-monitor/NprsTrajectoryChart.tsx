@@ -10,6 +10,7 @@ import {
   type Language,
   type SymptomQualityKey,
 } from "@knee-oa/ui-tokens";
+import { formatClinicalStatus } from "../../utils/clinicalFormatters";
 
 export interface NprsTrajectoryChartProps {
   calendarDates: string[];
@@ -170,13 +171,13 @@ export function NprsTrajectoryChart({
 
   const thresholdLabel =
     language === "th"
-      ? "NPRS = 7 (เกณฑ์ LOCK_HEP)"
-      : "NPRS = 7 (LOCK_HEP Threshold)";
+      ? "เกณฑ์งดฝึก (ปวด 7/10)"
+      : "Hold Threshold (Pain 7/10)";
 
   const chartTitle =
     language === "th"
-      ? "แนวโน้มระดับความปวดรายวัน (NPRS 0–10)"
-      : "Daily NPRS Trajectory (0–10)";
+      ? "แนวโน้มระดับความปวดรายวัน (0–10)"
+      : "Daily Pain Score Trajectory (0–10)";
 
   return (
     <section
@@ -184,7 +185,7 @@ export function NprsTrajectoryChart({
       className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs"
       data-testid="nprs-trajectory-card"
     >
-      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+      <div className="mb-4 flex flex-col gap-3">
         <div>
           <h3 className="text-base font-semibold text-slate-900">{chartTitle}</h3>
           <p className="mt-0.5 text-xs text-slate-500">
@@ -197,19 +198,19 @@ export function NprsTrajectoryChart({
         <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600">
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-full bg-emerald-600" />
-            <span>{language === "th" ? "ปวดต่ำ (0–3)" : "Mild (0–3)"}</span>
+            <span>{language === "th" ? "ปวดน้อย (0–3)" : "Mild (0–3)"}</span>
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-full bg-amber-600" />
-            <span>{language === "th" ? "ปานกลาง / ประเมิน" : "Mod / Reassess"}</span>
+            <span>{language === "th" ? "ปวดปานกลาง / รอประเมิน" : "Moderate / Reassess"}</span>
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-full bg-red-600" />
-            <span>{language === "th" ? "Red Flag / ≥ 7" : "Red Flag / ≥ 7"}</span>
+            <span>{language === "th" ? "สัญญาณเตือน / ปวดสูง" : "Warning / Severe Pain"}</span>
           </span>
           <span className="inline-flex items-center gap-1.5 font-medium text-red-700">
             <span className="inline-block w-4 border-t-2 border-dashed border-red-600" />
-            <span>NPRS = 7 (LOCK_HEP)</span>
+            <span>{thresholdLabel}</span>
           </span>
         </div>
       </div>
@@ -285,10 +286,10 @@ export function NprsTrajectoryChart({
               fill="#64748B"
               transform={`rotate(-90 14 ${PAD_TOP + PLOT_HEIGHT / 2})`}
             >
-              NPRS
+              {language === "th" ? "ความปวด" : "Pain"}
             </text>
 
-            {/* Safety Threshold Line at NPRS = 7 (LOCK_HEP Threshold) */}
+            {/* Safety Threshold Line at Pain = 7 */}
             <g data-testid="nprs-lock-threshold-line">
               <line
                 x1={PAD_LEFT}
@@ -311,9 +312,9 @@ export function NprsTrajectoryChart({
               </text>
               <g transform={`translate(${SVG_WIDTH - PAD_RIGHT - 4}, ${thresholdY - 8})`}>
                 <rect
-                  x={language === "th" ? -170 : -196}
+                  x={language === "th" ? -160 : -184}
                   y={-13}
-                  width={language === "th" ? 170 : 196}
+                  width={language === "th" ? 160 : 184}
                   height={18}
                   rx={4}
                   fill="#FEF2F2"
@@ -405,7 +406,9 @@ export function NprsTrajectoryChart({
                   key={`pt-${pt.date}`}
                   tabIndex={0}
                   role="button"
-                  aria-label={`${dateLabel}: NPRS ${pt.log.checkin.nprs}/10, ${
+                  aria-label={`${dateLabel}: ${
+                    language === "th" ? "ความปวด" : "Pain"
+                  } ${pt.log.checkin.nprs}/10, ${
                     language === "th" ? statusEntry.label_th : statusEntry.label_en
                   }`}
                   className="cursor-pointer outline-none"
@@ -480,7 +483,7 @@ export function NprsTrajectoryChart({
           {/* Persistent Hover / Focus Callout Bar */}
           {activeLog && (
             <div
-              className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-xs"
+              className="mt-3 flex flex-col gap-2.5 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-xs sm:flex-row sm:flex-wrap sm:items-center sm:justify-between"
               data-testid="nprs-chart-callout"
             >
               <div className="flex flex-wrap items-center gap-2.5">
@@ -500,7 +503,9 @@ export function NprsTrajectoryChart({
                           borderColor: painMeta.border,
                         }}
                       >
-                        NPRS {activeLog.checkin.nprs}/10
+                        {language === "th"
+                          ? `ความปวด ${activeLog.checkin.nprs}/10`
+                          : `Pain ${activeLog.checkin.nprs}/10`}
                       </span>
                       <span
                         className="inline-flex items-center rounded-full border px-2.5 py-0.5 font-semibold"
@@ -510,8 +515,7 @@ export function NprsTrajectoryChart({
                           borderColor: statusMeta.border,
                         }}
                       >
-                        {activeLog.inference.status} ·{" "}
-                        {language === "th" ? statusMeta.label_th : statusMeta.label_en}
+                        {formatClinicalStatus(activeLog.inference.status, language)}
                       </span>
                     </>
                   );
@@ -545,7 +549,7 @@ export function NprsTrajectoryChart({
                 </span>
                 <span>
                   <strong className="font-medium text-slate-800">
-                    {language === "th" ? "อาการ:" : "Feel:"}
+                    {language === "th" ? "อาการ:" : "Symptoms:"}
                   </strong>{" "}
                   {activeLog.checkin.symptom_qualities.length > 0
                     ? activeLog.checkin.symptom_qualities
@@ -562,7 +566,7 @@ export function NprsTrajectoryChart({
                 </span>
                 {activeLog.inference.status === "CLEARED" ? (
                   <span className="font-medium text-teal-700">
-                    {language === "th" ? "ฝึกแล้ว" : "HEP"}{" "}
+                    {language === "th" ? "ฝึกแล้ว" : "Completed"}{" "}
                     {
                       activeLog.checkin.completed_exercise_ids.filter((id) =>
                         activeLog.inference.recommended_exercises.some((ex) => ex.id === id)
@@ -572,7 +576,7 @@ export function NprsTrajectoryChart({
                   </span>
                 ) : (
                   <span className="font-medium text-slate-500">
-                    {language === "th" ? "งดฝึก (0/0)" : "Paused (0/0)"}
+                    {language === "th" ? "พักการฝึกชั่วคราว" : "Training paused"}
                   </span>
                 )}
               </div>

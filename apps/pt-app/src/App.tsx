@@ -19,7 +19,7 @@ function getInitialLanguage(): Language {
       return langParam;
     }
   }
-  return "en";
+  return "th";
 }
 
 export function App(): React.ReactElement {
@@ -211,15 +211,18 @@ export function App(): React.ReactElement {
       <div className="flex min-w-0 flex-1 flex-col">
         <PatientContextHeader
           activeOverview={activeOverview}
+          overviews={overviews}
           activeModule={activeModule}
           language={language}
+          onSelectPatient={handleSelectPatient}
           onOpenNewPatient={() => setNewPatientModalOpen(true)}
           onOpenMobileMenu={() => setMobileMenuOpen(true)}
+          onToggleLanguage={handleToggleLanguage}
           onNavigate={handleNavigate}
         />
 
         <main className="flex-1">
-          <div className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 space-y-4">
+          <div className="mx-auto max-w-4xl px-4 py-5 sm:px-6 space-y-5">
             {importError && (
               <div className="flex items-center justify-between gap-3 rounded-lg border border-[#FCA5A5] bg-[#FEF2F2] px-4 py-2.5 text-xs font-medium text-[#DC2626]">
                 <div className="flex items-center gap-2">

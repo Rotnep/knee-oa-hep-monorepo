@@ -220,7 +220,13 @@ describe("@knee-oa/ui-tokens i18n helpers", () => {
       "ระดับความปวดวันนี้ (0–10)",
     );
     expect(t("th", "client.wizard.step1.title")).toBe(
-      "เช็กอาการสำคัญก่อนออกกำลังกาย",
+      "เช็กอาการสำคัญก่อนฝึก",
+    );
+    expect(t("th", "client.hep.precautionTitle")).toBe(
+      "คำแนะนำความปลอดภัย",
+    );
+    expect(t("th", "client.home.summary.painToday")).toBe(
+      "ระดับความปวดวันนี้",
     );
     expect(t("th", "common.no")).toBe("ไม่มี");
     expect(t("th", "common.yes")).toBe("มี");
@@ -229,6 +235,15 @@ describe("@knee-oa/ui-tokens i18n helpers", () => {
       "บันทึกและรับท่าออกกำลังกายวันนี้",
     );
     expect(t("th", "client.hep.markDone")).toBe("ทำเสร็จแล้ว ✓");
+
+    // Verify zero raw programming code/enum tokens appear inside visible translation values
+    const forbiddenCodeRegex =
+      /\b(LOCK_HEP|REFER_PT_REASSESS|PENDING_CHECKIN|CLEARED|max_allowed_tier|exercise\.tier)\b|<=|>=/;
+    for (const lang of ["th", "en"] as const) {
+      for (const value of Object.values(translations[lang])) {
+        expect(value).not.toMatch(forbiddenCodeRegex);
+      }
+    }
 
     // Missing key fallback returns key itself cleanly
     expect(t("th", "nonexistent.translation.key")).toBe(

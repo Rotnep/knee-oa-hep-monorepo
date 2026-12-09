@@ -4,6 +4,7 @@ export type { FindingsSummaryListProps } from "./FindingsSummaryList";
 export {
   PhysicalExamSection,
   MMT_QUAD_GRADES,
+  MMT_QUAD_GRADE_OPTIONS,
   TIGHTNESS_OPTIONS,
   STAIRS_PAIN_SCORES,
 } from "./PhysicalExamSection";

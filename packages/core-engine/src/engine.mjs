@@ -4,10 +4,10 @@ import { resolveBaselineWithDefaults } from "./defaults.ts";
 import { EXERCISE_DETAILS } from "./exerciseDetails.ts";
 
 const ACUTE_SWELLING_PRECAUTION_TH =
-  "พบอาการเข่าบวม แดง หรือร้อนผิดปกติ: ควรพักข้อเข่า ประคบเย็น 15–20 นาที และหยุดออกกำลังกายทันทีหากปวดมากขึ้น โปรแกรมวันนี้ถูกปรับลดเหลือเฉพาะท่าระดับ 1 เพื่อความปลอดภัย และแจ้งนักกายภาพบำบัดเพื่อประเมินอาการ";
+  "วันนี้พบอาการเข่าบวม แดง หรืออุ่นร้อน: กรุณาพักข้อเข่า ประคบเย็น 15–20 นาที และหยุดออกกำลังกายทันทีหากรู้สึกปวดมากขึ้น ระบบได้ปรับท่าฝึกวันนี้เป็นท่าระดับเบาที่สุด (ระดับ 1) เพื่อความปลอดภัย และแจ้งให้นักกายภาพบำบัดทราบแล้ว";
 
 const ACUTE_SWELLING_PRECAUTION_EN =
-  "Acute knee swelling or warmth detected: rest the joint, apply a cold pack for 15–20 min, and stop immediately if pain worsens. Today's plan has been capped at Tier 1 unloaded exercises and flagged for PT review.";
+  "Knee swelling or warmth detected today: rest the joint, apply a cold pack for 15–20 min, and stop immediately if pain worsens. Today's plan is kept at gentle Tier 1 exercises and flagged for PT review.";
 
 const DEFAULT_FALLBACK_DETAIL = {
   precaution_th: "หยุดทำทันทีหากมีอาการปวดเฉียบพลันหรือบวมมากขึ้น",
@@ -29,6 +29,9 @@ function enrichExercise(rawExercise) {
   const detail = EXERCISE_DETAILS[rawExercise.id] ?? DEFAULT_FALLBACK_DETAIL;
   return {
     ...rawExercise,
+    image_url: rawExercise.image_url ?? "",
+    image_alt_th: rawExercise.image_alt_th ?? rawExercise.name_th ?? "",
+    image_alt_en: rawExercise.image_alt_en ?? rawExercise.name_en ?? "",
     precaution_th: detail.precaution_th,
     steps_th: [...detail.steps_th],
     steps_en: [...detail.steps_en],
@@ -133,8 +136,8 @@ export function evaluateKneeOAHEP(baseline, checkIn) {
     }
     if (nprs >= 7) {
       triggeredFactors.push("nprs >= 7");
-      triggersTh.push(`ระดับความปวดรุนแรง (NPRS ${nprs}/10 >= 7)`);
-      triggersEn.push(`Severe pain intensity (NPRS ${nprs}/10 >= 7)`);
+      triggersTh.push(`ระดับความปวดวันนี้สูง (${nprs} จาก 10 คะแนน)`);
+      triggersEn.push(`High pain intensity today (${nprs} out of 10)`);
     }
 
     const redFlagGate = exercisesRaw.safety_gates.red_flag;
