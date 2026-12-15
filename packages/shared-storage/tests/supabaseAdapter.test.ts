@@ -386,5 +386,52 @@ describe("SupabaseDataRepository (Production Adapter)", () => {
       custom_clinician_tag: "ortho_clinic",
     });
   });
+
+  it("persists optional client daily vital_signs through Supabase submitDailyCheckIn and omits empty objects", async () => {
+    const mock = createMockSupabaseClient();
+    const repo = createSupabaseDataRepository({
+      supabaseUrl: "https://demo.supabase.co",
+      supabaseAnonKey: "anon-key",
+      client: mock.client,
+    });
+
+    const today = getLocalDateString();
+    const record = await repo.submitDailyCheckIn({
+      patient_id: "pat_somchai_01",
+      date: today,
+      pain_zones: ["medial"],
+      nprs: 3,
+      symptom_qualities: ["dull"],
+      red_flag_fever: false,
+      red_flag_severe_night_pain: false,
+      acute_swelling_warmth: false,
+      vital_signs: {
+        bp_systolic: 162,
+        bp_diastolic: 86,
+        heart_rate_bpm: 78,
+        spo2_pct: 98,
+      },
+    });
+
+    expect(record.checkin.vital_signs?.bp_systolic).toBe(162);
+    expect(record.inference.vital_signs_eval.status).toBe("caution");
+    expect(record.inference.effective_max_tier).toBeLessThanOrEqual(2);
+
+    const logs = await repo.listDailyLogs("pat_somchai_01");
+    expect(logs[0]?.checkin.vital_signs?.bp_systolic).toBe(162);
+
+    const omitted = await repo.submitDailyCheckIn({
+      patient_id: "pat_somchai_01",
+      date: today,
+      pain_zones: ["medial"],
+      nprs: 3,
+      symptom_qualities: ["dull"],
+      red_flag_fever: false,
+      red_flag_severe_night_pain: false,
+      acute_swelling_warmth: false,
+      vital_signs: {},
+    });
+    expect(omitted.checkin.vital_signs).toBeUndefined();
+  });
 });
 

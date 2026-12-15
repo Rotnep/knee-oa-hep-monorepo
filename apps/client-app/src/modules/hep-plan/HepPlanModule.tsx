@@ -3,11 +3,16 @@ import {
   AlertTriangle,
   CalendarDays,
   CheckCircle2,
+  HeartPulse,
   PencilLine,
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
 import { getConditionPlugin } from "@knee-oa/body-chart";
+import {
+  evaluateVitalSigns,
+  normalizeVitalSigns,
+} from "@knee-oa/core-engine";
 import {
   getLocalDateString,
   useDataRepository,
@@ -283,6 +288,48 @@ export function HepPlanModule({
                     : `Safe Limit Today: Tier ${inference.effective_max_tier}`}
                 </span>
               )}
+
+            {(() => {
+              const dailyVitals = normalizeVitalSigns(checkin.vital_signs);
+              if (!dailyVitals) return null;
+              const vEval = evaluateVitalSigns(dailyVitals);
+              const metrics: string[] = [];
+              if (
+                dailyVitals.bp_systolic != null ||
+                dailyVitals.bp_diastolic != null
+              ) {
+                metrics.push(
+                  `${dailyVitals.bp_systolic ?? "—"}/${dailyVitals.bp_diastolic ?? "—"} mmHg`
+                );
+              }
+              if (dailyVitals.heart_rate_bpm != null) {
+                metrics.push(
+                  language === "th"
+                    ? `ชีพจร ${dailyVitals.heart_rate_bpm}`
+                    : `HR ${dailyVitals.heart_rate_bpm}`
+                );
+              }
+              if (dailyVitals.temp_c != null) {
+                metrics.push(`${dailyVitals.temp_c}°C`);
+              }
+              if (dailyVitals.spo2_pct != null) {
+                metrics.push(`SpO₂ ${dailyVitals.spo2_pct}%`);
+              }
+              if (metrics.length === 0) return null;
+              return (
+                <span
+                  data-testid="hep-today-vitals-badge"
+                  className={`inline-flex items-center gap-2 rounded-xl border-2 px-4 py-2 font-bold text-[1em] ${
+                    vEval.status === "caution"
+                      ? "border-[#B45309] bg-[#FFFBEB] text-[#78350F]"
+                      : "border-[#047857] bg-[#ECFDF5] text-[#065F46]"
+                  }`}
+                >
+                  <HeartPulse className="h-5 w-5 shrink-0" aria-hidden="true" />
+                  <span>{metrics.join(" · ")}</span>
+                </span>
+              );
+            })()}
           </div>
         </section>
 

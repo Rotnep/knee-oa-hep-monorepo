@@ -241,6 +241,7 @@ export function formatDeformity(
       en: "Flexion Contracture",
     },
     recurvatum: { th: "ข้อเข่าแอ่น (Recurvatum)", en: "Recurvatum" },
+    other: { th: "อื่นๆ (ระบุรายละเอียด)", en: "Other (specify)" },
   };
   return lang === "th" ? MAP[deformity].th : MAP[deformity].en;
 }

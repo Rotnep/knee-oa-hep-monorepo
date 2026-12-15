@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @source "../../../packages/body-chart/src";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @layer base {
   :root {
@@ -16,12 +17,26 @@
     --pt-cleared: #059669;
   }
 
+  html.dark {
+    color-scheme: dark;
+    --pt-canvas: #0B1120;
+    --pt-surface: #111827;
+    --pt-border: #334155;
+    --pt-text-primary: #F8FAFC;
+    --pt-text-secondary: #94A3B8;
+    --pt-primary: #14B8A6;
+    --pt-primary-hover: #2DD4BF;
+    --pt-lock: #F87171;
+    --pt-refer: #FBBF24;
+    --pt-cleared: #34D399;
+  }
+
   html,
   body {
     margin: 0;
     padding: 0;
-    background-color: #F8FAFC;
-    color: #0F172A;
+    background-color: var(--pt-canvas);
+    color: var(--pt-text-primary);
     font-family: 'Inter', 'Noto Sans Thai', 'Sarabun', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
     font-size: 14px;
     line-height: 1.5;
@@ -45,4 +60,215 @@
     outline: 2px solid #0D9488;
     outline-offset: 2px;
   }
+
+  html.dark button:focus-visible,
+  html.dark a:focus-visible,
+  html.dark select:focus-visible,
+  html.dark input:focus-visible,
+  html.dark textarea:focus-visible {
+    outline-color: #2DD4BF;
+  }
 }
+
+/* Comprehensive High-Contrast Dark Mode Surface, Text, Badge, and Input Mapping for PT App */
+html.dark body {
+  background-color: #0B1120;
+  color: #F8FAFC;
+}
+
+html.dark .bg-\[\#F8FAFC\],
+html.dark .bg-slate-50,
+html.dark .bg-slate-50\/80,
+html.dark .bg-slate-50\/70,
+html.dark .bg-slate-50\/60,
+html.dark .bg-slate-50\/50 {
+  background-color: #0F172A !important;
+}
+
+html.dark .bg-white,
+html.dark .bg-white\/95,
+html.dark .bg-white\/90 {
+  background-color: #111827 !important;
+}
+
+html.dark .bg-slate-100,
+html.dark .bg-slate-100\/80,
+html.dark .bg-\[\#F1F5F9\] {
+  background-color: #1E293B !important;
+}
+
+html.dark .hover\:bg-slate-50:hover,
+html.dark .hover\:bg-slate-100:hover {
+  background-color: #1E293B !important;
+}
+
+html.dark .border-\[\#E2E8F0\],
+html.dark .border-\[\#CBD5E1\],
+html.dark .border-slate-200,
+html.dark .border-slate-300,
+html.dark .border-slate-100 {
+  border-color: #334155 !important;
+}
+
+html.dark .text-\[\#0F172A\],
+html.dark .text-\[\#1E293B\],
+html.dark .text-slate-900,
+html.dark .text-slate-950,
+html.dark .text-slate-800 {
+  color: #F8FAFC !important;
+}
+
+html.dark .text-\[\#334155\],
+html.dark .text-slate-700 {
+  color: #E2E8F0 !important;
+}
+
+html.dark .text-\[\#475569\],
+html.dark .text-\[\#64748B\],
+html.dark .text-slate-600,
+html.dark .text-slate-500,
+html.dark .text-slate-400 {
+  color: #94A3B8 !important;
+}
+
+html.dark .text-\[\#0F766E\],
+html.dark .text-teal-700,
+html.dark .text-teal-800,
+html.dark .text-teal-900 {
+  color: #5EEAD4 !important;
+}
+
+html.dark .bg-teal-50,
+html.dark .bg-teal-50\/50,
+html.dark .bg-teal-50\/40,
+html.dark .bg-\[\#F0FDFA\],
+html.dark .bg-\[\#CCFBF1\] {
+  background-color: rgba(13, 148, 136, 0.18) !important;
+}
+
+html.dark .border-teal-200,
+html.dark .border-teal-100 {
+  border-color: rgba(45, 212, 191, 0.35) !important;
+}
+
+html.dark .bg-sky-50 {
+  background-color: rgba(14, 165, 233, 0.18) !important;
+}
+
+html.dark .text-sky-800 {
+  color: #7DD3FC !important;
+}
+
+html.dark .border-sky-200 {
+  border-color: rgba(56, 189, 248, 0.38) !important;
+}
+
+html.dark .bg-\[\#ECFDF5\],
+html.dark .bg-emerald-50 {
+  background-color: rgba(5, 150, 105, 0.18) !important;
+}
+
+html.dark .text-\[\#059669\],
+html.dark .text-emerald-700,
+html.dark .text-emerald-800,
+html.dark .text-emerald-900,
+html.dark .text-emerald-950 {
+  color: #6EE7B7 !important;
+}
+
+html.dark .border-emerald-200,
+html.dark .border-emerald-300,
+html.dark .border-\[\#6EE7B7\] {
+  border-color: rgba(52, 211, 153, 0.38) !important;
+}
+
+html.dark .bg-\[\#FEF2F2\],
+html.dark .bg-red-50,
+html.dark .bg-red-50\/60,
+html.dark .bg-red-50\/25,
+html.dark .bg-rose-50,
+html.dark .bg-rose-100 {
+  background-color: rgba(220, 38, 38, 0.18) !important;
+}
+
+html.dark .text-\[\#DC2626\],
+html.dark .text-\[\#B91C1C\],
+html.dark .text-red-700,
+html.dark .text-red-800,
+html.dark .text-red-900,
+html.dark .text-red-950,
+html.dark .text-rose-700,
+html.dark .text-rose-900 {
+  color: #FCA5A5 !important;
+}
+
+html.dark .border-red-200,
+html.dark .border-red-300,
+html.dark .border-rose-200,
+html.dark .border-rose-300,
+html.dark .border-rose-400,
+html.dark .border-\[\#FCA5A5\] {
+  border-color: rgba(248, 113, 113, 0.4) !important;
+}
+
+html.dark .bg-\[\#FFFBEB\],
+html.dark .bg-amber-50,
+html.dark .bg-amber-100,
+html.dark .bg-amber-50\/60,
+html.dark .bg-amber-50\/40,
+html.dark .bg-amber-50\/25 {
+  background-color: rgba(217, 119, 6, 0.18) !important;
+}
+
+html.dark .text-\[\#D97706\],
+html.dark .text-\[\#B45309\],
+html.dark .text-amber-700,
+html.dark .text-amber-800,
+html.dark .text-amber-900,
+html.dark .text-amber-950 {
+  color: #FCD34D !important;
+}
+
+html.dark .border-amber-200,
+html.dark .border-amber-300,
+html.dark .border-amber-400,
+html.dark .border-\[\#FCD34D\] {
+  border-color: rgba(251, 191, 36, 0.45) !important;
+}
+
+html.dark .bg-indigo-50 {
+  background-color: rgba(79, 70, 229, 0.2) !important;
+}
+
+html.dark .text-indigo-700,
+html.dark .text-indigo-800,
+html.dark .text-indigo-950 {
+  color: #C7D2FE !important;
+}
+
+html.dark .border-indigo-200,
+html.dark .border-indigo-300 {
+  border-color: rgba(129, 140, 248, 0.4) !important;
+}
+
+html.dark input:not([type="checkbox"]):not([type="radio"]),
+html.dark select,
+html.dark textarea {
+  background-color: #0F172A;
+  color: #F8FAFC;
+  border-color: #475569;
+}
+
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+  color: #64748B;
+}
+
+/* Keep SVG body-chart & exercise diagrams on crisp light-neutral surface for anatomical contrast */
+html.dark [data-testid="knee-svg-stage"],
+html.dark [data-testid^="knee-chart-"] svg,
+html.dark .svg-anatomy-frame {
+  background-color: #F1F5F9 !important;
+  border-radius: 0.75rem;
+}
+

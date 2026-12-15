@@ -396,7 +396,7 @@ export function HomeModule({
                     backgroundColor: painMeta.bg,
                     borderColor: painMeta.border,
                   }}
-                  className="inline-flex items-center rounded-xl border-2 px-3.5 py-1.5 text-[1.1rem] font-bold text-[#111827]"
+                  className="inline-flex items-center rounded-xl border-2 px-3.5 py-1.5 text-[1.1rem] font-bold text-[#111827] pastel-badge-ink"
                 >
                   {language === "th"
                     ? `ระดับความปวดวันนี้: ${todayLog.checkin.nprs}/10`
@@ -427,7 +427,7 @@ export function HomeModule({
                   backgroundColor: statusMeta.bg,
                   borderColor: statusMeta.border,
                 }}
-                className="inline-flex items-center rounded-xl border-2 px-3.5 py-1.5 text-[1rem] font-bold text-[#111827]"
+                className="inline-flex items-center rounded-xl border-2 px-3.5 py-1.5 text-[1rem] font-bold text-[#111827] pastel-badge-ink"
               >
                 {statusText}
               </span>

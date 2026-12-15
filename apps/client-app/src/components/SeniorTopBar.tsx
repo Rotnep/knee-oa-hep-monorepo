@@ -1,16 +1,31 @@
 import * as React from "react";
-import { ALargeSmall, HeartPulse, Languages, UserRound } from "lucide-react";
+import {
+  ALargeSmall,
+  HeartPulse,
+  Languages,
+  Monitor,
+  Moon,
+  Sun,
+  UserRound,
+} from "lucide-react";
 import type { PatientOverview } from "@knee-oa/shared-storage";
-import { t, type FontScale, type Language } from "@knee-oa/ui-tokens";
+import {
+  t,
+  type FontScale,
+  type Language,
+  type ThemeMode,
+} from "@knee-oa/ui-tokens";
 
 export interface SeniorTopBarProps {
   language: Language;
   fontScale: FontScale;
+  themeMode?: ThemeMode;
   activePatientId: string;
   overviews: PatientOverview[];
   isLoadingOverviews: boolean;
   onToggleFontScale: () => void;
   onToggleLanguage: () => void;
+  onChangeThemeMode?: (mode: ThemeMode) => void;
   onSelectPatient: (patientId: string) => void;
   onGoHome: () => void;
 }
@@ -18,15 +33,18 @@ export interface SeniorTopBarProps {
 export function SeniorTopBar({
   language,
   fontScale,
+  themeMode,
   activePatientId,
   overviews,
   isLoadingOverviews,
   onToggleFontScale,
   onToggleLanguage,
+  onChangeThemeMode,
   onSelectPatient,
   onGoHome,
 }: SeniorTopBarProps): React.ReactElement {
   const isXLarge = fontScale === "xlarge";
+  const currentThemeMode: ThemeMode = themeMode ?? "system";
 
   const fontScaleLabel =
     language === "th"
@@ -69,66 +87,104 @@ export function SeniorTopBar({
             </span>
           </button>
 
-          <div className="grid grid-cols-[minmax(0,1.42fr)_minmax(0,1fr)] items-stretch gap-4 sm:flex sm:flex-wrap sm:items-center sm:gap-4">
-            <button
-              type="button"
-              id="btn-font-scale"
-              onClick={onToggleFontScale}
-              aria-pressed={isXLarge}
-              aria-label={
-                language === "th"
-                  ? "สลับขนาดตัวอักษร ปกติ หรือ ใหญ่พิเศษ"
-                  : "Toggle text size between Normal and Large"
-              }
-              className={`inline-flex min-h-[56px] min-w-0 items-center justify-center gap-1.5 rounded-xl border-2 px-2 py-2 text-[1rem] font-bold leading-tight cursor-pointer sm:gap-2 sm:px-4 ${
-                isXLarge
-                  ? "border-[#115E59] bg-[#115E59] text-white hover:bg-[#0F4C47]"
-                  : "border-[#374151] bg-white text-[#111827] hover:border-[#115E59] hover:bg-[#F0FDFA]"
-              }`}
-            >
-              <ALargeSmall className="h-5 w-5 shrink-0" aria-hidden="true" />
-              <span className="text-center break-words">{fontScaleLabel}</span>
-              {!isXLarge && (
-                <span className="shrink-0 rounded-md border border-[#9CA3AF] bg-[#F3F4F6] px-1.5 py-0.5 font-extrabold text-[#111827] sm:px-2">
-                  A+
-                </span>
-              )}
-            </button>
+          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
+            <div className="grid grid-cols-[minmax(0,1.42fr)_minmax(0,1fr)] items-stretch gap-2.5 sm:flex sm:flex-wrap sm:items-center sm:gap-3">
+              <button
+                type="button"
+                id="btn-font-scale"
+                onClick={onToggleFontScale}
+                aria-pressed={isXLarge}
+                aria-label={
+                  language === "th"
+                    ? "สลับขนาดตัวอักษร ปกติ หรือ ใหญ่พิเศษ"
+                    : "Toggle text size between Normal and Large"
+                }
+                className={`inline-flex min-h-[56px] min-w-0 items-center justify-center gap-1.5 rounded-xl border-2 px-2 py-2 text-[1rem] font-bold leading-tight cursor-pointer sm:gap-2 sm:px-4 ${
+                  isXLarge
+                    ? "border-[#115E59] bg-[#115E59] text-white hover:bg-[#0F4C47]"
+                    : "border-[#374151] bg-white text-[#111827] hover:border-[#115E59] hover:bg-[#F0FDFA]"
+                }`}
+              >
+                <ALargeSmall className="h-5 w-5 shrink-0" aria-hidden="true" />
+                <span className="text-center break-words">{fontScaleLabel}</span>
+                {!isXLarge && (
+                  <span className="shrink-0 rounded-md border border-[#9CA3AF] bg-[#F3F4F6] px-1.5 py-0.5 font-extrabold text-[#111827] sm:px-2">
+                    A+
+                  </span>
+                )}
+              </button>
 
-            <button
-              type="button"
-              id="btn-client-lang"
-              onClick={onToggleLanguage}
-              aria-label={
-                language === "th"
-                  ? "สลับภาษา ไทย หรือ อังกฤษ"
-                  : "Switch language between Thai and English"
-              }
-              className="inline-flex min-h-[56px] min-w-0 items-center justify-center gap-1.5 rounded-xl border-2 border-[#374151] bg-white px-2 py-2 text-[1rem] font-bold leading-tight text-[#111827] hover:border-[#115E59] hover:bg-[#F0FDFA] cursor-pointer sm:gap-2 sm:px-4"
+              <button
+                type="button"
+                id="btn-client-lang"
+                onClick={onToggleLanguage}
+                aria-label={
+                  language === "th"
+                    ? "สลับภาษา ไทย หรือ อังกฤษ"
+                    : "Switch language between Thai and English"
+                }
+                className="inline-flex min-h-[56px] min-w-0 items-center justify-center gap-1.5 rounded-xl border-2 border-[#374151] bg-white px-2 py-2 text-[1rem] font-bold leading-tight text-[#111827] hover:border-[#115E59] hover:bg-[#F0FDFA] cursor-pointer sm:gap-2 sm:px-4"
+              >
+                <Languages className="h-5 w-5 shrink-0 text-[#115E59]" aria-hidden="true" />
+                <span className="whitespace-nowrap">
+                  <span
+                    className={
+                      language === "th"
+                        ? "underline decoration-2 underline-offset-4"
+                        : "text-[#374151]"
+                    }
+                  >
+                    ไทย
+                  </span>
+                  <span> / </span>
+                  <span
+                    className={
+                      language === "en"
+                        ? "underline decoration-2 underline-offset-4"
+                        : "text-[#374151]"
+                    }
+                  >
+                    EN
+                  </span>
+                </span>
+              </button>
+            </div>
+
+            {/* 3-way Senior-Friendly Theme Switcher (Light / Dark / System) */}
+            <div
+              data-testid="client-theme-switcher"
+              role="group"
+              aria-label={t(language, "common.theme.label")}
+              className="grid grid-cols-3 gap-1.5 rounded-xl border-2 border-[#9CA3AF] bg-[#F3F4F6] p-1"
             >
-              <Languages className="h-5 w-5 shrink-0 text-[#115E59]" aria-hidden="true" />
-              <span className="whitespace-nowrap">
-                <span
-                  className={
-                    language === "th"
-                      ? "underline decoration-2 underline-offset-4"
-                      : "text-[#374151]"
-                  }
-                >
-                  ไทย
-                </span>
-                <span> / </span>
-                <span
-                  className={
-                    language === "en"
-                      ? "underline decoration-2 underline-offset-4"
-                      : "text-[#374151]"
-                  }
-                >
-                  EN
-                </span>
-              </span>
-            </button>
+              {(
+                [
+                  { mode: "light", Icon: Sun, key: "common.theme.light" },
+                  { mode: "dark", Icon: Moon, key: "common.theme.dark" },
+                  { mode: "system", Icon: Monitor, key: "common.theme.system" },
+                ] as const
+              ).map(({ mode, Icon, key }) => {
+                const active = currentThemeMode === mode;
+                return (
+                  <button
+                    key={mode}
+                    type="button"
+                    id={`btn-client-theme-${mode}`}
+                    data-testid={`btn-client-theme-${mode}`}
+                    aria-pressed={active}
+                    onClick={() => onChangeThemeMode?.(mode)}
+                    className={`inline-flex min-h-[48px] min-w-0 items-center justify-center gap-1 rounded-lg px-1 py-1.5 text-[0.85rem] font-bold leading-tight cursor-pointer sm:gap-1.5 sm:px-2 sm:text-[0.95rem] ${
+                      active
+                        ? "bg-[#115E59] text-white shadow-xs"
+                        : "text-[#111827] hover:bg-white"
+                    }`}
+                  >
+                    <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span className="whitespace-nowrap">{t(language, key)}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
 

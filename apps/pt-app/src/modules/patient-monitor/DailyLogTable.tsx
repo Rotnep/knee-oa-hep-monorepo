@@ -3,9 +3,14 @@ import {
   CheckCircle2,
   Flame,
   GitBranch,
+  HeartPulse,
   MessageSquareText,
   ShieldAlert,
 } from "lucide-react";
+import {
+  evaluateVitalSigns,
+  normalizeVitalSigns,
+} from "@knee-oa/core-engine";
 import type { DailyLogRecord } from "@knee-oa/shared-storage";
 import {
   STATUS_LABELS,
@@ -18,7 +23,10 @@ import {
   type Language,
   type SymptomQualityKey,
 } from "@knee-oa/ui-tokens";
-import { formatClinicalStatus } from "../../utils/clinicalFormatters";
+import {
+  formatClinicalStatus,
+  formatVitalStatusLabel,
+} from "../../utils/clinicalFormatters";
 
 export interface DailyLogTableProps {
   logs: DailyLogRecord[];
@@ -276,6 +284,85 @@ export function DailyLogTable({
                       })}
                     </div>
                   )}
+
+                  {/* Patient-Recorded Vital Signs */}
+                  {(() => {
+                    const dailyVitals = normalizeVitalSigns(checkin.vital_signs);
+                    if (!dailyVitals) return null;
+                    const vEval = evaluateVitalSigns(dailyVitals);
+                    const parts: string[] = [];
+                    if (
+                      dailyVitals.bp_systolic != null ||
+                      dailyVitals.bp_diastolic != null
+                    ) {
+                      parts.push(
+                        language === "th"
+                          ? `ความดัน ${dailyVitals.bp_systolic ?? "—"}/${dailyVitals.bp_diastolic ?? "—"} mmHg`
+                          : `BP ${dailyVitals.bp_systolic ?? "—"}/${dailyVitals.bp_diastolic ?? "—"} mmHg`
+                      );
+                    }
+                    if (dailyVitals.heart_rate_bpm != null) {
+                      parts.push(
+                        language === "th"
+                          ? `ชีพจร ${dailyVitals.heart_rate_bpm} ครั้ง/นาที`
+                          : `HR ${dailyVitals.heart_rate_bpm} bpm`
+                      );
+                    }
+                    if (dailyVitals.temp_c != null) {
+                      parts.push(
+                        language === "th"
+                          ? `อุณหภูมิ ${dailyVitals.temp_c}°C`
+                          : `Temp ${dailyVitals.temp_c}°C`
+                      );
+                    }
+                    if (dailyVitals.spo2_pct != null) {
+                      parts.push(
+                        language === "th"
+                          ? `SpO₂ ${dailyVitals.spo2_pct}%`
+                          : `SpO₂ ${dailyVitals.spo2_pct}%`
+                      );
+                    }
+                    if (dailyVitals.resp_rate_bpm != null) {
+                      parts.push(
+                        language === "th"
+                          ? `หายใจ ${dailyVitals.resp_rate_bpm} ครั้ง/นาที`
+                          : `RR ${dailyVitals.resp_rate_bpm} /min`
+                      );
+                    }
+                    if (parts.length === 0) return null;
+                    const pillClass =
+                      vEval.status === "danger"
+                        ? "border-red-200 bg-red-50 text-red-800"
+                        : vEval.status === "caution"
+                          ? "border-amber-300 bg-amber-50 text-amber-900"
+                          : "border-emerald-200 bg-emerald-50 text-emerald-800";
+                    return (
+                      <div
+                        data-testid={`monitor-log-vitals-${checkin.date}`}
+                        className="flex flex-wrap items-center gap-1.5"
+                      >
+                        <span className="font-medium text-slate-500">
+                          {language === "th"
+                            ? "สัญญาณชีพที่ผู้ป่วยบันทึก:"
+                            : "Patient Vital Signs:"}
+                        </span>
+                        <span
+                          className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 font-semibold ${pillClass}`}
+                        >
+                          <HeartPulse className="h-3 w-3 shrink-0" />
+                          <span>{formatVitalStatusLabel(vEval.status, language)}</span>
+                        </span>
+                        {parts.map((part) => (
+                          <span
+                            key={part}
+                            className="inline-flex items-center rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 font-medium text-slate-700"
+                          >
+                            {part}
+                          </span>
+                        ))}
+                      </div>
+                    );
+                  })()}
 
                   {/* Daily Note */}
                   {checkin.daily_note && checkin.daily_note.trim() !== "" && (

@@ -580,6 +580,65 @@ describe("Full App shell integration", () => {
 
     repo.dispose();
   });
+
+  it("supports Light / Dark / System Theme Switcher across Sidebar and mobile header toggle with persistence", async () => {
+    window.localStorage.removeItem("knee_oa_hep_theme_v1");
+    document.documentElement.classList.remove("dark");
+    window.history.replaceState(null, "", "/dashboard");
+
+    const repo = createLocalDataRepository({
+      storageKey: `test_theme_${Date.now()}_${Math.random()}`,
+      enableDevBridge: false,
+    });
+
+    render(
+      <DataRepositoryProvider repository={repo}>
+        <App />
+      </DataRepositoryProvider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId("pt-theme-switcher")).toBeTruthy();
+    });
+
+    // Switch to Dark mode via Sidebar
+    fireEvent.click(screen.getByTestId("pt-theme-dark"));
+    await waitFor(() => {
+      expect(document.documentElement.classList.contains("dark")).toBe(true);
+      expect(window.localStorage.getItem("knee_oa_hep_theme_v1")).toBe("dark");
+      expect(
+        screen.getByTestId("pt-theme-dark").getAttribute("aria-pressed")
+      ).toBe("true");
+    });
+
+    // Switch back to Light mode via Sidebar
+    fireEvent.click(screen.getByTestId("pt-theme-light"));
+    await waitFor(() => {
+      expect(document.documentElement.classList.contains("dark")).toBe(false);
+      expect(window.localStorage.getItem("knee_oa_hep_theme_v1")).toBe("light");
+    });
+
+    // Mobile header button cycles light -> dark -> system
+    fireEvent.click(screen.getByTestId("pt-header-theme-toggle"));
+    await waitFor(() => {
+      expect(document.documentElement.classList.contains("dark")).toBe(true);
+      expect(window.localStorage.getItem("knee_oa_hep_theme_v1")).toBe("dark");
+    });
+
+    fireEvent.click(screen.getByTestId("pt-header-theme-toggle"));
+    await waitFor(() => {
+      expect(window.localStorage.getItem("knee_oa_hep_theme_v1")).toBe(
+        "system"
+      );
+      expect(
+        screen.getByTestId("pt-theme-system").getAttribute("aria-pressed")
+      ).toBe("true");
+    });
+
+    document.documentElement.classList.remove("dark");
+    window.localStorage.removeItem("knee_oa_hep_theme_v1");
+    repo.dispose();
+  });
 });
 
 

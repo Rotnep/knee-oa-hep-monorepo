@@ -7,11 +7,14 @@ import {
   GitBranch,
   Languages,
   LayoutDashboard,
+  Monitor,
+  Moon,
   Stethoscope,
+  Sun,
   X,
 } from "lucide-react";
 import type { PatientOverview } from "@knee-oa/shared-storage";
-import { t, type Language } from "@knee-oa/ui-tokens";
+import { t, type Language, type ThemeMode } from "@knee-oa/ui-tokens";
 import type { AppModuleConfig, PTModuleId } from "../types";
 import { PatientSearchCombobox } from "./PatientSearchCombobox";
 
@@ -21,6 +24,8 @@ export interface SidebarProps {
   activePatientId: string;
   overviews: PatientOverview[];
   language: Language;
+  themeMode?: ThemeMode;
+  onChangeThemeMode?: (mode: ThemeMode) => void;
   onSelectPatient: (patientId: string) => void;
   onNavigate: (moduleId: PTModuleId, patientId?: string) => void;
   onToggleLanguage: () => void;
@@ -45,12 +50,15 @@ export function Sidebar({
   activePatientId,
   overviews,
   language,
+  themeMode,
+  onChangeThemeMode,
   onSelectPatient,
   onNavigate,
   onToggleLanguage,
   mobileOpen,
   onCloseMobile,
 }: SidebarProps): React.ReactElement {
+  const currentThemeMode: ThemeMode = themeMode ?? "system";
   const clientOrigin = (
     (import.meta as { env?: { VITE_CLIENT_APP_URL?: string } }).env?.VITE_CLIENT_APP_URL ||
     "http://localhost:5173"
@@ -173,8 +181,57 @@ export function Sidebar({
         })}
       </nav>
 
-      {/* Bottom Utilities: Language Toggle & Client App Link */}
+      {/* Bottom Utilities: Theme Switcher, Language Toggle & Client App Link */}
       <div className="border-t border-[#E2E8F0] p-3 space-y-2 bg-[#F8FAFC]">
+        <div
+          data-testid="pt-theme-switcher"
+          role="group"
+          aria-label={t(language, "common.theme.label")}
+          className="rounded-lg border border-[#E2E8F0] bg-white p-2 space-y-1.5"
+        >
+          <div className="flex items-center justify-between px-1 text-[12px] font-medium text-[#475569]">
+            <span className="inline-flex items-center gap-1.5">
+              {currentThemeMode === "dark" ? (
+                <Moon className="h-3.5 w-3.5 text-[#0D9488]" />
+              ) : currentThemeMode === "light" ? (
+                <Sun className="h-3.5 w-3.5 text-[#0D9488]" />
+              ) : (
+                <Monitor className="h-3.5 w-3.5 text-[#0D9488]" />
+              )}
+              <span>{t(language, "common.theme.label")}</span>
+            </span>
+          </div>
+          <div className="grid grid-cols-3 gap-1 rounded-md bg-slate-100 p-0.5">
+            {(
+              [
+                { mode: "light", Icon: Sun, key: "common.theme.light" },
+                { mode: "dark", Icon: Moon, key: "common.theme.dark" },
+                { mode: "system", Icon: Monitor, key: "common.theme.system" },
+              ] as const
+            ).map(({ mode, Icon, key }) => {
+              const active = currentThemeMode === mode;
+              return (
+                <button
+                  key={mode}
+                  id={`pt-theme-${mode}`}
+                  data-testid={`pt-theme-${mode}`}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => onChangeThemeMode?.(mode)}
+                  className={`inline-flex items-center justify-center gap-1 rounded px-1.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${
+                    active
+                      ? "bg-[#0D9488] text-white shadow-xs"
+                      : "text-[#475569] hover:text-[#0F172A]"
+                  }`}
+                >
+                  <Icon className="h-3 w-3 shrink-0" />
+                  <span className="truncate">{t(language, key)}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
         <button
           id="pt-lang-toggle"
           data-testid="pt-lang-toggle"

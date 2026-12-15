@@ -463,7 +463,11 @@ export function DecisionAuditModule({
       />
 
       {/* Recorded Clinical Snapshot & Blank Fields */}
-      <AppliedDefaultsPanel result={displayedResult} language={language} />
+      <AppliedDefaultsPanel
+        result={displayedResult}
+        checkIn={activeCheckIn}
+        language={language}
+      />
 
       {/* Stage 2 Reasoning & Stage 3 Exercises */}
       <DecisionPathTrace result={displayedResult} language={language} />

@@ -4,7 +4,14 @@ import {
   useDataRepository,
   type PatientOverview,
 } from "@knee-oa/shared-storage";
-import type { Language } from "@knee-oa/ui-tokens";
+import {
+  applyThemeToDocument,
+  getStoredThemeMode,
+  setStoredThemeMode,
+  subscribeToSystemThemeChange,
+  type Language,
+  type ThemeMode,
+} from "@knee-oa/ui-tokens";
 import { NewPatientModal } from "./components/NewPatientModal";
 import { PatientContextHeader } from "./components/PatientContextHeader";
 import { Sidebar } from "./components/Sidebar";
@@ -42,6 +49,9 @@ export function App(): React.ReactElement {
   }, []);
 
   const [language, setLanguage] = React.useState<Language>(getInitialLanguage);
+  const [themeMode, setThemeMode] = React.useState<ThemeMode>(() =>
+    getStoredThemeMode()
+  );
   const [activeModuleId, setActiveModuleId] = React.useState<PTModuleId>(
     initialRoute.moduleId
   );
@@ -62,6 +72,21 @@ export function App(): React.ReactElement {
       document.documentElement.lang = language;
     }
   }, [language]);
+
+  const handleChangeThemeMode = React.useCallback((nextMode: ThemeMode) => {
+    setThemeMode(nextMode);
+    setStoredThemeMode(nextMode);
+    applyThemeToDocument(nextMode);
+  }, []);
+
+  React.useEffect(() => {
+    applyThemeToDocument(themeMode);
+    return subscribeToSystemThemeChange(() => {
+      if (themeMode === "system") {
+        applyThemeToDocument("system");
+      }
+    });
+  }, [themeMode]);
 
   // Load & live-refresh patient overviews whenever repository revision increments
   React.useEffect(() => {
@@ -201,6 +226,8 @@ export function App(): React.ReactElement {
         activePatientId={effectivePatientId}
         overviews={overviews}
         language={language}
+        themeMode={themeMode}
+        onChangeThemeMode={handleChangeThemeMode}
         onSelectPatient={handleSelectPatient}
         onNavigate={handleNavigate}
         onToggleLanguage={handleToggleLanguage}
@@ -214,6 +241,8 @@ export function App(): React.ReactElement {
           overviews={overviews}
           activeModule={activeModule}
           language={language}
+          themeMode={themeMode}
+          onChangeThemeMode={handleChangeThemeMode}
           onSelectPatient={handleSelectPatient}
           onOpenNewPatient={() => setNewPatientModalOpen(true)}
           onOpenMobileMenu={() => setMobileMenuOpen(true)}

@@ -62,6 +62,7 @@ export type {
 export {
   CONSERVATIVE_DEFAULTS,
   evaluateVitalSigns,
+  normalizeVitalSigns,
   resolveBaselineWithDefaults,
   normalizeMuscleTightnessScore,
   normalizeStairPainScore,

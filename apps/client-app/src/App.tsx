@@ -6,10 +6,15 @@ import {
   type PatientOverview,
 } from "@knee-oa/shared-storage";
 import {
+  applyThemeToDocument,
   getClientBodyFontSizePx,
+  getStoredThemeMode,
+  setStoredThemeMode,
+  subscribeToSystemThemeChange,
   t,
   type FontScale,
   type Language,
+  type ThemeMode,
 } from "@knee-oa/ui-tokens";
 import { BottomNav } from "./components/BottomNav";
 import { SeniorTopBar } from "./components/SeniorTopBar";
@@ -54,6 +59,7 @@ export function App(): React.ReactElement {
   const {
     listPatientOverviews,
     getPatient,
+    getTodayLog,
     revision,
     importedPatientId,
     importError,
@@ -67,6 +73,9 @@ export function App(): React.ReactElement {
 
   const [language, setLanguage] = React.useState<Language>(getInitialLanguage);
   const [fontScale, setFontScale] = React.useState<FontScale>("normal");
+  const [themeMode, setThemeMode] = React.useState<ThemeMode>(() =>
+    getStoredThemeMode()
+  );
   const [activeModuleId, setActiveModuleId] = React.useState<ClientModuleId>(
     getInitialModuleIdFromUrl
   );
@@ -80,6 +89,21 @@ export function App(): React.ReactElement {
   const [checkInPromptBanner, setCheckInPromptBanner] =
     React.useState<boolean>(false);
   const autoPromptedKeyRef = React.useRef<string | null>(null);
+
+  const handleChangeThemeMode = React.useCallback((nextMode: ThemeMode) => {
+    setThemeMode(nextMode);
+    setStoredThemeMode(nextMode);
+    applyThemeToDocument(nextMode);
+  }, []);
+
+  React.useEffect(() => {
+    applyThemeToDocument(themeMode);
+    return subscribeToSystemThemeChange(() => {
+      if (themeMode === "system") {
+        applyThemeToDocument("system");
+      }
+    });
+  }, [themeMode]);
 
   const todayYmd = getLocalDateString();
   const effectivePatientId =
@@ -220,34 +244,59 @@ export function App(): React.ReactElement {
 
   const handleNavigate = React.useCallback(
     (moduleId: ClientModuleId) => {
+      const scrollTop = () => {
+        if (
+          typeof window !== "undefined" &&
+          typeof window.scrollTo === "function" &&
+          !(typeof navigator !== "undefined" && /jsdom/i.test(navigator.userAgent))
+        ) {
+          try {
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          } catch {
+            // Ignore in headless environments
+          }
+        }
+      };
+
       if (
         moduleId === "hep-plan" &&
         !isLoadingOverviews &&
         activeOverview &&
         !hasLoggedToday
       ) {
-        setActiveModuleId("daily-checkin");
-        setCheckInPromptBanner(true);
-      } else {
-        setActiveModuleId(moduleId);
-        if (moduleId !== "daily-checkin") {
-          setCheckInPromptBanner(false);
-        }
+        void getTodayLog(effectivePatientId, todayYmd)
+          .then((freshLog) => {
+            if (freshLog) {
+              setActiveModuleId("hep-plan");
+              setCheckInPromptBanner(false);
+            } else {
+              setActiveModuleId("daily-checkin");
+              setCheckInPromptBanner(true);
+            }
+            scrollTop();
+          })
+          .catch(() => {
+            setActiveModuleId("daily-checkin");
+            setCheckInPromptBanner(true);
+            scrollTop();
+          });
+        return;
       }
 
-      if (
-        typeof window !== "undefined" &&
-        typeof window.scrollTo === "function" &&
-        !(typeof navigator !== "undefined" && /jsdom/i.test(navigator.userAgent))
-      ) {
-        try {
-          window.scrollTo({ top: 0, behavior: "smooth" });
-        } catch {
-          // Ignore in headless environments
-        }
+      setActiveModuleId(moduleId);
+      if (moduleId !== "daily-checkin") {
+        setCheckInPromptBanner(false);
       }
+      scrollTop();
     },
-    [isLoadingOverviews, activeOverview, hasLoggedToday]
+    [
+      isLoadingOverviews,
+      activeOverview,
+      hasLoggedToday,
+      getTodayLog,
+      effectivePatientId,
+      todayYmd,
+    ]
   );
 
   const handleSelectPatient = React.useCallback((patientId: string) => {
@@ -286,11 +335,13 @@ export function App(): React.ReactElement {
       <SeniorTopBar
         language={language}
         fontScale={fontScale}
+        themeMode={themeMode}
         activePatientId={effectivePatientId}
         overviews={overviews}
         isLoadingOverviews={isLoadingOverviews}
         onToggleFontScale={handleToggleFontScale}
         onToggleLanguage={handleToggleLanguage}
+        onChangeThemeMode={handleChangeThemeMode}
         onSelectPatient={handleSelectPatient}
         onGoHome={() => handleNavigate("home")}
       />

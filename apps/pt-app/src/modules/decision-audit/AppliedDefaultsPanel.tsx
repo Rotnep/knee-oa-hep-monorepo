@@ -1,6 +1,6 @@
 import * as React from "react";
 import { ClipboardList, CheckCircle2 } from "lucide-react";
-import type { InferenceResult } from "@knee-oa/core-engine";
+import type { ClientDailyCheckIn, InferenceResult } from "@knee-oa/core-engine";
 import { t, type Language } from "@knee-oa/ui-tokens";
 import {
   formatAssessmentPriority,
@@ -16,11 +16,13 @@ import {
 
 export interface AppliedDefaultsPanelProps {
   result: InferenceResult;
+  checkIn?: ClientDailyCheckIn | null;
   language: Language;
 }
 
 export function AppliedDefaultsPanel({
   result,
+  checkIn,
   language,
 }: AppliedDefaultsPanelProps): React.ReactElement {
   const { resolved_baseline: resolved } = result;
@@ -47,38 +49,75 @@ export function AppliedDefaultsPanel({
   }, [resolved.pt_muscle_tight, language, notRecorded]);
 
   const vitalsSummaryText = React.useMemo(() => {
-    const vs = resolved.pt_vital_signs;
-    if (!vs) return notRecorded;
+    const daily = checkIn?.vital_signs;
+    const base = resolved.pt_vital_signs;
+    const hasDaily =
+      Boolean(daily) &&
+      (daily?.bp_systolic != null ||
+        daily?.bp_diastolic != null ||
+        daily?.heart_rate_bpm != null ||
+        daily?.temp_c != null ||
+        daily?.spo2_pct != null ||
+        daily?.resp_rate_bpm != null);
+    const merged = hasDaily
+      ? {
+          bp_systolic: daily?.bp_systolic ?? base?.bp_systolic,
+          bp_diastolic: daily?.bp_diastolic ?? base?.bp_diastolic,
+          heart_rate_bpm: daily?.heart_rate_bpm ?? base?.heart_rate_bpm,
+          temp_c: daily?.temp_c ?? base?.temp_c,
+          spo2_pct: daily?.spo2_pct ?? base?.spo2_pct,
+          resp_rate_bpm: daily?.resp_rate_bpm ?? base?.resp_rate_bpm,
+        }
+      : base;
+    if (!merged) return notRecorded;
     const parts: string[] = [];
-    if (vs.bp_systolic != null || vs.bp_diastolic != null) {
+    if (merged.bp_systolic != null || merged.bp_diastolic != null) {
       parts.push(
         language === "th"
-          ? `ความดัน ${vs.bp_systolic ?? "—"}/${vs.bp_diastolic ?? "—"}`
-          : `BP ${vs.bp_systolic ?? "—"}/${vs.bp_diastolic ?? "—"}`
+          ? `ความดัน ${merged.bp_systolic ?? "—"}/${merged.bp_diastolic ?? "—"}`
+          : `BP ${merged.bp_systolic ?? "—"}/${merged.bp_diastolic ?? "—"}`
       );
     }
-    if (vs.heart_rate_bpm != null) {
+    if (merged.heart_rate_bpm != null) {
       parts.push(
         language === "th"
-          ? `ชีพจร ${vs.heart_rate_bpm}`
-          : `HR ${vs.heart_rate_bpm}`
+          ? `ชีพจร ${merged.heart_rate_bpm}`
+          : `HR ${merged.heart_rate_bpm}`
       );
     }
-    if (vs.temp_c != null) {
+    if (merged.temp_c != null) {
       parts.push(
-        language === "th" ? `อุณหภูมิ ${vs.temp_c}°` : `Temp ${vs.temp_c}°`
+        language === "th" ? `อุณหภูมิ ${merged.temp_c}°` : `Temp ${merged.temp_c}°`
       );
     }
-    if (vs.spo2_pct != null) {
+    if (merged.spo2_pct != null) {
       parts.push(
         language === "th"
-          ? `ออกซิเจน ${vs.spo2_pct}%`
-          : `SpO₂ ${vs.spo2_pct}%`
+          ? `ออกซิเจน ${merged.spo2_pct}%`
+          : `SpO₂ ${merged.spo2_pct}%`
+      );
+    }
+    if (merged.resp_rate_bpm != null) {
+      parts.push(
+        language === "th"
+          ? `หายใจ ${merged.resp_rate_bpm}`
+          : `RR ${merged.resp_rate_bpm}`
       );
     }
     if (parts.length === 0) return notRecorded;
-    return `${formatVitalStatusLabel(vital_signs_eval.status, language)} (${parts.join(" · ")})`;
-  }, [resolved.pt_vital_signs, vital_signs_eval.status, language, notRecorded]);
+    const sourceTag = hasDaily
+      ? language === "th"
+        ? "ผู้ป่วยบันทึกวันนี้ · "
+        : "Patient today · "
+      : "";
+    return `${sourceTag}${formatVitalStatusLabel(vital_signs_eval.status, language)} (${parts.join(" · ")})`;
+  }, [
+    checkIn?.vital_signs,
+    resolved.pt_vital_signs,
+    vital_signs_eval.status,
+    language,
+    notRecorded,
+  ]);
 
   const ptPinnedCount = (result.pt_pinned_ids ?? []).length;
   const ptExcludedCount = (result.pt_excluded_ids ?? []).length;
@@ -157,7 +196,13 @@ export function AppliedDefaultsPanel({
     {
       key: "deformity",
       label: language === "th" ? "แนวโครงสร้างข้อเข่า" : "Alignment / Deformity",
-      value: formatDeformity(resolved.pt_deformity, language),
+      value: resolved.pt_deformity
+        ? `${formatDeformity(resolved.pt_deformity, language)}${
+            resolved.pt_deformity_note?.trim()
+              ? ` — ${resolved.pt_deformity_note.trim()}`
+              : ""
+          }`
+        : notRecorded,
     },
     {
       key: "lld",

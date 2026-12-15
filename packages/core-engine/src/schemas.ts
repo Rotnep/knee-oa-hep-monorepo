@@ -64,6 +64,7 @@ export const DEFORMITY_TYPES = [
   "valgus",
   "flexion_contracture",
   "recurvatum",
+  "other",
 ] as const;
 export type DeformityType = (typeof DEFORMITY_TYPES)[number];
 
@@ -225,6 +226,7 @@ export interface ClientDailyCheckIn {
   red_flag_fever: boolean;
   red_flag_severe_night_pain: boolean;
   acute_swelling_warmth: boolean;
+  vital_signs?: PTVitalSigns | null;
   completed_exercise_ids: string[];
   daily_note?: string;
   created_at?: string;
@@ -466,6 +468,71 @@ function validateMmtOptional(
   }
 }
 
+function validateVitalSignsObject(
+  value: unknown,
+  fieldPrefix: string,
+  errors: string[]
+): void {
+  if (value === undefined || value === null) return;
+  if (!isRecord(value)) {
+    errors.push(`${fieldPrefix} must be an object.`);
+    return;
+  }
+  if (
+    value.bp_systolic !== undefined &&
+    value.bp_systolic !== null &&
+    (!isFiniteNumber(value.bp_systolic) || value.bp_systolic < 50 || value.bp_systolic > 260)
+  ) {
+    errors.push(`${fieldPrefix}.bp_systolic must be 50..260 mmHg.`);
+  }
+  if (
+    value.bp_diastolic !== undefined &&
+    value.bp_diastolic !== null &&
+    (!isFiniteNumber(value.bp_diastolic) || value.bp_diastolic < 30 || value.bp_diastolic > 160)
+  ) {
+    errors.push(`${fieldPrefix}.bp_diastolic must be 30..160 mmHg.`);
+  }
+  if (
+    value.heart_rate_bpm !== undefined &&
+    value.heart_rate_bpm !== null &&
+    (!isFiniteNumber(value.heart_rate_bpm) ||
+      value.heart_rate_bpm < 25 ||
+      value.heart_rate_bpm > 220)
+  ) {
+    errors.push(`${fieldPrefix}.heart_rate_bpm must be 25..220 bpm.`);
+  }
+  if (
+    value.temp_c !== undefined &&
+    value.temp_c !== null &&
+    (!isFiniteNumber(value.temp_c) || value.temp_c < 34 || value.temp_c > 43)
+  ) {
+    errors.push(`${fieldPrefix}.temp_c must be 34..43 °C.`);
+  }
+  if (
+    value.spo2_pct !== undefined &&
+    value.spo2_pct !== null &&
+    (!isFiniteNumber(value.spo2_pct) || value.spo2_pct < 50 || value.spo2_pct > 100)
+  ) {
+    errors.push(`${fieldPrefix}.spo2_pct must be 50..100 %.`);
+  }
+  if (
+    value.resp_rate_bpm !== undefined &&
+    value.resp_rate_bpm !== null &&
+    (!isFiniteNumber(value.resp_rate_bpm) ||
+      value.resp_rate_bpm < 6 ||
+      value.resp_rate_bpm > 50)
+  ) {
+    errors.push(`${fieldPrefix}.resp_rate_bpm must be 6..50 breaths/min.`);
+  }
+  if (
+    value.measured_at !== undefined &&
+    value.measured_at !== null &&
+    typeof value.measured_at !== "string"
+  ) {
+    errors.push(`${fieldPrefix}.measured_at must be a string when provided.`);
+  }
+}
+
 export function validatePTBaseline(
   input: unknown
 ): ValidationResult<PTBaselineAssessment> {
@@ -679,59 +746,7 @@ export function validatePTBaseline(
     }
   }
 
-  if (input.pt_vital_signs !== undefined && input.pt_vital_signs !== null) {
-    if (!isRecord(input.pt_vital_signs)) {
-      errors.push("pt_vital_signs must be an object.");
-    } else {
-      const vs = input.pt_vital_signs;
-      if (
-        vs.bp_systolic !== undefined &&
-        vs.bp_systolic !== null &&
-        (!isFiniteNumber(vs.bp_systolic) || vs.bp_systolic < 50 || vs.bp_systolic > 260)
-      ) {
-        errors.push("pt_vital_signs.bp_systolic must be 50..260 mmHg.");
-      }
-      if (
-        vs.bp_diastolic !== undefined &&
-        vs.bp_diastolic !== null &&
-        (!isFiniteNumber(vs.bp_diastolic) || vs.bp_diastolic < 30 || vs.bp_diastolic > 160)
-      ) {
-        errors.push("pt_vital_signs.bp_diastolic must be 30..160 mmHg.");
-      }
-      if (
-        vs.heart_rate_bpm !== undefined &&
-        vs.heart_rate_bpm !== null &&
-        (!isFiniteNumber(vs.heart_rate_bpm) ||
-          vs.heart_rate_bpm < 25 ||
-          vs.heart_rate_bpm > 220)
-      ) {
-        errors.push("pt_vital_signs.heart_rate_bpm must be 25..220 bpm.");
-      }
-      if (
-        vs.temp_c !== undefined &&
-        vs.temp_c !== null &&
-        (!isFiniteNumber(vs.temp_c) || vs.temp_c < 34 || vs.temp_c > 43)
-      ) {
-        errors.push("pt_vital_signs.temp_c must be 34..43 °C.");
-      }
-      if (
-        vs.spo2_pct !== undefined &&
-        vs.spo2_pct !== null &&
-        (!isFiniteNumber(vs.spo2_pct) || vs.spo2_pct < 50 || vs.spo2_pct > 100)
-      ) {
-        errors.push("pt_vital_signs.spo2_pct must be 50..100 %.");
-      }
-      if (
-        vs.resp_rate_bpm !== undefined &&
-        vs.resp_rate_bpm !== null &&
-        (!isFiniteNumber(vs.resp_rate_bpm) ||
-          vs.resp_rate_bpm < 6 ||
-          vs.resp_rate_bpm > 50)
-      ) {
-        errors.push("pt_vital_signs.resp_rate_bpm must be 6..50 breaths/min.");
-      }
-    }
-  }
+  validateVitalSignsObject(input.pt_vital_signs, "pt_vital_signs", errors);
 
   if (
     input.pt_primary_priority !== undefined &&
@@ -955,6 +970,8 @@ export function validateDailyCheckIn(
   if (typeof input.acute_swelling_warmth !== "boolean") {
     errors.push("acute_swelling_warmth must be a boolean.");
   }
+
+  validateVitalSignsObject(input.vital_signs, "vital_signs", errors);
 
   if (!Array.isArray(input.completed_exercise_ids)) {
     errors.push("completed_exercise_ids must be an array of strings.");

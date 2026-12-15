@@ -695,4 +695,53 @@ describe("@knee-oa/shared-storage", () => {
 
     sseRepo.dispose();
   });
+
+  it("persists optional client daily vital_signs cleanly and runs engine screening on submitted vitals", async () => {
+    const repo = createLocalDataRepository({
+      storageKey: makeUniqueKey("client_vitals"),
+      enableDevBridge: false,
+    });
+
+    const today = getLocalDateString();
+    const record = await repo.submitDailyCheckIn({
+      patient_id: "pat_somchai_01",
+      date: today,
+      pain_zones: ["anterior"],
+      nprs: 2,
+      symptom_qualities: ["dull"],
+      red_flag_fever: false,
+      red_flag_severe_night_pain: false,
+      acute_swelling_warmth: false,
+      vital_signs: {
+        bp_systolic: 186,
+        bp_diastolic: 112,
+        heart_rate_bpm: 92,
+        temp_c: 36.8,
+        spo2_pct: 97,
+      },
+    });
+
+    expect(record.checkin.vital_signs?.bp_systolic).toBe(186);
+    expect(record.checkin.vital_signs?.bp_diastolic).toBe(112);
+    expect(record.inference.status).toBe("LOCK_HEP");
+    expect(record.inference.vital_signs_eval.status).toBe("danger");
+
+    const logs = await repo.listDailyLogs("pat_somchai_01");
+    expect(logs[0]?.checkin.vital_signs?.bp_systolic).toBe(186);
+
+    const emptyVitalsRecord = await repo.submitDailyCheckIn({
+      patient_id: "pat_somchai_01",
+      date: today,
+      pain_zones: ["anterior"],
+      nprs: 2,
+      symptom_qualities: ["dull"],
+      red_flag_fever: false,
+      red_flag_severe_night_pain: false,
+      acute_swelling_warmth: false,
+      vital_signs: {},
+    });
+    expect(emptyVitalsRecord.checkin.vital_signs).toBeUndefined();
+
+    repo.dispose();
+  });
 });

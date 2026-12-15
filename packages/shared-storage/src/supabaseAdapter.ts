@@ -1,6 +1,7 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import {
   evaluateKneeOAHEP,
+  normalizeVitalSigns,
   type ClientDailyCheckIn,
   type InferenceResult,
   type PTBaselineAssessment,
@@ -597,6 +598,9 @@ export class SupabaseDataRepository implements DataRepository {
           existing?.checkin.completed_exercise_ids ??
           []),
       ],
+      ...(normalizeVitalSigns(input.vital_signs)
+        ? { vital_signs: normalizeVitalSigns(input.vital_signs)! }
+        : {}),
       daily_note: input.daily_note ?? "",
       created_at: existing?.checkin.created_at ?? now,
       updated_at: now,

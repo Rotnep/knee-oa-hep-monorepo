@@ -2,6 +2,7 @@ import exercisesRaw from "./exercises.json" with { type: "json" };
 import decisionTreeRaw from "./decision_tree_model.json" with { type: "json" };
 import {
   evaluateVitalSigns,
+  normalizeVitalSigns,
   resolveBaselineWithDefaults,
 } from "./defaults.ts";
 import { EXERCISE_DETAILS } from "./exerciseDetails.ts";
@@ -217,11 +218,62 @@ function buildFeatureVector(resolved, checkIn, nprs) {
   };
 }
 
+function mergeEffectiveVitalSigns(baselineVitals, checkInVitals) {
+  const base =
+    baselineVitals && typeof baselineVitals === "object"
+      ? baselineVitals
+      : null;
+  const daily = normalizeVitalSigns(checkInVitals);
+  if (!daily) return base;
+  if (!base) return daily;
+  return {
+    ...(daily.bp_systolic !== undefined
+      ? { bp_systolic: daily.bp_systolic }
+      : base.bp_systolic !== undefined
+        ? { bp_systolic: base.bp_systolic }
+        : {}),
+    ...(daily.bp_diastolic !== undefined
+      ? { bp_diastolic: daily.bp_diastolic }
+      : base.bp_diastolic !== undefined
+        ? { bp_diastolic: base.bp_diastolic }
+        : {}),
+    ...(daily.heart_rate_bpm !== undefined
+      ? { heart_rate_bpm: daily.heart_rate_bpm }
+      : base.heart_rate_bpm !== undefined
+        ? { heart_rate_bpm: base.heart_rate_bpm }
+        : {}),
+    ...(daily.temp_c !== undefined
+      ? { temp_c: daily.temp_c }
+      : base.temp_c !== undefined
+        ? { temp_c: base.temp_c }
+        : {}),
+    ...(daily.spo2_pct !== undefined
+      ? { spo2_pct: daily.spo2_pct }
+      : base.spo2_pct !== undefined
+        ? { spo2_pct: base.spo2_pct }
+        : {}),
+    ...(daily.resp_rate_bpm !== undefined
+      ? { resp_rate_bpm: daily.resp_rate_bpm }
+      : base.resp_rate_bpm !== undefined
+        ? { resp_rate_bpm: base.resp_rate_bpm }
+        : {}),
+    ...(daily.measured_at
+      ? { measured_at: daily.measured_at }
+      : base.measured_at
+        ? { measured_at: base.measured_at }
+        : {}),
+  };
+}
+
 export function evaluateKneeOAHEP(baseline, checkIn) {
   const evaluatedAt = new Date().toISOString();
   const { resolved, applied_defaults, unmeasured_fields } =
     resolveBaselineWithDefaults(baseline);
-  const vitalSignsEval = evaluateVitalSigns(resolved.pt_vital_signs);
+  const effectiveVitalSigns = mergeEffectiveVitalSigns(
+    resolved.pt_vital_signs,
+    checkIn?.vital_signs
+  );
+  const vitalSignsEval = evaluateVitalSigns(effectiveVitalSigns);
 
   const symptomQualities = Array.isArray(checkIn?.symptom_qualities)
     ? checkIn.symptom_qualities
@@ -312,6 +364,27 @@ export function evaluateKneeOAHEP(baseline, checkIn) {
       clinicalPrecautionsEn.push(
         "Knee flexion contracture noted: prioritize gentle progressive extension and hamstring flexibility."
       );
+    } else if (resolved.pt_deformity === "other") {
+      const note = resolved.pt_deformity_note?.trim();
+      if (resolved.pt_deformity_severity === "severe") {
+        clinicalPrecautionsTh.push(
+          note
+            ? `พบลักษณะแนวกระดูก/ข้อเข่าอื่นๆ ระดับมาก (${note}): จำกัดท่าไม่เกินระดับ 2 และระมัดระวังแนวข้อเข่าระหว่างฝึก`
+            : "พบลักษณะแนวกระดูก/ข้อเข่าอื่นๆ ระดับมาก: จำกัดความหนักไม่เกินระดับ 2 และระมัดระวังแนวข้อเข่าระหว่างฝึก"
+        );
+        clinicalPrecautionsEn.push(
+          note
+            ? `Severe other alignment finding (${note}): capping intensity to Tier 2 and protecting joint alignment.`
+            : "Severe other alignment finding noted: capping intensity to Tier 2 and protecting joint alignment."
+        );
+      } else if (note) {
+        clinicalPrecautionsTh.push(
+          `ข้อควรระวังลักษณะข้อเข่าอื่นๆ (${note}): ฝึกด้วยความระมัดระวังตามแนวข้อที่นักกายภาพบำบัดระบุ`
+        );
+        clinicalPrecautionsEn.push(
+          `Other joint alignment note (${note}): maintain careful alignment during exercise.`
+        );
+      }
     } else if (resolved.pt_deformity_severity === "severe") {
       clinicalPrecautionsTh.push(
         "พบแนวข้อเข่าผิดรูประดับมาก: จำกัดท่าลงน้ำหนักและเสริมกล้ามเนื้อสะโพกเพื่อลดแรงบิดข้อเข่า"

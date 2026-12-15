@@ -356,7 +356,11 @@ export function StructuralSurgicalSection({
                 htmlFor="input-deformity-note"
                 className="mb-1 block text-xs font-semibold text-[#334155]"
               >
-                {language === "th" ? "บันทึกแนวเข่าเพิ่มเติม" : "Alignment Note"}
+                {deformity === "other"
+                  ? t(language, "pt.structural.deformity.noteLabel")
+                  : language === "th"
+                    ? "บันทึกแนวเข่าเพิ่มเติม"
+                    : "Alignment Note"}
               </label>
               <input
                 id="input-deformity-note"
@@ -364,12 +368,27 @@ export function StructuralSurgicalSection({
                 value={deformityNote}
                 onChange={(e) => onChangeDeformityNote(e.target.value)}
                 placeholder={
-                  language === "th"
-                    ? "เช่น มุมเข่าโก่งหรือข้อจำกัดการเหยียด"
-                    : "Optional clinical observation"
+                  deformity === "other"
+                    ? language === "th"
+                      ? "ระบุลักษณะความผิดรูป/แนวข้อเข่าเพิ่มเติม..."
+                      : "Specify alignment or deformity finding..."
+                    : language === "th"
+                      ? "เช่น มุมเข่าโก่งหรือข้อจำกัดการเหยียด"
+                      : "Optional clinical observation"
                 }
-                className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-xs text-[#0F172A]"
+                className={`w-full rounded-lg border px-3 py-1.5 text-xs text-[#0F172A] ${
+                  deformity === "other"
+                    ? "border-amber-400 bg-amber-50/40 focus:border-[#0D9488] focus:ring-2 focus:ring-teal-500/20"
+                    : "border-slate-300"
+                }`}
               />
+              {deformity === "other" && deformityNote.trim() === "" && (
+                <p className="mt-1 text-[11px] font-medium text-amber-700">
+                  {language === "th"
+                    ? "โปรดระบุรายละเอียดเพิ่มเติมสำหรับตัวเลือกอื่นๆ เพื่อใช้เป็นข้อมูลอ้างอิงในการดูแล"
+                    : "Please describe the alignment finding for the care team."}
+                </p>
+              )}
             </div>
           </div>
         )}

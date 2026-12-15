@@ -625,12 +625,99 @@ describe("Runtime Validators (v3 extended fields)", () => {
     });
     expect(bad.valid).toBe(false);
     expect(bad.errors.length).toBeGreaterThanOrEqual(4);
+
+    const otherDeformityOk = validatePTBaseline(
+      makeBaseline({
+        pt_deformity: "other",
+        pt_deformity_severity: "moderate",
+        pt_deformity_note: "Fixed patellar lateral tilt",
+      })
+    );
+    expect(otherDeformityOk.valid).toBe(true);
   });
 
-  it("validates daily check-in schema strictly", () => {
-    const ok = validateDailyCheckIn(makeCheckIn());
+  it("validates daily check-in schema strictly including optional vital_signs", () => {
+    const ok = validateDailyCheckIn(
+      makeCheckIn({
+        vital_signs: {
+          bp_systolic: 124,
+          bp_diastolic: 78,
+          heart_rate_bpm: 72,
+          temp_c: 36.6,
+          spo2_pct: 98,
+          resp_rate_bpm: 16,
+        },
+      })
+    );
     expect(ok.valid).toBe(true);
     const bad = validateDailyCheckIn({ ...makeCheckIn(), nprs: 15, date: "2026-02-30" });
     expect(bad.valid).toBe(false);
+
+    const badVitals = validateDailyCheckIn({
+      ...makeCheckIn(),
+      vital_signs: { bp_systolic: 320, temp_c: 49 },
+    });
+    expect(badVitals.valid).toBe(false);
+    expect(badVitals.errors.some((e) => e.includes("vital_signs.bp_systolic"))).toBe(
+      true
+    );
+    expect(badVitals.errors.some((e) => e.includes("vital_signs.temp_c"))).toBe(
+      true
+    );
+  });
+});
+
+describe("Client Daily Vital Signs Safety Precedence & Other Deformity", () => {
+  it("locks HEP when client-entered daily vital signs breach danger thresholds even if PT baseline was normal", () => {
+    const res = evaluateKneeOAHEP(
+      makeBaseline({
+        pt_vital_signs: { bp_systolic: 120, bp_diastolic: 78, heart_rate_bpm: 72 },
+      }),
+      makeCheckIn({
+        nprs: 2,
+        vital_signs: { bp_systolic: 188, bp_diastolic: 112 },
+      })
+    );
+    expect(res.status).toBe("LOCK_HEP");
+    expect(res.safety_gate.rule_triggered).toBe("vital_sign_red_flag");
+    expect(res.vital_signs_eval.status).toBe("danger");
+  });
+
+  it("caps at Tier 2 when client-entered daily vital signs are in caution range and gives precedence over stale baseline", () => {
+    const res = evaluateKneeOAHEP(
+      makeBaseline({
+        max_allowed_tier: 4,
+        pt_vital_signs: { temp_c: 38.4, bp_systolic: 122, bp_diastolic: 78 },
+      }),
+      makeCheckIn({
+        nprs: 2,
+        vital_signs: { temp_c: 36.7, bp_systolic: 164, bp_diastolic: 88 },
+      })
+    );
+    expect(res.status).toBe("CLEARED");
+    expect(res.vital_signs_eval.status).toBe("caution");
+    expect(res.effective_max_tier).toBeLessThanOrEqual(2);
+    expect(
+      res.clinical_precautions_th.some((p) => p.includes("ความดันโลหิตค่อนข้างสูง"))
+    ).toBe(true);
+  });
+
+  it("handles pt_deformity = 'other' safely with severe severity caution", () => {
+    const res = evaluateKneeOAHEP(
+      makeBaseline({
+        max_allowed_tier: 3,
+        pt_deformity: "other",
+        pt_deformity_severity: "severe",
+        pt_deformity_note: "Marked patellar maltracking",
+      }),
+      makeCheckIn({ nprs: 2 })
+    );
+    expect(res.status).toBe("CLEARED");
+    expect(res.effective_max_tier).toBeLessThanOrEqual(2);
+    expect(
+      res.clinical_precautions_en.some((p) =>
+        p.includes("Marked patellar maltracking")
+      )
+    ).toBe(true);
   });
 });

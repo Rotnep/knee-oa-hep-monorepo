@@ -152,7 +152,7 @@ function normalizeSurgicalHistory(
   };
 }
 
-function normalizeVitalSigns(
+export function normalizeVitalSigns(
   raw: PTVitalSigns | null | undefined
 ): PTVitalSigns | null {
   if (!raw || typeof raw !== "object") return null;

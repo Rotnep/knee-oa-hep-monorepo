@@ -1,13 +1,22 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   FINDING_TYPE_LABELS,
   STATUS_LABELS,
   SYMPTOM_QUALITY_LABELS,
+  THEME_MODES,
+  THEME_STORAGE_KEY,
   TIER_DESCRIPTIONS,
   ZONE_LABELS,
+  applyThemeToDocument,
   formatDisplayDate,
   getClientBodyFontSizePx,
   getPainLevelMeta,
+  getStoredThemeMode,
+  getSystemPrefersDark,
+  normalizeThemeMode,
+  resolveThemeMode,
+  setStoredThemeMode,
+  subscribeToSystemThemeChange,
   t,
   tokens,
   translations,
@@ -273,5 +282,95 @@ describe("@knee-oa/ui-tokens i18n helpers", () => {
     // Invalid date fallback
     expect(formatDisplayDate("not-a-date", "th")).toBe("not-a-date");
     expect(formatDisplayDate("", "en")).toBe("");
+  });
+});
+
+describe("@knee-oa/ui-tokens theme helpers", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it("exposes theme modes and normalizes invalid stored values to system", () => {
+    expect(THEME_MODES).toEqual(["light", "dark", "system"]);
+    expect(normalizeThemeMode("light")).toBe("light");
+    expect(normalizeThemeMode("dark")).toBe("dark");
+    expect(normalizeThemeMode("system")).toBe("system");
+    expect(normalizeThemeMode("high_contrast")).toBe("system");
+    expect(normalizeThemeMode(undefined)).toBe("system");
+  });
+
+  it("resolves light/dark/system accurately and stays safe when matchMedia or localStorage are absent", () => {
+    expect(getSystemPrefersDark()).toBe(false);
+    expect(resolveThemeMode("light", true)).toBe("light");
+    expect(resolveThemeMode("dark", false)).toBe("dark");
+    expect(resolveThemeMode("system", true)).toBe("dark");
+    expect(resolveThemeMode("system", false)).toBe("light");
+    expect(getStoredThemeMode()).toBe("system");
+
+    const store: Record<string, string> = {};
+    vi.stubGlobal("window", {
+      localStorage: {
+        getItem: (k: string) => store[k] ?? null,
+        setItem: (k: string, v: string) => {
+          store[k] = v;
+        },
+      },
+      matchMedia: vi.fn().mockReturnValue({
+        matches: true,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      }),
+    });
+
+    expect(getSystemPrefersDark()).toBe(true);
+    expect(resolveThemeMode("system")).toBe("dark");
+
+    setStoredThemeMode("dark", THEME_STORAGE_KEY);
+    expect(getStoredThemeMode(THEME_STORAGE_KEY)).toBe("dark");
+
+    const toggleSpy = vi.fn();
+    const fakeDoc = {
+      documentElement: {
+        classList: { toggle: toggleSpy },
+        dataset: {} as Record<string, string>,
+        style: { colorScheme: "" },
+      },
+    } as unknown as Document;
+
+    expect(applyThemeToDocument("system", fakeDoc)).toBe("dark");
+    expect(toggleSpy).toHaveBeenCalledWith("dark", true);
+    expect(fakeDoc.documentElement.dataset.theme).toBe("dark");
+    expect(fakeDoc.documentElement.dataset.themeMode).toBe("system");
+    expect(fakeDoc.documentElement.style.colorScheme).toBe("dark");
+
+    expect(applyThemeToDocument("light", fakeDoc)).toBe("light");
+    expect(toggleSpy).toHaveBeenCalledWith("dark", false);
+    expect(fakeDoc.documentElement.dataset.theme).toBe("light");
+  });
+
+  it("subscribes cleanly to matchMedia OS color scheme updates", () => {
+    const listeners: Array<(ev: MediaQueryListEvent) => void> = [];
+    const addEventListener = vi.fn((_ev: string, cb: (ev: MediaQueryListEvent) => void) => {
+      listeners.push(cb);
+    });
+    const removeEventListener = vi.fn();
+
+    vi.stubGlobal("window", {
+      matchMedia: vi.fn().mockReturnValue({
+        matches: false,
+        addEventListener,
+        removeEventListener,
+      }),
+    });
+
+    const spy = vi.fn();
+    const unsub = subscribeToSystemThemeChange(spy);
+    expect(addEventListener).toHaveBeenCalledTimes(1);
+    listeners[0]?.({ matches: true } as MediaQueryListEvent);
+    expect(spy).toHaveBeenCalledWith(true);
+
+    unsub();
+    expect(removeEventListener).toHaveBeenCalledTimes(1);
   });
 });

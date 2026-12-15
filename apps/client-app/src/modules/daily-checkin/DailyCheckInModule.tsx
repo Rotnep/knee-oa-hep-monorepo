@@ -14,7 +14,14 @@ import {
   t,
 } from "@knee-oa/ui-tokens";
 import type { ClientModuleProps } from "../../types";
-import { Step1SafetyCheck } from "./Step1SafetyCheck";
+import {
+  EMPTY_CLIENT_VITAL_SIGNS_DRAFT,
+  Step1SafetyCheck,
+  clientVitalSignsDraftToValue,
+  clientVitalSignsValueToDraft,
+  validateClientVitalSignsDraft,
+  type ClientVitalSignsDraft,
+} from "./Step1SafetyCheck";
 import { Step2BodyChart } from "./Step2BodyChart";
 import { Step3PainAndSymptoms } from "./Step3PainAndSymptoms";
 import { Step4ReviewSubmit } from "./Step4ReviewSubmit";
@@ -68,6 +75,11 @@ export function DailyCheckInModule({
     React.useState<boolean>(false);
   const [acuteSwellingWarmth, setAcuteSwellingWarmth] =
     React.useState<boolean>(false);
+  const [vitalSignsDraft, setVitalSignsDraft] =
+    React.useState<ClientVitalSignsDraft>({
+      ...EMPTY_CLIENT_VITAL_SIGNS_DRAFT,
+    });
+  const [vitalSignsErrors, setVitalSignsErrors] = React.useState<string[]>([]);
   const [painZones, setPainZones] = React.useState<string[]>([]);
   const [noPainSelected, setNoPainSelected] = React.useState<boolean>(false);
   const [nprs, setNprs] = React.useState<number>(0);
@@ -90,6 +102,8 @@ export function DailyCheckInModule({
         setRedFlagFever(false);
         setRedFlagSevereNightPain(false);
         setAcuteSwellingWarmth(false);
+        setVitalSignsDraft({ ...EMPTY_CLIENT_VITAL_SIGNS_DRAFT });
+        setVitalSignsErrors([]);
         setPainZones([]);
         setNoPainSelected(false);
         setNprs(0);
@@ -103,6 +117,8 @@ export function DailyCheckInModule({
       setRedFlagFever(Boolean(c.red_flag_fever));
       setRedFlagSevereNightPain(Boolean(c.red_flag_severe_night_pain));
       setAcuteSwellingWarmth(Boolean(c.acute_swelling_warmth));
+      setVitalSignsDraft(clientVitalSignsValueToDraft(c.vital_signs));
+      setVitalSignsErrors([]);
       setPainZones([...c.pain_zones]);
       setNoPainSelected(c.pain_zones.length === 0 && c.nprs === 0);
       setNprs(
@@ -239,6 +255,12 @@ export function DailyCheckInModule({
     setDailyNote(value);
   };
 
+  const handleChangeVitalSignsDraft = (next: ClientVitalSignsDraft): void => {
+    markDirty();
+    setVitalSignsDraft(next);
+    setVitalSignsErrors(validateClientVitalSignsDraft(next, language));
+  };
+
   const handlePrevStep = (): void => {
     if (step === 1) {
       onNavigate("home");
@@ -249,6 +271,14 @@ export function DailyCheckInModule({
   };
 
   const handleNextStep = (): void => {
+    if (step === 1) {
+      const errs = validateClientVitalSignsDraft(vitalSignsDraft, language);
+      if (errs.length > 0) {
+        setVitalSignsErrors(errs);
+        return;
+      }
+      setVitalSignsErrors([]);
+    }
     if (step < 4) {
       setStep((prev) => (prev < 4 ? ((prev + 1) as WizardStep) : 4));
       scrollPageToTop();
@@ -262,10 +292,19 @@ export function DailyCheckInModule({
 
   const handleSubmitCheckIn = async (): Promise<void> => {
     if (!activePatientId || isSubmitting) return;
+    const errs = validateClientVitalSignsDraft(vitalSignsDraft, language);
+    if (errs.length > 0) {
+      setVitalSignsErrors(errs);
+      setStep(1);
+      scrollPageToTop();
+      return;
+    }
+    setVitalSignsErrors([]);
     setIsSubmitting(true);
     setSubmitError(null);
 
     try {
+      const vitalSignsValue = clientVitalSignsDraftToValue(vitalSignsDraft);
       await submitDailyCheckIn({
         patient_id: activePatientId,
         date: todayDate,
@@ -275,6 +314,7 @@ export function DailyCheckInModule({
         red_flag_fever: redFlagFever,
         red_flag_severe_night_pain: redFlagSevereNightPain,
         acute_swelling_warmth: acuteSwellingWarmth,
+        ...(vitalSignsValue ? { vital_signs: vitalSignsValue } : {}),
         daily_note: dailyNote.trim(),
       });
       isDirtyRef.current = false;
@@ -299,8 +339,8 @@ export function DailyCheckInModule({
   if (isLoading && !overview) {
     return (
       <div
-        className="rounded-2xl border-2 border-[#D1D5DB] bg-white p-6 shadow-sm"
-        style={{ fontSize: `${bodyFontPx}px`, lineHeight: 1.6, color: "#111827" }}
+        className="rounded-2xl border-2 border-[#D1D5DB] bg-white p-6 shadow-sm text-[#111827]"
+        style={{ fontSize: `${bodyFontPx}px`, lineHeight: 1.6 }}
       >
         <p className="text-[1em] font-bold text-[#111827]">
           {t(language, "common.loading")}
@@ -313,11 +353,10 @@ export function DailyCheckInModule({
     <div
       data-testid="daily-checkin-wizard"
       data-font-scale={fontScale}
-      className="mx-auto flex flex-col gap-5 w-full max-w-full overflow-x-hidden lg:max-w-3xl"
+      className="mx-auto flex flex-col gap-5 w-full max-w-full overflow-x-hidden lg:max-w-3xl text-[#111827]"
       style={{
         fontSize: `${bodyFontPx}px`,
         lineHeight: 1.6,
-        color: "#111827",
       }}
     >
       {/* Progress Header Card */}
@@ -369,10 +408,11 @@ export function DailyCheckInModule({
                   }}
                 />
                 <span
-                  className="text-[1em] font-bold"
-                  style={{
-                    color: isCurrent || isCompleted ? "#111827" : "#374151",
-                  }}
+                  className={`text-[1em] font-bold ${
+                    isCurrent || isCompleted
+                      ? "text-[#111827]"
+                      : "text-[#374151]"
+                  }`}
                 >
                   {stepNum}
                 </span>
@@ -403,9 +443,12 @@ export function DailyCheckInModule({
           redFlagFever={redFlagFever}
           redFlagSevereNightPain={redFlagSevereNightPain}
           acuteSwellingWarmth={acuteSwellingWarmth}
+          vitalSignsDraft={vitalSignsDraft}
+          vitalSignsErrors={vitalSignsErrors}
           onChangeFever={handleChangeFever}
           onChangeNightPain={handleChangeNightPain}
           onChangeSwelling={handleChangeSwelling}
+          onChangeVitalSignsDraft={handleChangeVitalSignsDraft}
         />
       )}
 
@@ -440,6 +483,7 @@ export function DailyCheckInModule({
           redFlagFever={redFlagFever}
           redFlagSevereNightPain={redFlagSevereNightPain}
           acuteSwellingWarmth={acuteSwellingWarmth}
+          vitalSigns={clientVitalSignsDraftToValue(vitalSignsDraft)}
           painZones={painZones}
           noPainSelected={noPainSelected}
           nprs={nprs}

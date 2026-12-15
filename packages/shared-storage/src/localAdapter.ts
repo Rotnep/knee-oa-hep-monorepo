@@ -1,5 +1,6 @@
 import {
   evaluateKneeOAHEP,
+  normalizeVitalSigns,
   validateDailyCheckIn,
   validatePTBaseline,
   type ClientDailyCheckIn,
@@ -901,7 +902,10 @@ export function createLocalDataRepository(
         created_at:
           input.created_at ?? existingLog?.checkin.created_at ?? nowIso,
         updated_at: input.updated_at ?? nowIso,
-        ...(input.daily_note !== undefined ? { daily_note: input.daily_note } : {}),
+        ...(normalizeVitalSigns(input.vital_signs)
+        ? { vital_signs: normalizeVitalSigns(input.vital_signs)! }
+        : {}),
+      ...(input.daily_note !== undefined ? { daily_note: input.daily_note } : {}),
       };
 
       const validation = validateDailyCheckIn(candidateCheckIn);

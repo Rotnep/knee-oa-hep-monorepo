@@ -1,8 +1,13 @@
 import * as React from "react";
-import { Calendar, Menu, UserPlus } from "lucide-react";
+import { Calendar, Menu, Monitor, Moon, Sun, UserPlus } from "lucide-react";
 import { getConditionPlugin } from "@knee-oa/body-chart";
 import type { PatientOverview } from "@knee-oa/shared-storage";
-import { formatDisplayDate, t, type Language } from "@knee-oa/ui-tokens";
+import {
+  formatDisplayDate,
+  t,
+  type Language,
+  type ThemeMode,
+} from "@knee-oa/ui-tokens";
 import type { AppModuleConfig, PTModuleId } from "../types";
 import { formatPatientChartCode } from "../utils/clinicalFormatters";
 import { PatientSearchCombobox } from "./PatientSearchCombobox";
@@ -18,6 +23,8 @@ export interface PatientContextHeaderProps {
   overviews?: PatientOverview[];
   activeModule: AppModuleConfig;
   language: Language;
+  themeMode?: ThemeMode;
+  onChangeThemeMode?: (mode: ThemeMode) => void;
   onSelectPatient?: (patientId: string) => void;
   onOpenNewPatient: () => void;
   onOpenMobileMenu: () => void;
@@ -49,12 +56,26 @@ export function PatientContextHeader({
   overviews,
   activeModule,
   language,
+  themeMode,
+  onChangeThemeMode,
   onSelectPatient,
   onOpenNewPatient,
   onOpenMobileMenu,
   onToggleLanguage,
   onNavigate,
 }: PatientContextHeaderProps): React.ReactElement {
+  const currentThemeMode: ThemeMode = themeMode ?? "system";
+  const handleCycleTheme = React.useCallback(() => {
+    if (!onChangeThemeMode) return;
+    const next: ThemeMode =
+      currentThemeMode === "light"
+        ? "dark"
+        : currentThemeMode === "dark"
+          ? "system"
+          : "light";
+    onChangeThemeMode(next);
+  }, [currentThemeMode, onChangeThemeMode]);
+
   const patient = activeOverview?.patient ?? null;
   const baseline = activeOverview?.baseline ?? null;
   const latestLog = activeOverview?.latestLog ?? null;
@@ -118,6 +139,29 @@ export function PatientContextHeader({
           </div>
 
           <div className="flex items-center gap-2">
+            {onChangeThemeMode && (
+              <button
+                type="button"
+                id="pt-header-theme-toggle"
+                data-testid="pt-header-theme-toggle"
+                onClick={handleCycleTheme}
+                aria-label={`${t(language, "common.theme.label")}: ${t(language, `common.theme.${currentThemeMode}`)}`}
+                title={`${t(language, "common.theme.label")}: ${t(language, `common.theme.${currentThemeMode}`)}`}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-white h-9 shrink-0 px-2.5 py-2 text-xs font-bold text-[#0F172A] hover:bg-slate-50 lg:hidden cursor-pointer"
+              >
+                {currentThemeMode === "dark" ? (
+                  <Moon className="h-3.5 w-3.5 text-[#0D9488]" />
+                ) : currentThemeMode === "light" ? (
+                  <Sun className="h-3.5 w-3.5 text-[#0D9488]" />
+                ) : (
+                  <Monitor className="h-3.5 w-3.5 text-[#0D9488]" />
+                )}
+                <span className="hidden sm:inline">
+                  {t(language, `common.theme.${currentThemeMode}`)}
+                </span>
+              </button>
+            )}
+
             {onToggleLanguage && (
               <button
                 type="button"

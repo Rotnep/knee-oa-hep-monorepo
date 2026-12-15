@@ -135,7 +135,7 @@ export function Step3PainAndSymptoms({
           {legendBands.map((band) => (
             <div
               key={band.label}
-              className="flex items-center gap-2.5 rounded-xl border-2 px-3.5 py-2.5 text-[1em] font-bold text-[#111827]"
+              className="flex items-center gap-2.5 rounded-xl border-2 px-3.5 py-2.5 text-[1em] font-bold text-[#111827] pastel-badge-ink"
               style={{
                 backgroundColor: band.bg,
                 borderColor: band.border,
@@ -162,7 +162,7 @@ export function Step3PainAndSymptoms({
             borderColor: activeSolid.bg,
           }}
         >
-          <span className="text-[1.1em] font-bold text-[#111827]">
+          <span className="text-[1.1em] font-bold text-[#111827] pastel-badge-ink">
             {t(language, "client.wizard.step3.painSelectedReadout", {
               score: nprs,
               level: activeLevelText,
@@ -252,7 +252,6 @@ export function Step3PainAndSymptoms({
             const description =
               language === "th" ? entry.description_th : entry.description_en;
 
-            const activeBg = entry.isNeuroScreen ? "#FFFBEB" : "#ECFDF5";
             const activeBorder = entry.isNeuroScreen ? "#92400E" : "#065F46";
 
             return (
@@ -262,15 +261,14 @@ export function Step3PainAndSymptoms({
                 type="button"
                 aria-pressed={selected}
                 onClick={() => onToggleSymptomQuality(quality)}
-                className="min-h-[56px] w-full rounded-2xl px-5 py-4 text-left flex items-center justify-between gap-4 cursor-pointer"
-                style={{
-                  minHeight: "56px",
-                  backgroundColor: selected ? activeBg : "#FFFFFF",
-                  border: selected
-                    ? `2.5px solid ${activeBorder}`
-                    : "2px solid #9CA3AF",
-                  color: "#111827",
-                }}
+                className={`min-h-[56px] w-full rounded-2xl px-5 py-4 text-left flex items-center justify-between gap-4 cursor-pointer text-[#111827] ${
+                  selected
+                    ? entry.isNeuroScreen
+                      ? "border-[2.5px] border-[#92400E] bg-[#FFFBEB]"
+                      : "border-[2.5px] border-[#065F46] bg-[#ECFDF5]"
+                    : "border-2 border-[#9CA3AF] bg-white"
+                }`}
+                style={{ minHeight: "56px" }}
               >
                 <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex flex-wrap items-center gap-2">

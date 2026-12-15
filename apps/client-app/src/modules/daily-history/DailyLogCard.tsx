@@ -3,10 +3,15 @@ import {
   AlertTriangle,
   CheckCircle2,
   Dumbbell,
+  HeartPulse,
   MapPin,
   ShieldAlert,
   Stethoscope,
 } from "lucide-react";
+import {
+  evaluateVitalSigns,
+  normalizeVitalSigns,
+} from "@knee-oa/core-engine";
 import type { DailyLogRecord } from "@knee-oa/shared-storage";
 import {
   STATUS_LABELS,
@@ -204,6 +209,78 @@ export function DailyLogCard({
             <span className="text-[#111827]">{qualityText}</span>
           </div>
         )}
+
+        {(() => {
+          const dailyVitals = normalizeVitalSigns(checkin.vital_signs);
+          if (!dailyVitals) return null;
+          const vEval = evaluateVitalSigns(dailyVitals);
+          const parts: string[] = [];
+          if (
+            dailyVitals.bp_systolic != null ||
+            dailyVitals.bp_diastolic != null
+          ) {
+            parts.push(
+              language === "th"
+                ? `ความดัน ${dailyVitals.bp_systolic ?? "—"}/${dailyVitals.bp_diastolic ?? "—"} mmHg`
+                : `BP ${dailyVitals.bp_systolic ?? "—"}/${dailyVitals.bp_diastolic ?? "—"} mmHg`
+            );
+          }
+          if (dailyVitals.heart_rate_bpm != null) {
+            parts.push(
+              language === "th"
+                ? `ชีพจร ${dailyVitals.heart_rate_bpm} ครั้ง/นาที`
+                : `HR ${dailyVitals.heart_rate_bpm} bpm`
+            );
+          }
+          if (dailyVitals.temp_c != null) {
+            parts.push(
+              language === "th"
+                ? `อุณหภูมิ ${dailyVitals.temp_c}°C`
+                : `Temp ${dailyVitals.temp_c}°C`
+            );
+          }
+          if (dailyVitals.spo2_pct != null) {
+            parts.push(`SpO₂ ${dailyVitals.spo2_pct}%`);
+          }
+          if (dailyVitals.resp_rate_bpm != null) {
+            parts.push(
+              language === "th"
+                ? `หายใจ ${dailyVitals.resp_rate_bpm} ครั้ง/นาที`
+                : `RR ${dailyVitals.resp_rate_bpm}/min`
+            );
+          }
+          if (parts.length === 0) return null;
+          return (
+            <div
+              data-testid={`history-vitals-${checkin.date}`}
+              className="flex items-start gap-2.5"
+            >
+              <HeartPulse
+                className="mt-1 h-5 w-5 shrink-0 text-[#0F766E]"
+                aria-hidden="true"
+              />
+              <div className="min-w-0 space-y-1 text-[1em] leading-[1.55] break-words">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-bold text-[#111827]">
+                    {t(language, "client.vitals.reviewLabel")}:
+                  </span>
+                  <span
+                    className={`inline-flex items-center rounded-lg border px-2.5 py-0.5 text-[0.9em] font-bold ${
+                      vEval.status === "danger"
+                        ? "border-[#991B1B] bg-[#FEF2F2] text-[#991B1B]"
+                        : vEval.status === "caution"
+                          ? "border-[#92400E] bg-[#FFFBEB] text-[#92400E]"
+                          : "border-[#065F46] bg-[#ECFDF5] text-[#065F46]"
+                    }`}
+                  >
+                    {t(language, `client.vitals.status.${vEval.status}`)}
+                  </span>
+                </div>
+                <div className="text-[#111827]">{parts.join(" · ")}</div>
+              </div>
+            </div>
+          );
+        })()}
 
         <div className="flex items-start gap-2.5">
           <Dumbbell

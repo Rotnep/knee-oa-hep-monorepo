@@ -508,4 +508,85 @@ describe("DailyCheckInModule", () => {
       expect(log?.inference.recommended_exercises).toEqual([]);
     });
   });
+
+  it("supports optional Client Vital Signs in Step 1 with live danger alert, Step 4 review, out-of-range guard, and LOCK_HEP submission", async () => {
+    const repo = createTestRepo();
+    const patient = await repo.createPatient({
+      full_name_th: "คุณสมจิต วัดความดัน",
+      full_name_en: "Somjit Vitals",
+      age: 69,
+    });
+    await repo.savePTBaseline({
+      patient_id: patient.patient_id,
+      max_allowed_tier: 3,
+      pt_vital_signs: { bp_systolic: 120, bp_diastolic: 78 },
+    });
+
+    const onNavigate = vi.fn();
+    const { container } = render(
+      <DataRepositoryProvider repository={repo}>
+        <DailyCheckInModule
+          activePatientId={patient.patient_id}
+          language="th"
+          fontScale="normal"
+          onNavigate={onNavigate}
+        />
+      </DataRepositoryProvider>
+    );
+
+    await screen.findByTestId("wizard-step-1");
+    fireEvent.click(
+      container.querySelector("#btn-toggle-client-vitals") as HTMLElement
+    );
+
+    const sbpInput = container.querySelector(
+      "#input-client-bp-sys"
+    ) as HTMLInputElement;
+    const dbpInput = container.querySelector(
+      "#input-client-bp-dia"
+    ) as HTMLInputElement;
+    expect(sbpInput).toBeTruthy();
+
+    // Out-of-range value blocks advancing from Step 1
+    fireEvent.change(sbpInput, { target: { value: "400" } });
+    expect(
+      screen.getByTestId("client-vitals-validation-error")
+    ).toBeInTheDocument();
+    fireEvent.click(container.querySelector("#btn-wizard-next") as HTMLElement);
+    expect(screen.getByTestId("wizard-step-1")).toBeInTheDocument();
+
+    // Danger BP reading shows live danger status, proceeds to Step 4 review, and locks HEP on submit
+    fireEvent.change(sbpInput, { target: { value: "188" } });
+    fireEvent.change(dbpInput, { target: { value: "112" } });
+    expect(screen.getByTestId("client-vitals-live-status")).toHaveTextContent(
+      "อยู่ในเกณฑ์อันตราย"
+    );
+
+    fireEvent.click(container.querySelector("#btn-wizard-next") as HTMLElement);
+    await screen.findByTestId("wizard-step-2");
+    fireEvent.click(container.querySelector("#btn-wizard-next") as HTMLElement);
+    await screen.findByTestId("wizard-step-3");
+    fireEvent.click(container.querySelector("#btn-nprs-2") as HTMLElement);
+    fireEvent.click(container.querySelector("#btn-wizard-next") as HTMLElement);
+    await screen.findByTestId("wizard-step-4");
+
+    expect(screen.getByTestId("review-vitals-row")).toHaveTextContent("188/112");
+
+    fireEvent.click(
+      container.querySelector("#btn-submit-checkin") as HTMLElement
+    );
+
+    await waitFor(async () => {
+      const log = await repo.getTodayLog(
+        patient.patient_id,
+        getLocalDateString()
+      );
+      expect(log?.checkin.vital_signs?.bp_systolic).toBe(188);
+      expect(log?.checkin.vital_signs?.bp_diastolic).toBe(112);
+      expect(log?.inference.status).toBe("LOCK_HEP");
+      expect(log?.inference.safety_gate.rule_triggered).toBe(
+        "vital_sign_red_flag"
+      );
+    });
+  });
 });

@@ -533,4 +533,56 @@ describe("Full Client App shell integration", () => {
 
     repo.dispose();
   });
+
+  it("supports Light / Dark / System Theme Switcher in SeniorTopBar with .dark class and localStorage persistence", async () => {
+    window.localStorage.removeItem("knee_oa_hep_theme_v1");
+    document.documentElement.classList.remove("dark");
+
+    const repo = createLocalDataRepository({
+      storageKey: `test_client_theme_${Date.now()}`,
+      channelName: `test_client_theme_ch_${Date.now()}`,
+      enableDevBridge: false,
+    });
+
+    render(
+      <DataRepositoryProvider repository={repo}>
+        <App />
+      </DataRepositoryProvider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId("client-theme-switcher")).toBeTruthy();
+    });
+
+    fireEvent.click(screen.getByTestId("btn-client-theme-dark"));
+    await waitFor(() => {
+      expect(document.documentElement.classList.contains("dark")).toBe(true);
+      expect(window.localStorage.getItem("knee_oa_hep_theme_v1")).toBe("dark");
+      expect(
+        screen.getByTestId("btn-client-theme-dark").getAttribute("aria-pressed")
+      ).toBe("true");
+    });
+
+    fireEvent.click(screen.getByTestId("btn-client-theme-light"));
+    await waitFor(() => {
+      expect(document.documentElement.classList.contains("dark")).toBe(false);
+      expect(window.localStorage.getItem("knee_oa_hep_theme_v1")).toBe("light");
+    });
+
+    fireEvent.click(screen.getByTestId("btn-client-theme-system"));
+    await waitFor(() => {
+      expect(window.localStorage.getItem("knee_oa_hep_theme_v1")).toBe(
+        "system"
+      );
+      expect(
+        screen
+          .getByTestId("btn-client-theme-system")
+          .getAttribute("aria-pressed")
+      ).toBe("true");
+    });
+
+    document.documentElement.classList.remove("dark");
+    window.localStorage.removeItem("knee_oa_hep_theme_v1");
+    repo.dispose();
+  });
 });

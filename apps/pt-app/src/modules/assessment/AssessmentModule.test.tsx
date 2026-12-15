@@ -515,4 +515,41 @@ describe("AssessmentModule", () => {
       )
     ).toBe(true);
   });
+
+  it("allows selecting 'other' deformity option, highlights custom alignment note, and persists it cleanly", async () => {
+    const repo = createTestRepo();
+    renderAssessment(repo, {
+      activePatientId: "pat_somchai_01",
+      language: "th",
+    });
+
+    await waitFor(() => {
+      expect(
+        screen.getByTestId("structural-surgical-section")
+      ).toBeInTheDocument();
+    });
+
+    fireEvent.click(document.getElementById("deformity-other")!);
+    const noteInput = document.getElementById(
+      "input-deformity-note"
+    ) as HTMLInputElement;
+    expect(noteInput).toBeInTheDocument();
+    expect(noteInput.className).toContain("border-amber-400");
+
+    fireEvent.change(noteInput, {
+      target: { value: "กระดูกสะบ้าเอียงออกด้านนอกเล็กน้อย" },
+    });
+
+    fireEvent.click(document.getElementById("btn-save-baseline")!);
+
+    await waitFor(() => {
+      expect(screen.getByTestId("save-confirmation-banner")).toBeInTheDocument();
+    });
+
+    const saved = await repo.getPTBaseline("pat_somchai_01");
+    expect(saved?.pt_deformity).toBe("other");
+    expect(saved?.pt_deformity_note).toBe(
+      "กระดูกสะบ้าเอียงออกด้านนอกเล็กน้อย"
+    );
+  });
 });

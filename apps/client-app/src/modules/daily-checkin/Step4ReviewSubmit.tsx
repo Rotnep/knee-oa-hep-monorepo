@@ -1,7 +1,12 @@
 import * as React from "react";
-import { AlertTriangle, CheckCircle2, PencilLine } from "lucide-react";
+import { AlertTriangle, CheckCircle2, HeartPulse, PencilLine } from "lucide-react";
 import type { ConditionPlugin } from "@knee-oa/body-chart";
-import type { SymptomQuality } from "@knee-oa/core-engine";
+import {
+  evaluateVitalSigns,
+  normalizeVitalSigns,
+  type PTVitalSigns,
+  type SymptomQuality,
+} from "@knee-oa/core-engine";
 import {
   SYMPTOM_QUALITY_LABELS,
   ZONE_LABELS,
@@ -18,6 +23,7 @@ export interface Step4ReviewSubmitProps {
   redFlagFever: boolean;
   redFlagSevereNightPain: boolean;
   acuteSwellingWarmth: boolean;
+  vitalSigns?: PTVitalSigns | null;
   painZones: string[];
   noPainSelected: boolean;
   nprs: number;
@@ -48,6 +54,7 @@ export function Step4ReviewSubmit({
   redFlagFever,
   redFlagSevereNightPain,
   acuteSwellingWarmth,
+  vitalSigns,
   painZones,
   noPainSelected,
   nprs,
@@ -55,8 +62,20 @@ export function Step4ReviewSubmit({
   dailyNote,
   onJumpToStep,
 }: Step4ReviewSubmitProps): React.JSX.Element {
+  const normalizedVitals = React.useMemo(
+    () => normalizeVitalSigns(vitalSigns),
+    [vitalSigns]
+  );
+  const vitalsEval = React.useMemo(
+    () => evaluateVitalSigns(normalizedVitals),
+    [normalizedVitals]
+  );
   const hasAnySafetyAlert =
-    redFlagFever || redFlagSevereNightPain || acuteSwellingWarmth;
+    redFlagFever ||
+    redFlagSevereNightPain ||
+    acuteSwellingWarmth ||
+    vitalsEval.status === "danger" ||
+    vitalsEval.status === "caution";
   const painMeta = getPainLevelMeta(nprs);
   const painLevelText = getPainLevelLabel(painMeta.level, language);
 
@@ -80,6 +99,44 @@ export function Step4ReviewSubmit({
       isRedFlag: false,
     },
   ];
+
+  const vitalParts: string[] = [];
+  if (normalizedVitals) {
+    if (
+      normalizedVitals.bp_systolic != null ||
+      normalizedVitals.bp_diastolic != null
+    ) {
+      vitalParts.push(
+        language === "th"
+          ? `ความดัน ${normalizedVitals.bp_systolic ?? "—"}/${normalizedVitals.bp_diastolic ?? "—"} mmHg`
+          : `BP ${normalizedVitals.bp_systolic ?? "—"}/${normalizedVitals.bp_diastolic ?? "—"} mmHg`
+      );
+    }
+    if (normalizedVitals.heart_rate_bpm != null) {
+      vitalParts.push(
+        language === "th"
+          ? `ชีพจร ${normalizedVitals.heart_rate_bpm} ครั้ง/นาที`
+          : `HR ${normalizedVitals.heart_rate_bpm} bpm`
+      );
+    }
+    if (normalizedVitals.temp_c != null) {
+      vitalParts.push(
+        language === "th"
+          ? `อุณหภูมิ ${normalizedVitals.temp_c}°C`
+          : `Temp ${normalizedVitals.temp_c}°C`
+      );
+    }
+    if (normalizedVitals.spo2_pct != null) {
+      vitalParts.push(`SpO₂ ${normalizedVitals.spo2_pct}%`);
+    }
+    if (normalizedVitals.resp_rate_bpm != null) {
+      vitalParts.push(
+        language === "th"
+          ? `หายใจ ${normalizedVitals.resp_rate_bpm} ครั้ง/นาที`
+          : `RR ${normalizedVitals.resp_rate_bpm}/min`
+      );
+    }
+  }
 
   const zoneLabels = painZones.map((zoneId) =>
     resolveZoneDisplayLabel(zoneId, plugin, language)
@@ -122,11 +179,11 @@ export function Step4ReviewSubmit({
               {t(language, "client.wizard.step4.safetySummary")}
             </h3>
             <span
-              className="inline-flex items-center gap-1.5 rounded-xl border-2 px-3 py-1 text-[1em] font-bold text-[#111827]"
-              style={{
-                backgroundColor: hasAnySafetyAlert ? "#FEF2F2" : "#ECFDF5",
-                borderColor: hasAnySafetyAlert ? "#991B1B" : "#065F46",
-              }}
+              className={`inline-flex items-center gap-1.5 rounded-xl border-2 px-3 py-1 text-[1em] font-bold text-[#111827] ${
+                hasAnySafetyAlert
+                  ? "border-[#991B1B] bg-[#FEF2F2]"
+                  : "border-[#065F46] bg-[#ECFDF5]"
+              }`}
             >
               {hasAnySafetyAlert ? (
                 <AlertTriangle
@@ -168,20 +225,13 @@ export function Step4ReviewSubmit({
                 {item.question}
               </span>
               <span
-                className="inline-flex items-center rounded-xl border-2 px-3.5 py-1 text-[1em] font-bold"
-                style={{
-                  backgroundColor: item.value
+                className={`inline-flex items-center rounded-xl border-2 px-3.5 py-1 text-[1em] font-bold ${
+                  item.value
                     ? item.isRedFlag
-                      ? "#991B1B"
-                      : "#92400E"
-                    : "#ECFDF5",
-                  borderColor: item.value
-                    ? item.isRedFlag
-                      ? "#7F1D1D"
-                      : "#78350F"
-                    : "#065F46",
-                  color: item.value ? "#FFFFFF" : "#065F46",
-                }}
+                      ? "border-[#7F1D1D] bg-[#991B1B] text-white"
+                      : "border-[#78350F] bg-[#92400E] text-white"
+                    : "border-[#065F46] bg-[#ECFDF5] text-[#065F46]"
+                }`}
               >
                 {item.value
                   ? t(language, "common.yes")
@@ -189,6 +239,39 @@ export function Step4ReviewSubmit({
               </span>
             </li>
           ))}
+
+          <li
+            data-testid="review-vitals-row"
+            className="flex flex-col gap-2 rounded-xl border border-[#E5E7EB] bg-[#FAFBF9] px-4 py-3"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-2 text-[1em] font-semibold text-[#111827]">
+                <HeartPulse
+                  className="h-5 w-5 shrink-0 text-[#115E59]"
+                  aria-hidden="true"
+                />
+                <span>{t(language, "client.vitals.reviewLabel")}</span>
+              </span>
+              <span
+                className={`inline-flex items-center rounded-xl border-2 px-3 py-1 text-[0.95em] font-bold ${
+                  vitalsEval.status === "danger"
+                    ? "border-[#991B1B] bg-[#FEF2F2] text-[#991B1B]"
+                    : vitalsEval.status === "caution"
+                      ? "border-[#92400E] bg-[#FFFBEB] text-[#92400E]"
+                      : vitalsEval.status === "normal"
+                        ? "border-[#065F46] bg-[#ECFDF5] text-[#065F46]"
+                        : "border-[#CBD5E1] bg-white text-[#374151]"
+                }`}
+              >
+                {t(language, `client.vitals.status.${vitalsEval.status}`)}
+              </span>
+            </div>
+            {vitalParts.length > 0 && (
+              <p className="text-[0.95em] font-semibold text-[#1F2937] break-words">
+                {vitalParts.join(" · ")}
+              </p>
+            )}
+          </li>
         </ul>
       </div>
 
@@ -225,11 +308,11 @@ export function Step4ReviewSubmit({
           </div>
         ) : (
           <div
-            className="inline-flex w-fit items-center rounded-xl border-2 px-4 py-2 text-[1em] font-bold text-[#111827]"
-            style={{
-              backgroundColor: noPainSelected ? "#ECFDF5" : "#F3F4F6",
-              borderColor: noPainSelected ? "#065F46" : "#9CA3AF",
-            }}
+            className={`inline-flex w-fit items-center rounded-xl border-2 px-4 py-2 text-[1em] font-bold text-[#111827] ${
+              noPainSelected
+                ? "border-[#065F46] bg-[#ECFDF5]"
+                : "border-[#9CA3AF] bg-[#F3F4F6]"
+            }`}
           >
             {noPainSelected
               ? t(language, "client.wizard.step2.noPainToday")
@@ -266,7 +349,7 @@ export function Step4ReviewSubmit({
               borderColor: painMeta.border,
             }}
           >
-            <span className="text-[1.05em] font-bold text-[#111827]">
+            <span className="text-[1.05em] font-bold text-[#111827] pastel-badge-ink">
               {nprs} / 10 ({painLevelText})
             </span>
           </div>

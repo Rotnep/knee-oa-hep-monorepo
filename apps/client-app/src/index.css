@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @source "../../../packages/body-chart/src";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @layer base {
   :root {
@@ -19,21 +20,38 @@
     --client-cleared-bg: #ECFDF5;
   }
 
+  html.dark {
+    color-scheme: dark;
+    --client-canvas: #0B1120;
+    --client-surface: #111827;
+    --client-text-primary: #F8FAFC;
+    --client-text-secondary: #E2E8F0;
+    --client-border: #475569;
+    --client-primary: #2DD4BF;
+    --client-primary-hover: #5EEAD4;
+    --client-lock-red: #FCA5A5;
+    --client-lock-bg: rgba(220, 38, 38, 0.22);
+    --client-refer-amber: #FCD34D;
+    --client-refer-bg: rgba(217, 119, 6, 0.22);
+    --client-cleared-green: #6EE7B7;
+    --client-cleared-bg: rgba(5, 150, 105, 0.2);
+  }
+
   html {
     margin: 0;
     padding: 0;
     font-size: 18px;
     line-height: 1.6;
     overflow-x: hidden;
-    background-color: #FAFBF9;
-    color: #111827;
+    background-color: var(--client-canvas);
+    color: var(--client-text-primary);
   }
 
   body {
     margin: 0;
     padding: 0;
-    background-color: #FAFBF9;
-    color: #111827;
+    background-color: var(--client-canvas);
+    color: var(--client-text-primary);
     font-family: 'Noto Sans Thai', 'Sarabun', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
     font-size: 18px;
     line-height: 1.6;
@@ -58,4 +76,148 @@
     outline: 3px solid #115E59;
     outline-offset: 2px;
   }
+
+  html.dark button:focus-visible,
+  html.dark a:focus-visible,
+  html.dark select:focus-visible,
+  html.dark input:focus-visible,
+  html.dark textarea:focus-visible {
+    outline-color: #2DD4BF;
+  }
 }
+
+/* Comprehensive WCAG AAA High-Contrast Dark Mode Surface, Text, Badge, and Input Mapping */
+html.dark body {
+  background-color: #0B1120;
+  color: #F8FAFC;
+}
+
+html.dark .bg-\[\#FAFBF9\],
+html.dark .bg-\[\#F8FAFC\] {
+  background-color: #0F172A !important;
+}
+
+html.dark .bg-white,
+html.dark .bg-white\/95,
+html.dark .bg-white\/90 {
+  background-color: #111827 !important;
+}
+
+html.dark .bg-\[\#F3F4F6\],
+html.dark .bg-\[\#F1F5F9\],
+html.dark .bg-\[\#E5E7EB\],
+html.dark .bg-slate-100 {
+  background-color: #1E293B !important;
+}
+
+html.dark .hover\:bg-\[\#F3F4F6\]:hover,
+html.dark .hover\:bg-slate-50:hover {
+  background-color: #1E293B !important;
+}
+
+html.dark .hover\:bg-\[\#F0FDFA\]:hover,
+html.dark .bg-\[\#F0FDFA\],
+html.dark .bg-\[\#CCFBF1\] {
+  background-color: rgba(13, 148, 136, 0.22) !important;
+}
+
+html.dark .bg-\[\#ECFDF5\] {
+  background-color: rgba(5, 150, 105, 0.22) !important;
+}
+
+html.dark .bg-\[\#FEF2F2\] {
+  background-color: rgba(220, 38, 38, 0.22) !important;
+}
+
+html.dark .bg-\[\#FFFBEB\] {
+  background-color: rgba(217, 119, 6, 0.22) !important;
+}
+
+html.dark .border-\[\#D1D5DB\],
+html.dark .border-\[\#E5E7EB\],
+html.dark .border-\[\#9CA3AF\],
+html.dark .border-\[\#CBD5E1\],
+html.dark .border-\[\#374151\],
+html.dark .border-\[\#111827\] {
+  border-color: #475569 !important;
+}
+
+html.dark .border-\[\#0F766E\],
+html.dark .border-\[\#115E59\] {
+  border-color: #2DD4BF !important;
+}
+
+html.dark .border-\[\#047857\],
+html.dark .border-\[\#065F46\] {
+  border-color: #34D399 !important;
+}
+
+html.dark .border-\[\#B91C1C\],
+html.dark .border-\[\#991B1B\] {
+  border-color: #F87171 !important;
+}
+
+html.dark .border-\[\#B45309\],
+html.dark .border-\[\#92400E\] {
+  border-color: #FBBF24 !important;
+}
+
+html.dark .text-\[\#111827\],
+html.dark .text-\[\#0F172A\],
+html.dark .text-\[\#1F2937\],
+html.dark .text-\[\#374151\] {
+  color: #F8FAFC !important;
+}
+
+html.dark .text-\[\#4B5563\],
+html.dark .text-\[\#6B7280\] {
+  color: #CBD5E1 !important;
+}
+
+html.dark .text-\[\#115E59\],
+html.dark .text-\[\#0F766E\] {
+  color: #5EEAD4 !important;
+}
+
+html.dark .text-\[\#065F46\],
+html.dark .text-\[\#047857\] {
+  color: #6EE7B7 !important;
+}
+
+html.dark .text-\[\#7F1D1D\],
+html.dark .text-\[\#991B1B\],
+html.dark .text-\[\#B91C1C\] {
+  color: #FCA5A5 !important;
+}
+
+html.dark .text-\[\#78350F\],
+html.dark .text-\[\#92400E\],
+html.dark .text-\[\#B45309\] {
+  color: #FCD34D !important;
+}
+
+html.dark .pastel-badge-ink {
+  color: #111827 !important;
+}
+
+html.dark input:not([type="checkbox"]):not([type="radio"]),
+html.dark select,
+html.dark textarea {
+  background-color: #0F172A;
+  color: #F8FAFC;
+  border-color: #64748B;
+}
+
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+  color: #94A3B8;
+}
+
+/* Keep anatomical knee SVG diagrams & exercise illustrations on crisp light-neutral backing */
+html.dark [data-testid="knee-svg-stage"],
+html.dark [data-testid^="knee-chart-"] svg,
+html.dark .exercise-illustration-frame,
+html.dark img[src$=".svg"] {
+  background-color: #F1F5F9 !important;
+}
+
