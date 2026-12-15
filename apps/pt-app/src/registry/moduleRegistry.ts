@@ -3,6 +3,7 @@ import { DashboardModule } from "../modules/dashboard";
 import { AssessmentModule } from "../modules/assessment";
 import { PatientMonitorModule } from "../modules/patient-monitor";
 import { DecisionAuditModule } from "../modules/decision-audit";
+import { ExerciseLibraryModule } from "../modules/exercise-library";
 
 export const PT_APP_MODULES: AppModuleConfig[] = [
   {
@@ -52,6 +53,18 @@ export const PT_APP_MODULES: AppModuleConfig[] = [
     requiresPatient: true,
     iconName: "GitBranch",
     component: DecisionAuditModule,
+  },
+  {
+    id: "exercise-library",
+    label_en: "Exercise Library",
+    label_th: "คลังท่าออกกำลังกาย",
+    description_en:
+      "Browse all 20 Isolated & Compound exercises by tier and muscle, and pin or exclude for a patient",
+    description_th:
+      "คลังท่าออกกำลังกาย 20 ท่า แยกตามระดับความหนัก กลุ่มกล้ามเนื้อ พร้อมปักหมุดหรืองดท่าเฉพาะบุคคล",
+    requiresPatient: false,
+    iconName: "Dumbbell",
+    component: ExerciseLibraryModule,
   },
 ];
 

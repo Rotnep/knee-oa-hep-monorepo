@@ -132,8 +132,79 @@ function mapPatientRow(row: PatientRow): PatientProfile {
   };
 }
 
+const CLINICAL_V2_KEY = "__clinical_v2";
+
+const CLINICAL_V2_FIELDS = [
+  "pt_mmt_hamstring",
+  "pt_mmt_hip_abd",
+  "pt_mmt_hip_ext",
+  "pt_mmt_calf",
+  "pt_deformity",
+  "pt_deformity_severity",
+  "pt_deformity_note",
+  "pt_lld",
+  "pt_surgical_history",
+  "pt_vital_signs",
+  "pt_primary_priority",
+  "pt_secondary_priority",
+  "pt_movement_preference",
+  "pt_absolute",
+] as const;
+
+function packClinicalV2IntoExamExtra(
+  baseline: PTBaselineAssessment
+): Record<string, unknown> {
+  const baseExtra: Record<string, unknown> =
+    baseline.pt_exam_extra && typeof baseline.pt_exam_extra === "object"
+      ? { ...baseline.pt_exam_extra }
+      : {};
+  delete baseExtra[CLINICAL_V2_KEY];
+
+  const v2Payload: Record<string, unknown> = {};
+  for (const key of CLINICAL_V2_FIELDS) {
+    const val = baseline[key];
+    if (val !== undefined && val !== null && val !== "") {
+      v2Payload[key] = val;
+    }
+  }
+
+  if (Object.keys(v2Payload).length > 0) {
+    baseExtra[CLINICAL_V2_KEY] = v2Payload;
+  }
+  return baseExtra;
+}
+
+function unpackClinicalV2FromExamExtra(
+  rawExtra: Record<string, unknown> | null | undefined
+): {
+  examExtra: Record<string, unknown>;
+  clinicalV2: Partial<PTBaselineAssessment>;
+} {
+  if (!rawExtra || typeof rawExtra !== "object") {
+    return { examExtra: {}, clinicalV2: {} };
+  }
+  const examExtra: Record<string, unknown> = { ...rawExtra };
+  const rawV2 = examExtra[CLINICAL_V2_KEY];
+  delete examExtra[CLINICAL_V2_KEY];
+
+  const clinicalV2: Partial<PTBaselineAssessment> = {};
+  if (rawV2 && typeof rawV2 === "object" && !Array.isArray(rawV2)) {
+    const v2Obj = rawV2 as Record<string, unknown>;
+    for (const key of CLINICAL_V2_FIELDS) {
+      if (v2Obj[key] !== undefined && v2Obj[key] !== null) {
+        (clinicalV2 as Record<string, unknown>)[key] = v2Obj[key];
+      }
+    }
+  }
+  return { examExtra, clinicalV2 };
+}
+
 function mapBaselineRow(row: BaselineRow): PTBaselineAssessment {
+  const { examExtra, clinicalV2 } = unpackClinicalV2FromExamExtra(
+    row.pt_exam_extra
+  );
   const out: PTBaselineAssessment = {
+    ...clinicalV2,
     patient_id: row.patient_id,
     assessed_at: row.assessed_at,
     condition_id: row.condition_id || "knee_oa",
@@ -141,10 +212,7 @@ function mapBaselineRow(row: BaselineRow): PTBaselineAssessment {
       ? row.pt_body_chart_findings
       : [],
     pt_symptom_summary: row.pt_symptom_summary ?? "",
-    pt_exam_extra:
-      row.pt_exam_extra && typeof row.pt_exam_extra === "object"
-        ? row.pt_exam_extra
-        : {},
+    pt_exam_extra: examExtra,
     clinical_notes: row.clinical_notes ?? "",
     tier_rationale: row.tier_rationale ?? "",
   };
@@ -299,7 +367,7 @@ export class SupabaseDataRepository implements DataRepository {
           max_allowed_tier: b.baseline.max_allowed_tier ?? null,
           pt_body_chart_findings: b.baseline.pt_body_chart_findings ?? [],
           pt_symptom_summary: b.baseline.pt_symptom_summary ?? "",
-          pt_exam_extra: b.baseline.pt_exam_extra ?? {},
+          pt_exam_extra: packClinicalV2IntoExamExtra(b.baseline),
           clinical_notes: b.baseline.clinical_notes ?? "",
           tier_rationale: b.baseline.tier_rationale ?? "",
         });
@@ -441,7 +509,7 @@ export class SupabaseDataRepository implements DataRepository {
       max_allowed_tier: baseline.max_allowed_tier ?? null,
       pt_body_chart_findings: baseline.pt_body_chart_findings ?? [],
       pt_symptom_summary: baseline.pt_symptom_summary ?? "",
-      pt_exam_extra: baseline.pt_exam_extra ?? {},
+      pt_exam_extra: packClinicalV2IntoExamExtra(baseline),
       clinical_notes: baseline.clinical_notes ?? "",
       tier_rationale: baseline.tier_rationale ?? "",
     };

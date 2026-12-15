@@ -266,18 +266,23 @@ export function HepPlanModule({
               <ShieldCheck className="h-5 w-5 shrink-0" aria-hidden="true" />
               <span>
                 {language === "th"
-                  ? `ระดับท่าฝึกที่นักกายภาพบำบัดแนะนำ: ระดับ ${inference.pt_max_allowed_tier}`
-                  : `PT-Recommended Intensity: Tier ${inference.pt_max_allowed_tier}`}
+                  ? inference.pt_max_allowed_tier != null
+                    ? `ระดับท่าฝึกที่นักกายภาพบำบัดแนะนำ: ระดับ ${inference.pt_max_allowed_tier}`
+                    : `ระดับท่าฝึกที่แนะนำวันนี้: ระดับ ${inference.effective_max_tier}`
+                  : inference.pt_max_allowed_tier != null
+                    ? `PT-Recommended Intensity: Tier ${inference.pt_max_allowed_tier}`
+                    : `Recommended Intensity Today: Tier ${inference.effective_max_tier}`}
               </span>
             </span>
 
-            {inference.effective_max_tier < inference.pt_max_allowed_tier && (
-              <span className="inline-flex items-center rounded-xl border-2 border-[#B45309] bg-[#FFFBEB] px-4 py-2 font-bold text-[#78350F] text-[1em]">
-                {language === "th"
-                  ? `ปรับลดเพื่อความปลอดภัยวันนี้: ระดับ ${inference.effective_max_tier}`
-                  : `Safe Limit Today: Tier ${inference.effective_max_tier}`}
-              </span>
-            )}
+            {inference.pt_max_allowed_tier != null &&
+              inference.effective_max_tier < inference.pt_max_allowed_tier && (
+                <span className="inline-flex items-center rounded-xl border-2 border-[#B45309] bg-[#FFFBEB] px-4 py-2 font-bold text-[#78350F] text-[1em]">
+                  {language === "th"
+                    ? `ปรับลดเพื่อความปลอดภัยวันนี้: ระดับ ${inference.effective_max_tier}`
+                    : `Safe Limit Today: Tier ${inference.effective_max_tier}`}
+                </span>
+              )}
           </div>
         </section>
 
@@ -304,6 +309,44 @@ export function HepPlanModule({
             </div>
           </section>
         )}
+
+        {/* Additional Clinical Precautions (Vitals caution, Post-op, Deformity, LLD) */}
+        {(() => {
+          const rawPrecautions =
+            language === "th"
+              ? (inference.clinical_precautions_th ?? [])
+              : (inference.clinical_precautions_en ?? []);
+          const extraPrecautions = rawPrecautions.filter(
+            (msg) => !swellingMessage || msg !== swellingMessage
+          );
+          if (extraPrecautions.length === 0) return null;
+          return (
+            <section
+              data-testid="clinical-precautions-banner"
+              role="note"
+              className="rounded-2xl border-[3px] border-[#B45309] bg-[#FFFBEB] p-5 sm:p-6 space-y-2.5"
+            >
+              <div className="flex items-start gap-3">
+                <AlertTriangle
+                  className="mt-1 h-7 w-7 shrink-0 text-[#B45309]"
+                  aria-hidden="true"
+                />
+                <div className="min-w-0 space-y-2">
+                  <h2 className="font-bold text-[#78350F] text-[1.15em] leading-[1.35]">
+                    {language === "th"
+                      ? "ข้อควรระวังเพิ่มเติมจากนักกายภาพบำบัด"
+                      : "Important Care Guidance From Your PT"}
+                  </h2>
+                  <ul className="list-disc pl-5 space-y-1.5 text-[#111827] text-[1em] leading-[1.6]">
+                    {extraPrecautions.map((msg, idx) => (
+                      <li key={idx}>{msg}</li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            </section>
+          );
+        })()}
 
         {/* Reassuring Safety Reminder Banner */}
         <section

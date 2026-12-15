@@ -1,12 +1,17 @@
 import * as React from "react";
-import { CheckCircle2, Info } from "lucide-react";
+import { ClipboardList, CheckCircle2 } from "lucide-react";
 import type { InferenceResult } from "@knee-oa/core-engine";
 import { t, type Language } from "@knee-oa/ui-tokens";
 import {
-  formatAppliedDefaultReason,
-  formatAppliedDefaultValue,
-  formatBaselineFieldName,
-  formatMmtGrade,
+  formatAssessmentPriority,
+  formatDeformity,
+  formatLldType,
+  formatMovementRestriction,
+  formatNullableMmtGrade,
+  formatPostOpPhase,
+  formatSurgicalProcedure,
+  formatUnmeasuredFieldLabel,
+  formatVitalStatusLabel,
 } from "../../utils/clinicalFormatters";
 
 export interface AppliedDefaultsPanelProps {
@@ -14,143 +19,244 @@ export interface AppliedDefaultsPanelProps {
   language: Language;
 }
 
-function formatTightnessSummary(value: string, language: Language): string {
-  const norm = value.trim().toLowerCase();
-  if (norm === "mild" || norm === "none") {
-    return language === "th" ? "น้อย" : "Mild";
-  }
-  if (norm === "severe") {
-    return language === "th" ? "ตึงมาก" : "Severe";
-  }
-  return language === "th" ? "ปานกลาง" : "Moderate";
-}
-
 export function AppliedDefaultsPanel({
   result,
   language,
 }: AppliedDefaultsPanelProps): React.ReactElement {
-  const { applied_defaults: defaults, resolved_baseline: resolved } = result;
+  const { resolved_baseline: resolved } = result;
+  const unmeasured_fields = result.unmeasured_fields ?? [];
+  const vital_signs_eval = result.vital_signs_eval ?? {
+    status: "not_measured" as const,
+    danger_flags: [],
+    caution_flags: [],
+  };
+  const notRecorded = t(language, "pt.common.notRecorded");
+
+  const tightnessDisplay = React.useMemo(() => {
+    const val = resolved.pt_muscle_tight;
+    if (val === null || val === undefined) return notRecorded;
+    if (val === false || val === "none") {
+      return language === "th" ? "ไม่ตึงตัว" : "None";
+    }
+    if (val === "mild") return language === "th" ? "ตึงเล็กน้อย" : "Mild";
+    if (val === true || val === "moderate") {
+      return language === "th" ? "ตึงปานกลาง" : "Moderate";
+    }
+    if (val === "severe") return language === "th" ? "ตึงมาก" : "Severe";
+    return notRecorded;
+  }, [resolved.pt_muscle_tight, language, notRecorded]);
+
+  const vitalsSummaryText = React.useMemo(() => {
+    const vs = resolved.pt_vital_signs;
+    if (!vs) return notRecorded;
+    const parts: string[] = [];
+    if (vs.bp_systolic != null || vs.bp_diastolic != null) {
+      parts.push(
+        language === "th"
+          ? `ความดัน ${vs.bp_systolic ?? "—"}/${vs.bp_diastolic ?? "—"}`
+          : `BP ${vs.bp_systolic ?? "—"}/${vs.bp_diastolic ?? "—"}`
+      );
+    }
+    if (vs.heart_rate_bpm != null) {
+      parts.push(
+        language === "th"
+          ? `ชีพจร ${vs.heart_rate_bpm}`
+          : `HR ${vs.heart_rate_bpm}`
+      );
+    }
+    if (vs.temp_c != null) {
+      parts.push(
+        language === "th" ? `อุณหภูมิ ${vs.temp_c}°` : `Temp ${vs.temp_c}°`
+      );
+    }
+    if (vs.spo2_pct != null) {
+      parts.push(
+        language === "th"
+          ? `ออกซิเจน ${vs.spo2_pct}%`
+          : `SpO₂ ${vs.spo2_pct}%`
+      );
+    }
+    if (parts.length === 0) return notRecorded;
+    return `${formatVitalStatusLabel(vital_signs_eval.status, language)} (${parts.join(" · ")})`;
+  }, [resolved.pt_vital_signs, vital_signs_eval.status, language, notRecorded]);
+
+  const ptPinnedCount = (result.pt_pinned_ids ?? []).length;
+  const ptExcludedCount = (result.pt_excluded_ids ?? []).length;
+
+  const snapshotItems: Array<{ key: string; label: string; value: string }> = [
+    {
+      key: "mmt_quad",
+      label: t(language, "pt.mmt.quad"),
+      value: formatNullableMmtGrade(resolved.pt_mmt_quad, language),
+    },
+    {
+      key: "mmt_hamstring",
+      label: t(language, "pt.mmt.hamstring"),
+      value: formatNullableMmtGrade(resolved.pt_mmt_hamstring, language),
+    },
+    {
+      key: "mmt_hip_abd",
+      label: t(language, "pt.mmt.hipAbd"),
+      value: formatNullableMmtGrade(resolved.pt_mmt_hip_abd, language),
+    },
+    {
+      key: "mmt_hip_ext",
+      label: t(language, "pt.mmt.hipExt"),
+      value: formatNullableMmtGrade(resolved.pt_mmt_hip_ext, language),
+    },
+    {
+      key: "mmt_calf",
+      label: t(language, "pt.mmt.calf"),
+      value: formatNullableMmtGrade(resolved.pt_mmt_calf, language),
+    },
+    {
+      key: "arom",
+      label: language === "th" ? "มุมงอเข่าทำเอง (AROM)" : "AROM Flexion",
+      value:
+        resolved.pt_arom_flex != null
+          ? `${resolved.pt_arom_flex}°`
+          : notRecorded,
+    },
+    {
+      key: "prom",
+      label: language === "th" ? "มุมงอเข่าช่วยทำ (PROM)" : "PROM Flexion",
+      value:
+        resolved.pt_prom_flex != null
+          ? `${resolved.pt_prom_flex}°`
+          : notRecorded,
+    },
+    {
+      key: "tightness",
+      label: language === "th" ? "ความตึงตัวกล้ามเนื้อ" : "Muscle Tightness",
+      value: tightnessDisplay,
+    },
+    {
+      key: "stairs",
+      label:
+        language === "th" ? "ปวดขณะขึ้นลงบันได" : "Stair-Climbing Pain",
+      value:
+        resolved.pt_func_pain_stairs_score != null
+          ? `${resolved.pt_func_pain_stairs_score}/10`
+          : notRecorded,
+    },
+    {
+      key: "ceiling",
+      label: language === "th" ? "เพดานความหนักที่ตั้งไว้" : "Clinician Ceiling",
+      value:
+        resolved.max_allowed_tier != null
+          ? language === "th"
+            ? `ระดับ ${resolved.max_allowed_tier}`
+            : `Tier ${resolved.max_allowed_tier}`
+          : notRecorded,
+    },
+    {
+      key: "vitals",
+      label: language === "th" ? "สัญญาณชีพ" : "Vital Signs",
+      value: vitalsSummaryText,
+    },
+    {
+      key: "deformity",
+      label: language === "th" ? "แนวโครงสร้างข้อเข่า" : "Alignment / Deformity",
+      value: formatDeformity(resolved.pt_deformity, language),
+    },
+    {
+      key: "lld",
+      label: language === "th" ? "ความยาวขา" : "Leg Length (LLD)",
+      value: resolved.pt_lld
+        ? `${formatLldType(resolved.pt_lld.type, language)}${
+            resolved.pt_lld.diff_cm != null
+              ? ` (${resolved.pt_lld.diff_cm} ${language === "th" ? "ซม." : "cm"})`
+              : ""
+          }`
+        : notRecorded,
+    },
+    {
+      key: "surgical",
+      label: language === "th" ? "ประวัติผ่าตัดข้อเข่า" : "Surgical History",
+      value: resolved.pt_surgical_history?.procedure
+        ? `${formatSurgicalProcedure(resolved.pt_surgical_history.procedure, language)}${
+            resolved.pt_surgical_history.post_op_phase
+              ? ` · ${formatPostOpPhase(resolved.pt_surgical_history.post_op_phase, language)}`
+              : ""
+          }`
+        : notRecorded,
+    },
+    {
+      key: "priority",
+      label: language === "th" ? "เป้าหมายหลัก" : "Primary Priority",
+      value: formatAssessmentPriority(resolved.pt_primary_priority, language),
+    },
+    {
+      key: "pt_absolute",
+      label: language === "th" ? "คำสั่งเฉพาะ PT" : "PT Absolute Orders",
+      value: result.pt_override_active
+        ? language === "th"
+          ? `${formatMovementRestriction(resolved.pt_absolute?.movement_restriction, language)} · ปักหมุด ${ptPinnedCount} · งด ${ptExcludedCount}`
+          : `${formatMovementRestriction(resolved.pt_absolute?.movement_restriction, language)} · Pinned ${ptPinnedCount} · Excluded ${ptExcludedCount}`
+        : language === "th"
+          ? "ไม่มีคำสั่งเพิ่มเติม"
+          : "None",
+    },
+  ];
 
   return (
     <section
-      className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs"
       data-testid="applied-defaults-panel"
+      className="rounded-xl border border-[#E2E8F0] bg-white p-4 sm:p-5 shadow-xs space-y-4"
     >
-      <div className="flex items-start gap-2.5">
-        <span
-          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
-            defaults.length > 0
-              ? "bg-amber-50 text-amber-700"
-              : "bg-emerald-50 text-emerald-700"
-          }`}
-        >
-          {defaults.length > 0 ? (
-            <Info className="h-4 w-4" />
-          ) : (
-            <CheckCircle2 className="h-4 w-4" />
-          )}
-        </span>
-        <div>
-          <h3 className="text-sm font-bold text-slate-900">
-            {t(language, "pt.audit.defaultsUsed")}
-          </h3>
-          <p className="text-xs text-slate-500">
-            {defaults.length > 0
-              ? language === "th"
-                ? `ยังไม่ได้ระบุผลตรวจ ${defaults.length} รายการ ระบบจึงใช้ค่าปลอดภัยเบื้องต้นดังนี้`
-                : `${defaults.length} unmeasured item(s) currently use safe preliminary values:`
-              : language === "th"
-                ? "บันทึกผลตรวจร่างกายครบทุกรายการแล้ว"
-                : "All physical exam baseline items recorded by clinician"}
-          </p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <ClipboardList className="h-4.5 w-4.5 text-[#0F766E]" />
+          <h2 className="text-base font-bold text-[#0F172A]">
+            {language === "th"
+              ? "ข้อมูลผลการตรวจร่างกายที่บันทึกไว้"
+              : "Recorded Clinical Assessment Snapshot"}
+          </h2>
         </div>
+        <span className="inline-flex items-center gap-1 rounded-full border border-teal-200 bg-teal-50 px-2.5 py-0.5 text-xs font-semibold text-teal-900">
+          <CheckCircle2 className="h-3.5 w-3.5" />
+          <span>
+            {language === "th"
+              ? "ไม่เติมค่าสมมติแทนรายการว่าง"
+              : "Blank-safe (Zero synthetic defaults)"}
+          </span>
+        </span>
       </div>
 
-      {defaults.length > 0 ? (
-        <div
-          className="mt-4 flex flex-col gap-2.5"
-          data-testid="applied-defaults-list"
-        >
-          {defaults.map((item) => (
-            <div
-              key={item.field}
-              data-testid={`audit-default-${item.field}`}
-              className="rounded-lg border border-amber-200 bg-amber-50/60 px-3.5 py-2.5 text-xs"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-semibold text-amber-950">
-                  {formatBaselineFieldName(item.field, language)}
-                </span>
-                <span className="inline-flex items-center rounded-full border border-amber-300 bg-white px-2.5 py-0.5 text-[11px] font-bold text-amber-800">
-                  {formatAppliedDefaultValue(item, language)}
-                </span>
-              </div>
-              <p className="mt-1 text-[11px] leading-relaxed text-amber-900/90">
-                {formatAppliedDefaultReason(item, language)}
-              </p>
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+        {snapshotItems.map((item) => (
+          <div
+            key={item.key}
+            className="rounded-lg border border-slate-100 bg-slate-50/70 px-3 py-2 text-xs"
+          >
+            <div className="text-[#64748B] font-medium">{item.label}</div>
+            <div className="mt-0.5 font-semibold text-[#0F172A]">
+              {item.value}
             </div>
-          ))}
-        </div>
-      ) : (
-        <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 text-xs">
-          <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-slate-700">
-            <span className="text-slate-600">
-              {language === "th"
-                ? "กำลังกล้ามเนื้อหน้าขา (Quad MMT)"
-                : "Quadriceps Strength (Quad MMT)"}
-            </span>
-            <strong className="tabular-nums text-slate-900">
-              {formatMmtGrade(resolved.pt_mmt_quad)}/5
-            </strong>
           </div>
+        ))}
+      </div>
 
-          <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-slate-700">
-            <span className="text-slate-600">
-              {language === "th"
-                ? "องศางอเข่า (AROM / PROM)"
-                : "Knee Flexion (AROM / PROM)"}
-            </span>
-            <strong className="tabular-nums text-slate-900">
-              {resolved.pt_arom_flex}° / {resolved.pt_prom_flex}°
-            </strong>
+      {unmeasured_fields.length > 0 && (
+        <div
+          data-testid="audit-unmeasured-section"
+          className="rounded-lg border border-slate-200 bg-[#F8FAFC] p-3 text-xs space-y-2"
+        >
+          <div className="font-semibold text-[#334155]">
+            {language === "th"
+              ? `รายการที่ยังไม่ได้บันทึก (${unmeasured_fields.length} รายการ — เว้นว่างและใช้เส้นทางคัดกรองที่ปลอดภัย):`
+              : `Unmeasured Fields (${unmeasured_fields.length} left blank — safe routing used):`}
           </div>
-
-          <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-slate-700">
-            <span className="text-slate-600">
-              {language === "th"
-                ? "ความตึงกล้ามเนื้อรอบเข่า"
-                : "Muscle Tightness"}
-            </span>
-            <strong className="text-slate-900">
-              {formatTightnessSummary(
-                String(resolved.pt_muscle_tight),
-                language
-              )}
-            </strong>
-          </div>
-
-          <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-slate-700">
-            <span className="text-slate-600">
-              {language === "th"
-                ? "อาการปวดขณะขึ้น-ลงบันได"
-                : "Pain When Using Stairs"}
-            </span>
-            <strong className="tabular-nums text-slate-900">
-              {resolved.pt_func_pain_stairs_score}/10
-            </strong>
-          </div>
-
-          <div className="flex items-center justify-between rounded-lg border border-teal-200 bg-teal-50 px-3 py-2 text-teal-900 sm:col-span-2">
-            <span className="font-medium">
-              {language === "th"
-                ? "เพดานความหนักจากนักกายภาพบำบัด"
-                : "Clinician Intensity Ceiling"}
-            </span>
-            <strong>
-              {language === "th"
-                ? `ระดับ ${resolved.max_allowed_tier}`
-                : `Tier ${resolved.max_allowed_tier}`}
-            </strong>
+          <div className="flex flex-wrap gap-1.5">
+            {unmeasured_fields.map((field) => (
+              <span
+                key={field}
+                data-testid={`audit-unmeasured-${field}`}
+                className="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-[#475569]"
+              >
+                {formatUnmeasuredFieldLabel(field, language)}: {notRecorded}
+              </span>
+            ))}
           </div>
         </div>
       )}

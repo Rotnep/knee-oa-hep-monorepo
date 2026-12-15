@@ -461,6 +461,180 @@ const ILLUSTRATIONS = {
       "Resistance Band Lateral Walk"
     ),
   },
+
+  ex_knee_iso_hamstring: {
+    alt_th: "ภาพประกอบท่านอนหงายชันเข่าเล็กน้อยและกดส้นเท้าลงเบาๆ เพื่อเกร็งต้นขาด้านหลัง",
+    alt_en: "Illustration of Isometric Hamstring Set pressing the heel gently down with slight knee bend",
+    svg: wrapSvg(
+      `
+      <!-- Mat -->
+      <rect x="34" y="176" width="332" height="14" rx="7" fill="#CBD5E1"/>
+      <!-- Head & Torso -->
+      <circle cx="76" cy="148" r="18" fill="#E2E8F0" stroke="#334155" stroke-width="3"/>
+      <path d="M 94 162 L 194 162" stroke="#334155" stroke-width="18" stroke-linecap="round"/>
+      <!-- Arm resting -->
+      <path d="M 118 160 L 176 170" stroke="#64748B" stroke-width="9" stroke-linecap="round"/>
+      <!-- Bent active leg ~30 deg with heel resting -->
+      <path d="M 194 160 L 252 134 L 308 166" fill="none" stroke="#0F766E" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>
+      <!-- Hamstring highlight underneath thigh -->
+      <ellipse cx="225" cy="154" rx="22" ry="7" transform="rotate(-24 225 154)" fill="#14B8A6" fill-opacity="0.4" stroke="#0F766E" stroke-width="2" stroke-dasharray="4 3"/>
+      <!-- Foot toes slightly up -->
+      <path d="M 308 166 L 315 148" stroke="#0F766E" stroke-width="10" stroke-linecap="round"/>
+      <circle cx="252" cy="134" r="8" fill="#FFFFFF" stroke="#0F766E" stroke-width="3"/>
+      <!-- Downward/backward heel dig arrows -->
+      <line x1="308" y1="126" x2="308" y2="156" stroke="#EA580C" stroke-width="3.5" stroke-linecap="round" marker-end="url(#arrowOrange)"/>
+      <line x1="302" y1="170" x2="266" y2="170" stroke="#EA580C" stroke-width="3.5" stroke-linecap="round" marker-end="url(#arrowOrange)"/>
+      <text x="242" y="118" font-family="system-ui, sans-serif" font-size="13" font-weight="700" fill="#EA580C">~30°</text>
+      `,
+      "Isometric Hamstring Set"
+    ),
+  },
+
+  ex_stretch_hamstring_calf: {
+    alt_th: "ภาพประกอบท่านั่งขอบเก้าอี้เหยียดขาตรงและกระดกปลายเท้าขึ้นเพื่อยืดกล้ามเนื้อด้านหลังขา",
+    alt_en: "Illustration of Seated Hamstring and Calf Stretch extending one knee forward on a chair",
+    svg: wrapSvg(
+      `
+      <!-- Floor -->
+      <rect x="44" y="192" width="312" height="8" rx="4" fill="#CBD5E1"/>
+      <!-- Sturdy Chair -->
+      <rect x="108" y="132" width="84" height="12" rx="4" fill="#94A3B8"/>
+      <rect x="110" y="72" width="12" height="62" rx="4" fill="#94A3B8"/>
+      <line x1="118" y1="144" x2="118" y2="192" stroke="#64748B" stroke-width="8" stroke-linecap="round"/>
+      <line x1="184" y1="144" x2="184" y2="192" stroke="#64748B" stroke-width="8" stroke-linecap="round"/>
+      <!-- Seated person hinging slightly forward with straight back -->
+      <circle cx="176" cy="54" r="16" fill="#E2E8F0" stroke="#334155" stroke-width="3"/>
+      <path d="M 168 72 L 152 124" stroke="#334155" stroke-width="17" stroke-linecap="round"/>
+      <!-- Support leg bent foot flat -->
+      <path d="M 152 124 L 200 132 L 200 186" fill="none" stroke="#64748B" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" opacity="0.72"/>
+      <!-- Hands resting on support thigh -->
+      <path d="M 166 84 L 194 128" stroke="#64748B" stroke-width="8" stroke-linecap="round"/>
+      <!-- Extended straight stretch leg, heel on floor, toes pulled up -->
+      <path d="M 152 124 L 278 186" stroke="#0F766E" stroke-width="14" stroke-linecap="round"/>
+      <path d="M 278 186 L 284 166" stroke="#0F766E" stroke-width="10" stroke-linecap="round"/>
+      <circle cx="215" cy="155" r="8" fill="#FFFFFF" stroke="#0F766E" stroke-width="3"/>
+      <!-- Hip hinge & stretch cue -->
+      <path d="M 192 58 Q 214 70 218 94" fill="none" stroke="#EA580C" stroke-width="3.5" stroke-linecap="round" marker-end="url(#arrowOrange)"/>
+      <path d="M 206 164 L 246 184" stroke="#0284C7" stroke-width="3" stroke-dasharray="4 3"/>
+      `,
+      "Seated Hamstring and Calf Stretch"
+    ),
+  },
+
+  ex_knee_standing_hamstring_curl: {
+    alt_th: "ภาพประกอบท่ายืนจับพนักเก้าอี้แล้วพับเข่างอส้นเท้าขึ้นด้านหลัง",
+    alt_en: "Illustration of Supported Standing Hamstring Curl bending the knee backward while holding a chair",
+    svg: wrapSvg(
+      `
+      <!-- Floor -->
+      <rect x="44" y="192" width="312" height="8" rx="4" fill="#CBD5E1"/>
+      <!-- Support Chair in front (right) -->
+      <rect x="242" y="132" width="52" height="10" rx="4" fill="#94A3B8"/>
+      <rect x="244" y="76" width="10" height="58" rx="4" fill="#94A3B8"/>
+      <line x1="250" y1="142" x2="250" y2="192" stroke="#64748B" stroke-width="7" stroke-linecap="round"/>
+      <line x1="288" y1="142" x2="288" y2="192" stroke="#64748B" stroke-width="7" stroke-linecap="round"/>
+      <!-- Upright person holding chair back -->
+      <circle cx="186" cy="40" r="15" fill="#E2E8F0" stroke="#334155" stroke-width="3"/>
+      <path d="M 186 58 L 186 112" stroke="#334155" stroke-width="16" stroke-linecap="round"/>
+      <path d="M 188 68 L 244 78" stroke="#64748B" stroke-width="9" stroke-linecap="round"/>
+      <!-- Standing support leg -->
+      <path d="M 186 112 L 186 186" stroke="#64748B" stroke-width="12" stroke-linecap="round" opacity="0.72"/>
+      <!-- Active curling leg: thigh vertical, shin lifted to ~90 deg behind -->
+      <path d="M 186 112 L 186 148 L 128 144" fill="none" stroke="#0F766E" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M 128 144 L 122 128" stroke="#0F766E" stroke-width="9" stroke-linecap="round"/>
+      <circle cx="186" cy="148" r="8" fill="#FFFFFF" stroke="#0F766E" stroke-width="3"/>
+      <!-- Curl arc arrow -->
+      <path d="M 164 184 Q 134 176 124 156" fill="none" stroke="#EA580C" stroke-width="3.5" stroke-linecap="round" marker-end="url(#arrowOrange)"/>
+      <text x="100" y="176" font-family="system-ui, sans-serif" font-size="12" font-weight="700" fill="#EA580C">≤90°</text>
+      `,
+      "Supported Standing Hamstring Curl"
+    ),
+  },
+
+  ex_hip_sidelying_abd: {
+    alt_th: "ภาพประกอบท่านอนตะแคงยกขาข้างบนเหยียดตรงขึ้นด้านข้างช้าๆ",
+    alt_en: "Illustration of Side-Lying Straight-Leg Hip Abduction lifting the top straight leg",
+    svg: wrapSvg(
+      `
+      <!-- Mat -->
+      <rect x="34" y="176" width="332" height="14" rx="7" fill="#CBD5E1"/>
+      <!-- Head & Torso side-lying -->
+      <circle cx="80" cy="146" r="17" fill="#E2E8F0" stroke="#334155" stroke-width="3"/>
+      <path d="M 98 154 L 194 154" stroke="#334155" stroke-width="20" stroke-linecap="round"/>
+      <!-- Bottom stabilizing bent leg -->
+      <path d="M 194 158 L 254 166 L 216 170" fill="none" stroke="#64748B" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" opacity="0.65"/>
+      <!-- Dashed starting line -->
+      <line x1="194" y1="152" x2="328" y2="162" stroke="#0F766E" stroke-width="4" stroke-dasharray="5 5" opacity="0.35"/>
+      <!-- Top active straight leg lifted 35 deg -->
+      <path d="M 194 148 L 316 96" stroke="#0F766E" stroke-width="15" stroke-linecap="round"/>
+      <path d="M 316 96 L 320 79" stroke="#0F766E" stroke-width="10" stroke-linecap="round"/>
+      <circle cx="255" cy="122" r="8" fill="#FFFFFF" stroke="#0F766E" stroke-width="3"/>
+      <!-- Gluteus medius highlight -->
+      <circle cx="192" cy="144" r="11" fill="#14B8A6" fill-opacity="0.45" stroke="#0F766E" stroke-width="2"/>
+      <!-- Upward abduction arc -->
+      <path d="M 326 154 Q 336 128 324 106" fill="none" stroke="#EA580C" stroke-width="3.5" stroke-linecap="round" marker-end="url(#arrowOrange)"/>
+      <text x="336" y="134" font-family="system-ui, sans-serif" font-size="12" font-weight="700" fill="#EA580C">35°</text>
+      `,
+      "Side-Lying Straight-Leg Hip Abduction"
+    ),
+  },
+
+  ex_ankle_calf_raise: {
+    alt_th: "ภาพประกอบท่ายืนมือจับพนักเก้าอี้แล้วเขย่งส้นเท้าขึ้นช้าๆ",
+    alt_en: "Illustration of Supported Double-Leg Heel Raise lifting heels beside a chair",
+    svg: wrapSvg(
+      `
+      <!-- Floor -->
+      <rect x="44" y="192" width="312" height="8" rx="4" fill="#CBD5E1"/>
+      <!-- Support Chair in front (right) -->
+      <rect x="244" y="132" width="52" height="10" rx="4" fill="#94A3B8"/>
+      <rect x="246" y="76" width="10" height="58" rx="4" fill="#94A3B8"/>
+      <line x1="252" y1="142" x2="252" y2="192" stroke="#64748B" stroke-width="7" stroke-linecap="round"/>
+      <line x1="290" y1="142" x2="290" y2="192" stroke="#64748B" stroke-width="7" stroke-linecap="round"/>
+      <!-- Upright person on balls of feet -->
+      <circle cx="186" cy="36" r="15" fill="#E2E8F0" stroke="#334155" stroke-width="3"/>
+      <path d="M 186 54 L 186 106" stroke="#334155" stroke-width="16" stroke-linecap="round"/>
+      <path d="M 188 64 L 246 78" stroke="#64748B" stroke-width="9" stroke-linecap="round"/>
+      <!-- Straight legs & raised heels on tiptoe -->
+      <path d="M 186 106 L 186 142 L 188 172" fill="none" stroke="#0F766E" stroke-width="15" stroke-linecap="round"/>
+      <!-- Foot tilted on toes -->
+      <path d="M 188 172 L 206 188" stroke="#0F766E" stroke-width="10" stroke-linecap="round"/>
+      <!-- Calf highlight -->
+      <ellipse cx="180" cy="156" rx="8" ry="15" fill="#14B8A6" fill-opacity="0.4" stroke="#0F766E" stroke-width="2"/>
+      <!-- Upward heel lift arrow -->
+      <line x1="158" y1="186" x2="158" y2="152" stroke="#EA580C" stroke-width="4" stroke-linecap="round" marker-end="url(#arrowOrange)"/>
+      `,
+      "Supported Double-Leg Heel Raise"
+    ),
+  },
+
+  ex_knee_terminal_ext_band: {
+    alt_th: "ภาพประกอบท่ายืนคล้องยางยืดหลังข้อพับเข่าแล้วเหยียดเข่าตรงเบาๆ",
+    alt_en: "Illustration of Standing Terminal Knee Extension with resistance band behind the knee",
+    svg: wrapSvg(
+      `
+      <!-- Floor -->
+      <rect x="44" y="192" width="312" height="8" rx="4" fill="#CBD5E1"/>
+      <!-- Anchor post on right -->
+      <rect x="296" y="72" width="14" height="120" rx="4" fill="#94A3B8"/>
+      <!-- Upright person -->
+      <circle cx="164" cy="40" r="15" fill="#E2E8F0" stroke="#334155" stroke-width="3"/>
+      <path d="M 164 58 L 164 112" stroke="#334155" stroke-width="16" stroke-linecap="round"/>
+      <!-- Ghost support leg -->
+      <path d="M 164 112 L 152 150 L 146 186" fill="none" stroke="#64748B" stroke-width="12" stroke-linecap="round" opacity="0.65"/>
+      <!-- Active leg extending backward to 0 deg against band -->
+      <path d="M 166 112 L 178 148 L 174 186" fill="none" stroke="#0F766E" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M 174 186 L 194 186" stroke="#0F766E" stroke-width="9" stroke-linecap="round"/>
+      <!-- Resistance band anchored from post to back of knee -->
+      <line x1="178" y1="148" x2="298" y2="148" stroke="#0284C7" stroke-width="6" stroke-linecap="round"/>
+      <circle cx="178" cy="148" r="8" fill="#FFFFFF" stroke="#0F766E" stroke-width="3"/>
+      <!-- Backward knee press arrow -->
+      <line x1="216" y1="130" x2="186" y2="130" stroke="#EA580C" stroke-width="4" stroke-linecap="round" marker-end="url(#arrowOrange)"/>
+      <text x="194" y="120" font-family="system-ui, sans-serif" font-size="12" font-weight="700" fill="#EA580C">0°</text>
+      `,
+      "Standing Terminal Knee Extension"
+    ),
+  },
 };
 
 function main() {

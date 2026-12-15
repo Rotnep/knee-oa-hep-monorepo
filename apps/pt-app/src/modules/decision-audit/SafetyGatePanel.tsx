@@ -2,21 +2,17 @@ import * as React from "react";
 import {
   AlertTriangle,
   CheckCircle2,
-  Flame,
+  HeartPulse,
   ShieldAlert,
   ShieldCheck,
 } from "lucide-react";
 import type { ClientDailyCheckIn, InferenceResult } from "@knee-oa/core-engine";
 import { STATUS_LABELS, type Language } from "@knee-oa/ui-tokens";
-import {
-  formatClinicalStatus,
-  formatClinicalUrgency,
-  formatSafetyTriggerFactor,
-} from "../../utils/clinicalFormatters";
+import { formatVitalStatusLabel } from "../../utils/clinicalFormatters";
 
 export interface SafetyGatePanelProps {
   result: InferenceResult;
-  checkIn: ClientDailyCheckIn;
+  checkIn?: ClientDailyCheckIn | null;
   language: Language;
 }
 
@@ -25,304 +21,252 @@ export function SafetyGatePanel({
   checkIn,
   language,
 }: SafetyGatePanelProps): React.ReactElement {
-  const { safety_gate: gate } = result;
-  const statusMeta = STATUS_LABELS[gate.status];
-  const isLock = gate.status === "LOCK_HEP";
-  const isRefer = gate.status === "REFER_PT_REASSESS";
-
-  const rawGuidance = language === "th" ? gate.guidance_th : gate.guidance_en;
-  const guidance =
-    rawGuidance && rawGuidance.includes(">=")
-      ? isLock
-        ? language === "th"
-          ? "ควรงดออกกำลังกายด้วยตนเองชั่วคราว เนื่องจากพบสัญญาณเตือนสำคัญ กรุณาให้แพทย์หรือนักกายภาพบำบัดตรวจประเมินอาการก่อนเริ่มฝึก"
-          : "Pause home exercises temporarily due to safety warning signs. Please evaluate clinically before resuming."
-        : isRefer
-          ? language === "th"
-            ? "พบอาการชาหรือปวดร้าวลงขา ควรตรวจประเมินทางระบบประสาทและแยกโรคก่อนปรับโปรแกรมฝึก"
-            : "Numbness or radiating leg pain reported. Perform a clinical neurological screen before continuing home exercises."
-          : rawGuidance
-      : rawGuidance;
-  const precautionMsg =
+  const { safety_gate } = result;
+  const vital_signs_eval = result.vital_signs_eval ?? {
+    status: "not_measured" as const,
+    danger_flags: [],
+    caution_flags: [],
+  };
+  const triggers =
     language === "th"
-      ? gate.precaution_message_th
-      : gate.precaution_message_en;
+      ? (safety_gate?.triggers_th ?? [])
+      : (safety_gate?.triggers_en ?? []);
+  const guidance =
+    language === "th"
+      ? (safety_gate?.guidance_th ?? "")
+      : (safety_gate?.guidance_en ?? "");
+  const precautions =
+    language === "th"
+      ? (result.clinical_precautions_th ?? [])
+      : (result.clinical_precautions_en ?? []);
 
-  const hasNumbOrRadiating =
-    checkIn.symptom_qualities.includes("numb") ||
-    checkIn.symptom_qualities.includes("radiating");
+  const statusMeta = STATUS_LABELS[safety_gate.status];
+  const badgeText =
+    language === "th" ? statusMeta.label_th : statusMeta.label_en;
 
-  const ruleChecks = [
+  const checkItems: Array<{
+    key: string;
+    label: string;
+    flagged: boolean;
+    valueText: string;
+    severity?: "danger" | "caution";
+  }> = [
     {
-      id: "fever",
+      key: "pt_hold",
       label:
-        language === "th" ? "มีไข้หรือตัวร้อนร่วมด้วย" : "Systemic Fever",
-      value: checkIn.red_flag_fever
+        language === "th"
+          ? "คำสั่งพักการฝึกโดยนักกายภาพฯ"
+          : "PT Clinical Hold Order",
+      flagged: safety_gate.rule_triggered === "pt_clinical_hold",
+      valueText:
+        safety_gate.rule_triggered === "pt_clinical_hold"
+          ? language === "th"
+            ? "เปิดคำสั่งพักฝึก"
+            : "Active Hold"
+          : language === "th"
+            ? "ไม่มีคำสั่งพัก"
+            : "None",
+      severity: "danger",
+    },
+    {
+      key: "vital_signs",
+      label:
+        language === "th"
+          ? "การคัดกรองสัญญาณชีพ"
+          : "Vital Signs Screening",
+      flagged:
+        vital_signs_eval.status === "danger" ||
+        vital_signs_eval.status === "caution",
+      valueText: formatVitalStatusLabel(vital_signs_eval.status, language),
+      severity: vital_signs_eval.status === "danger" ? "danger" : "caution",
+    },
+    {
+      key: "surgical_flag",
+      label:
+        language === "th"
+          ? "สัญญาณเตือนแผลผ่าตัด / ลิ่มเลือดอุดตัน"
+          : "Post-Op Wound / DVT Screen",
+      flagged: safety_gate.rule_triggered === "surgical_red_flag",
+      valueText:
+        safety_gate.rule_triggered === "surgical_red_flag"
+          ? language === "th"
+            ? "พบสัญญาณอันตราย"
+            : "Danger Flagged"
+          : language === "th"
+            ? "ปกติ / ไม่พบ"
+            : "Clear",
+      severity: "danger",
+    },
+    {
+      key: "pain_red_flags",
+      label:
+        language === "th"
+          ? "ไข้ ปวดกลางคืนรุนแรง หรือปวดสูงมาก"
+          : "Fever, Severe Night Pain & High Pain",
+      flagged:
+        Boolean(checkIn?.red_flag_fever) ||
+        Boolean(checkIn?.red_flag_severe_night_pain) ||
+        (checkIn?.nprs ?? 0) >= 7,
+      valueText: checkIn
         ? language === "th"
-          ? "พบอาการ"
-          : "Present"
+          ? `ความปวด ${checkIn.nprs}/10`
+          : `Pain ${checkIn.nprs}/10`
         : language === "th"
-          ? "ไม่พบอาการ"
-          : "Absent",
-      triggered: checkIn.red_flag_fever,
-      rule:
-        language === "th"
-          ? "สัญญาณอันตราย — งดฝึกชั่วคราว"
-          : "Red Flag — Hold Exercise",
+          ? "จำลองเกณฑ์"
+          : "Simulated",
+      severity: "danger",
     },
     {
-      id: "night_pain",
-      label:
-        language === "th"
-          ? "ปวดเข่าตอนกลางคืนรุนแรง"
-          : "Severe Night Pain",
-      value: checkIn.red_flag_severe_night_pain
-        ? language === "th"
-          ? "พบอาการ"
-          : "Present"
-        : language === "th"
-          ? "ไม่พบอาการ"
-          : "Absent",
-      triggered: checkIn.red_flag_severe_night_pain,
-      rule:
-        language === "th"
-          ? "สัญญาณอันตราย — งดฝึกชั่วคราว"
-          : "Red Flag — Hold Exercise",
-    },
-    {
-      id: "nprs_7",
-      label:
-        language === "th"
-          ? "ระดับความปวดตั้งแต่ 7 คะแนนขึ้นไป"
-          : "Severe Pain Intensity (7/10 or higher)",
-      value: `${checkIn.nprs}/10`,
-      triggered: checkIn.nprs >= 7,
-      rule:
-        language === "th"
-          ? "เกณฑ์งดฝึกชั่วคราว"
-          : "Safety Hold Threshold",
-    },
-    {
-      id: "neuro",
+      key: "neuro",
       label:
         language === "th"
           ? "อาการชาหรือปวดร้าวลงขา"
-          : "Numbness or Radiating Leg Pain",
-      value: hasNumbOrRadiating
-        ? [
-            checkIn.symptom_qualities.includes("numb")
-              ? language === "th"
-                ? "ชา"
-                : "Numbness"
-              : null,
-            checkIn.symptom_qualities.includes("radiating")
-              ? language === "th"
-                ? "ปวดร้าวลงขา"
-                : "Radiating"
-              : null,
-          ]
-            .filter(Boolean)
-            .join(", ")
-        : language === "th"
-          ? "ไม่พบอาการ"
-          : "None",
-      triggered: hasNumbOrRadiating,
-      rule:
-        language === "th"
-          ? "ส่งนักกายภาพบำบัดประเมินซ้ำ"
-          : "Clinician Reassessment Needed",
-    },
-    {
-      id: "swelling",
-      label:
-        language === "th"
-          ? "ข้อเข่าบวม แดง หรืออุ่นร้อนเฉียบพลัน"
-          : "Acute Knee Swelling / Warmth",
-      value: checkIn.acute_swelling_warmth
-        ? language === "th"
-          ? "พบอาการ"
-          : "Present"
-        : language === "th"
-          ? "ไม่พบอาการ"
-          : "Absent",
-      triggered: checkIn.acute_swelling_warmth,
-      rule:
-        language === "th"
-          ? "ข้อควรระวัง — จำกัดท่าฝึกไม่เกินระดับ 1"
-          : "Precaution — Limit to Tier 1",
+          : "Numbness or Radiating Pain",
+      flagged:
+        Boolean(checkIn?.symptom_qualities.includes("numb")) ||
+        Boolean(checkIn?.symptom_qualities.includes("radiating")),
+      valueText:
+        Boolean(checkIn?.symptom_qualities.includes("numb")) ||
+        Boolean(checkIn?.symptom_qualities.includes("radiating"))
+          ? language === "th"
+            ? "พบอาการทางระบบประสาท"
+            : "Detected"
+          : language === "th"
+            ? "ไม่พบ"
+            : "Clear",
+      severity: "caution",
     },
   ];
 
+  const cardTheme = safety_gate.passed
+    ? "border-emerald-200 bg-white"
+    : safety_gate.status === "LOCK_HEP"
+      ? "border-rose-300 bg-rose-50/40"
+      : "border-amber-300 bg-amber-50/40";
+
   return (
     <section
-      className={`rounded-xl border bg-white p-5 shadow-xs ${
-        isLock
-          ? "border-red-300"
-          : isRefer
-            ? "border-amber-300"
-            : "border-slate-200"
-      }`}
       data-testid="stage1-safety-gate-panel"
+      className={`rounded-xl border p-4 sm:p-5 shadow-xs space-y-4 ${cardTheme}`}
     >
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="flex items-start gap-3">
-          <div
-            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
-              gate.passed
-                ? "bg-emerald-50 text-emerald-700"
-                : isLock
-                  ? "bg-red-50 text-red-600"
-                  : "bg-amber-50 text-amber-600"
-            }`}
-          >
-            {gate.passed ? (
-              <ShieldCheck className="h-5 w-5" />
-            ) : (
-              <ShieldAlert className="h-5 w-5" />
-            )}
-          </div>
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h3 className="text-base font-bold text-slate-900">
-                {language === "th"
-                  ? "การคัดกรองความปลอดภัยทางคลินิก"
-                  : "Clinical Safety Screening"}
-              </h3>
-              <span
-                data-testid="safety-gate-passed-badge"
-                className="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-bold"
-                style={{
-                  backgroundColor: statusMeta.bg,
-                  color: statusMeta.text,
-                  borderColor: statusMeta.border,
-                }}
-              >
-                {formatClinicalStatus(gate.status, language)}
-              </span>
-            </div>
-            <p className="mt-1 text-xs text-slate-500">
-              {language === "th"
-                ? "ตรวจสอบสัญญาณอันตรายทางคลินิกก่อนคัดเลือกท่ากายภาพบำบัดทุกครั้ง"
-                : "Clinical red-flag and symptom checks always run before exercise selection."}
-            </p>
-          </div>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          {safety_gate.passed ? (
+            <ShieldCheck className="h-5 w-5 text-emerald-700" />
+          ) : (
+            <ShieldAlert className="h-5 w-5 text-rose-700" />
+          )}
+          <h2 className="text-base font-bold text-[#0F172A]">
+            {language === "th"
+              ? "1. การคัดกรองความปลอดภัยทางคลินิก"
+              : "1. Clinical Safety Screening Gate"}
+          </h2>
         </div>
 
         <span
-          className={`inline-flex w-fit items-center rounded-md border px-2.5 py-1 text-xs font-semibold ${
-            gate.urgency === "URGENT"
-              ? "border-red-200 bg-red-50 text-red-700"
-              : gate.urgency === "MODERATE"
-                ? "border-amber-200 bg-amber-50 text-amber-800"
-                : "border-emerald-200 bg-emerald-50 text-emerald-700"
+          data-testid="safety-gate-passed-badge"
+          className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold ${
+            safety_gate.passed
+              ? "border-emerald-300 bg-emerald-50 text-emerald-900"
+              : safety_gate.status === "LOCK_HEP"
+                ? "border-rose-300 bg-rose-100 text-rose-900"
+                : "border-amber-300 bg-amber-100 text-amber-900"
           }`}
         >
-          {language === "th" ? "ระดับความเร่งด่วน:" : "Clinical Priority:"}{" "}
-          {formatClinicalUrgency(gate.urgency, language)}
+          {safety_gate.passed ? (
+            <CheckCircle2 className="h-3.5 w-3.5" />
+          ) : (
+            <AlertTriangle className="h-3.5 w-3.5" />
+          )}
+          <span>{badgeText}</span>
         </span>
+      </div>
+
+      {/* Concise Safety Screen Rows */}
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        {checkItems.map((item) => (
+          <div
+            key={item.key}
+            className={`flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-xs ${
+              item.flagged
+                ? item.severity === "danger"
+                  ? "border-rose-300 bg-rose-50 text-rose-900"
+                  : "border-amber-300 bg-amber-50 text-amber-900"
+                : "border-slate-200 bg-slate-50/70 text-[#334155]"
+            }`}
+          >
+            <span className="font-medium">{item.label}</span>
+            <span className="font-bold whitespace-nowrap">{item.valueText}</span>
+          </div>
+        ))}
       </div>
 
       {/* Triggered Factors */}
-      {gate.triggered_factors.length > 0 && (
+      {triggers.length > 0 && (
         <div
-          className={`mt-4 rounded-lg border p-3.5 ${
-            isLock
-              ? "border-red-200 bg-red-50/70"
-              : "border-amber-200 bg-amber-50/70"
-          }`}
           data-testid="safety-gate-triggers"
+          className="rounded-lg border border-rose-200 bg-white p-3 text-xs text-rose-900 space-y-1"
         >
-          <div className="text-xs font-bold text-slate-800">
+          <div className="font-bold">
             {language === "th"
-              ? "สัญญาณทางคลินิกที่ตรวจพบ"
-              : "Detected Clinical Flags"}
+              ? "ปัจจัยเสี่ยงที่ตรวจพบ:"
+              : "Detected Risk Triggers:"}
           </div>
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {gate.triggered_factors.map((factor) => (
-              <span
-                key={factor}
-                className={`inline-flex items-center rounded-md border px-2.5 py-1 text-xs font-semibold ${
-                  isLock
-                    ? "border-red-300 bg-white text-red-700"
-                    : "border-amber-300 bg-white text-amber-800"
-                }`}
-              >
-                {formatSafetyTriggerFactor(factor, checkIn.nprs, language)}
-              </span>
+          <ul className="list-disc pl-5 space-y-0.5">
+            {triggers.map((item, idx) => (
+              <li key={idx}>{item}</li>
             ))}
-          </div>
+          </ul>
         </div>
       )}
 
-      {/* Guidance Box */}
+      {/* Guidance Summary */}
       <div
-        className={`mt-4 rounded-lg border px-4 py-3 text-xs leading-relaxed ${
-          isLock
-            ? "border-red-200 bg-red-50 text-red-900"
-            : isRefer
-              ? "border-amber-200 bg-amber-50 text-amber-900"
-              : "border-emerald-200 bg-emerald-50/70 text-emerald-900"
-        }`}
         data-testid="safety-gate-guidance"
+        className="rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-[#1E293B]"
       >
-        <span className="font-semibold">
-          {language === "th" ? "คำแนะนำทางคลินิก:" : "Clinical Guidance:"}{" "}
+        <span className="font-bold mr-1">
+          {language === "th" ? "คำแนะนำทางคลินิก:" : "Clinical Guidance:"}
         </span>
-        {guidance}
+        <span>{guidance}</span>
       </div>
 
-      {/* Acute Swelling Precaution */}
-      {gate.precaution_acute_swelling && precautionMsg && (
+      {/* Swelling Flag */}
+      {safety_gate.precaution_acute_swelling && (
         <div
-          className="mt-3 flex items-start gap-2.5 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-900"
           data-testid="safety-gate-acute-swelling"
+          className="flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900"
         >
-          <Flame className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
-          <div>
-            <div className="font-bold">
-              {language === "th"
-                ? "ข้อควรระวัง: พบข้อเข่าบวม แดง หรืออุ่นร้อนเฉียบพลัน"
-                : "Precaution Active: Acute Joint Swelling / Warmth"}
-            </div>
-            <p className="mt-1 leading-relaxed">{precautionMsg}</p>
-          </div>
+          <AlertTriangle className="h-4 w-4 shrink-0 text-amber-700 mt-0.5" />
+          <span>
+            {language === "th"
+              ? safety_gate.precaution_message_th
+              : safety_gate.precaution_message_en}
+          </span>
         </div>
       )}
 
-      {/* Vertical Screening Checklist */}
-      <div className="mt-4 flex flex-col gap-2">
-        {ruleChecks.map((rc) => {
-          const isWarningOnly = rc.id === "swelling";
-          return (
-            <div
-              key={rc.id}
-              className={`flex items-start justify-between gap-3 rounded-lg border px-3.5 py-2.5 text-xs ${
-                rc.triggered
-                  ? isWarningOnly
-                    ? "border-amber-200 bg-amber-50/50"
-                    : "border-red-200 bg-red-50/50"
-                  : "border-slate-200 bg-slate-50/60"
-              }`}
-            >
-              <div className="min-w-0">
-                <div className="font-medium text-slate-900">{rc.label}</div>
-                <div className="mt-0.5 text-[11px] text-slate-600">
-                  {rc.rule} · <strong className="text-slate-800">{rc.value}</strong>
-                </div>
-              </div>
-              {rc.triggered ? (
-                <AlertTriangle
-                  className={`mt-0.5 h-4 w-4 shrink-0 ${
-                    isWarningOnly ? "text-amber-600" : "text-red-600"
-                  }`}
-                />
-              ) : (
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-              )}
-            </div>
-          );
-        })}
-      </div>
+      {/* Additional Clinical Precautions (Vitals caution, Post-op, Deformity, LLD) */}
+      {precautions.length > 0 && (
+        <div
+          data-testid="safety-gate-clinical-precautions"
+          className="rounded-lg border border-amber-200 bg-amber-50/60 p-3 text-xs text-amber-950 space-y-1"
+        >
+          <div className="flex items-center gap-1.5 font-bold">
+            <HeartPulse className="h-3.5 w-3.5 text-amber-700" />
+            <span>
+              {language === "th"
+                ? "ข้อควรระวังเพิ่มเติมสำหรับแผนฝึกวันนี้"
+                : "Additional Active Clinical Precautions"}
+            </span>
+          </div>
+          <ul className="list-disc pl-5 space-y-0.5">
+            {precautions.map((msg, idx) => (
+              <li key={idx}>{msg}</li>
+            ))}
+          </ul>
+        </div>
+      )}
     </section>
   );
 }

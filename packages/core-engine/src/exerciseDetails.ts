@@ -365,4 +365,160 @@ export const EXERCISE_DETAILS: Record<string, ExerciseDetail> = {
       freq_en: "2–3 sets/day",
     },
   },
+  ex_knee_iso_hamstring: {
+    precaution_th:
+      "หยุดทำทันทีหากรู้สึกเป็นตะคริวที่น่องหรือต้นขาด้านหลัง หรือเจ็บเสียวบริเวณเอ็นหลังข้อเข่า",
+    steps_th: [
+      "นอนหงาย ชันเข่าข้างที่ฝึกขึ้นเล็กน้อย (งอเข่าประมาณ 30 องศา) วางส้นเท้าแตะพื้น",
+      "กระดกปลายเท้าขึ้นเล็กน้อย แล้วออกแรงกดส้นเท้าลงพื้นและดึงส้นเท้าเข้าหาตัวเบาๆ โดยไม่ขยับข้อเข่า",
+      "เกร็งค้างไว้ 5–8 วินาทีจนรู้สึกตึงที่กล้ามเนื้อต้นขาด้านหลัง แล้วค่อยๆ คลายแรง",
+      "ทำซ้ำ 10 ครั้งต่อเซต วันละ 2 เซต",
+    ],
+    steps_en: [
+      "Lie on your back with the exercise knee slightly bent (~30°) and heel resting on the mat.",
+      "Lightly point toes upward, then press the heel gently downward/backward as if sliding it without moving the joint.",
+      "Hold the contraction at the back of your thigh for 5–8 seconds while breathing normally, then relax.",
+      "Repeat 10 reps per set for 2 sets each day.",
+    ],
+    dosage_badges: {
+      reps_th: "10 ครั้ง",
+      reps_en: "10 reps",
+      sets_th: "2 เซต",
+      sets_en: "2 sets",
+      hold_th: "ค้าง 5–8 วินาที",
+      hold_en: "Hold 5–8 sec",
+      freq_th: "2 เซต/วัน",
+      freq_en: "2 sets/day",
+    },
+  },
+  ex_stretch_hamstring_calf: {
+    precaution_th:
+      "รักษาแผ่นหลังให้ตรงตลอดเวลา พับตัวจากข้อสะโพกเบาๆ ไม่ก้มหลังงอหรือกระชากข้อเข่า",
+    steps_th: [
+      "นั่งบริเวณขอบเก้าอี้ที่มั่นคง เหยียดขาข้างหนึ่งไปด้านหน้า วางส้นเท้าบนพื้นและกระดกปลายเท้าขึ้น",
+      "วางมือทั้งสองข้างบนต้นขาอีกข้างที่งอตั้งฉากกับพื้น",
+      "ยืดหลังให้ตรงแล้วค่อยๆ โน้มตัวไปด้านหน้าเล็กน้อยจนรู้สึกตึงสบายที่ต้นขาด้านหลังและน่อง",
+      "ค้างไว้ 20–30 วินาที หายใจเข้าออกสม่ำเสมอ ทำข้างละ 3 รอบ วันละ 2 เซต",
+    ],
+    steps_en: [
+      "Sit near the front edge of a sturdy chair, extend one leg straight with heel on the floor and toes pointing up.",
+      "Rest both hands lightly on the opposite bent thigh for stable support.",
+      "Keeping your back straight, hinge forward slightly at your hips until you feel a gentle stretch behind thigh and calf.",
+      "Hold for 20–30 seconds while breathing comfortably; perform 3 reps per side, 2 sets/day.",
+    ],
+    dosage_badges: {
+      reps_th: "3 รอบ/ข้าง",
+      reps_en: "3 reps/side",
+      sets_th: "2 เซต",
+      sets_en: "2 sets",
+      hold_th: "ค้าง 20–30 วินาที",
+      hold_en: "Hold 20–30 sec",
+      freq_th: "2 เซต/วัน",
+      freq_en: "2 sets/day",
+    },
+  },
+  ex_knee_standing_hamstring_curl: {
+    precaution_th:
+      "ใช้มือจับพนักเก้าอี้หรือเคาน์เตอร์ให้มั่นคง ไม่งอเข่าเกิน 90 องศา และไม่แอ่นหลังขณะพับขา",
+    steps_th: [
+      "ยืนตัวตรงหลังพนักเก้าอี้หรือข้างเคาน์เตอร์ ใช้มือจับประคองให้มั่นคง",
+      "แนบต้นขาข้างที่ฝึกให้อยู่แนวเดียวกับขาอีกข้างโดยไม่ยื่นเข่าไปด้านหน้า",
+      "ค่อยๆ พับเข่างอส้นเท้าขึ้นไปด้านหลังช้าๆ จนหน้าแข้งขนานพื้น (ไม่เกิน 90 องศา)",
+      "ค่อยๆ วางเท้าลงช้าๆ ทำ 10–12 ครั้งต่อข้าง วันละ 2–3 เซต",
+    ],
+    steps_en: [
+      "Stand upright behind a sturdy chair or counter with both hands resting lightly for balance.",
+      "Keep both thighs aligned side-by-side without letting the exercise knee drift forward.",
+      "Slowly bend your knee to lift your heel toward your buttock up to at most 90 degrees.",
+      "Lower your foot smoothly back to the floor; complete 10–12 reps per leg for 2–3 sets.",
+    ],
+    dosage_badges: {
+      reps_th: "10–12 ครั้ง/ข้าง",
+      reps_en: "10–12 reps/leg",
+      sets_th: "2–3 เซต",
+      sets_en: "2–3 sets",
+      hold_th: "งอช้าๆ ≤90°",
+      hold_en: "Slow bend ≤90°",
+      freq_th: "2–3 เซต/วัน",
+      freq_en: "2–3 sets/day",
+    },
+  },
+  ex_hip_sidelying_abd: {
+    precaution_th:
+      "ปลายเท้าชี้ตรงไปด้านหน้า ไม่หมุนปลายเท้าขึ้นเพดานและไม่ปล่อยให้สะโพกหงายไปด้านหลัง",
+    steps_th: [
+      "นอนตะแคงทับข้างที่สบาย งอเข่าขาล่างเล็กน้อยเพื่อช่วยทรงตัว และเหยียดขาบนตรง",
+      "วางมืออีกข้างแตะพื้นด้านหน้าอกเพื่อกันลำตัวโคลงเคลง",
+      "เกร็งเข่าขาบนให้เหยียดตรง ให้ปลายเท้าชี้ไปข้างหน้า แล้วค่อยๆ ยกขาขึ้นด้านข้างประมาณ 30–40 องศา",
+      "ค่อยๆ ลดขาลงช้าๆ ทำ 10–12 ครั้งต่อข้าง วันละ 2–3 เซต",
+    ],
+    steps_en: [
+      "Lie on your side with the bottom knee slightly bent for balance and top leg fully straight.",
+      "Place your top hand lightly on the mat in front of your chest to keep hips stacked vertically.",
+      "Keep toes pointing straight forward (not upward) and lift the straight top leg 30–40 degrees.",
+      "Lower slowly with control; repeat 10–12 reps per side for 2–3 sets.",
+    ],
+    dosage_badges: {
+      reps_th: "10–12 ครั้ง/ข้าง",
+      reps_en: "10–12 reps/side",
+      sets_th: "2–3 เซต",
+      sets_en: "2–3 sets",
+      hold_th: "ยกช้าๆ 30–40°",
+      hold_en: "Lift 30–40°",
+      freq_th: "2–3 เซต/วัน",
+      freq_en: "2–3 sets/day",
+    },
+  },
+  ex_ankle_calf_raise: {
+    precaution_th:
+      "จับพนักเก้าอี้หรือเคาน์เตอร์เสมอตลอดเวลาที่ฝึก ขึ้นและลงอย่างช้าๆ ไม่กระแทกส้นเท้า",
+    steps_th: [
+      "ยืนตัวตรงด้านหลังเก้าอี้ที่มั่นคง วางเท้าทั้งสองข้างกว้างเท่าช่วงสะโพก มือจับพนักเก้าอี้",
+      "เขย่งส้นเท้าทั้งสองข้างขึ้นจากพื้นช้าๆ จนรู้สึกตึงที่กล้ามเนื้อน่อง",
+      "ค้างไว้ด้านบน 1–2 วินาที โดยไม่เกร็งข้อเข่าแอ่นไปด้านหลัง",
+      "ค่อยๆ วางส้นเท้าลงอย่างนุ่มนวล ทำ 12–15 ครั้งต่อเซต วันละ 2–3 เซต",
+    ],
+    steps_en: [
+      "Stand tall behind a sturdy chair or counter with feet flat hip-width apart and hands resting lightly.",
+      "Slowly rise onto the balls of both feet by lifting your heels smoothly upward.",
+      "Pause briefly for 1–2 seconds at the top without locking knees backward.",
+      "Lower your heels gently back down; repeat 12–15 reps for 2–3 sets.",
+    ],
+    dosage_badges: {
+      reps_th: "12–15 ครั้ง",
+      reps_en: "12–15 reps",
+      sets_th: "2–3 เซต",
+      sets_en: "2–3 sets",
+      hold_th: "ค้าง 1–2 วินาที",
+      hold_en: "Pause 1–2 sec",
+      freq_th: "2–3 เซต/วัน",
+      freq_en: "2–3 sets/day",
+    },
+  },
+  ex_knee_terminal_ext_band: {
+    precaution_th:
+      "ไม่กระชากเข่าแอ่นไปด้านหลังตอนเหยียดตรง ให้ควบคุมจังหวะตอนปล่อยเข่างอกลับมาอย่างช้าๆ",
+    steps_th: [
+      "คล้องยางยืดกับขาโต๊ะหรือเสาที่มั่นคง แล้วสอดขาข้างที่ฝึกเข้าไปให้ยางยืดพาดหลังข้อพับเข่า",
+      "ก้าวถอยหลังเล็กน้อยพอให้ยางยืดตึง ยืนงอเข่าข้างที่ฝึกประมาณ 20–30 องศา ส้นเท้าแตะพื้นตลอด",
+      "ออกแรงเกร็งกล้ามเนื้อต้นขาด้านหน้าดันเข่าให้เหยียดตรงต้านแรงยางยืด (ระวังไม่ให้เข่าแอ่น)",
+      "ค้าง 2 วินาทีแล้วค่อยๆ ผ่อนกลับ ทำ 12 ครั้งต่อข้าง วันละ 2–3 เซต",
+    ],
+    steps_en: [
+      "Anchor a resistance band safely around a sturdy post and loop it behind your exercise knee.",
+      "Step back until light tension is felt, keeping your heel flat on the floor with knee bent 20–30°.",
+      "Tighten your front thigh muscle to straighten the knee gently against band tension without hyperextending.",
+      "Hold for 2 seconds and slowly return; complete 12 reps per leg for 2–3 sets.",
+    ],
+    dosage_badges: {
+      reps_th: "12 ครั้ง/ข้าง",
+      reps_en: "12 reps/leg",
+      sets_th: "2–3 เซต",
+      sets_en: "2–3 sets",
+      hold_th: "ค้าง 2 วินาที",
+      hold_en: "Hold 2 sec",
+      freq_th: "2–3 เซต/วัน",
+      freq_en: "2–3 sets/day",
+    },
+  },
 };

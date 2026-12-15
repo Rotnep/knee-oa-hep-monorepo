@@ -523,5 +523,63 @@ describe("Full App shell integration", () => {
 
     repo.dispose();
   });
+
+  it("navigates to /exercises Exercise Library, filters Isolated vs Compound, and pins exercise for active patient", async () => {
+    expect(parseLocationToRoute("/exercises", "").moduleId).toBe(
+      "exercise-library"
+    );
+    expect(buildPathForRoute("exercise-library")).toBe("/exercises");
+
+    window.history.replaceState(null, "", "/exercises?patient=pat_somchai_01");
+    const repo = createLocalDataRepository({
+      storageKey: `test_exercises_${Date.now()}_${Math.random()}`,
+      enableDevBridge: false,
+    });
+
+    const { container } = render(
+      <DataRepositoryProvider repository={repo}>
+        <App />
+      </DataRepositoryProvider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId("exercise-library-module")).toBeTruthy();
+    });
+
+    // All 20 exercises render initially
+    expect(
+      container.querySelectorAll('[data-testid^="library-card-"]').length
+    ).toBe(20);
+
+    // Filter to Isolated movements only
+    fireEvent.click(screen.getByTestId("filter-movement-isolated"));
+    const isoCount = container.querySelectorAll(
+      '[data-testid^="library-card-"]'
+    ).length;
+    expect(isoCount).toBeGreaterThanOrEqual(10);
+    expect(isoCount).toBeLessThan(20);
+
+    // Filter to Compound movements only
+    fireEvent.click(screen.getByTestId("filter-movement-compound"));
+    const compCount = container.querySelectorAll(
+      '[data-testid^="library-card-"]'
+    ).length;
+    expect(compCount).toBeGreaterThanOrEqual(6);
+    expect(isoCount + compCount).toBe(20);
+
+    // Reset to All & Pin ex_knee_iso_quad for active patient Somchai
+    fireEvent.click(screen.getByTestId("filter-movement-all"));
+    fireEvent.click(screen.getByTestId("btn-pin-ex_knee_iso_quad"));
+
+    await waitFor(async () => {
+      const saved = await repo.getPTBaseline("pat_somchai_01");
+      expect(saved?.pt_absolute?.pinned_exercise_ids).toContain(
+        "ex_knee_iso_quad"
+      );
+    });
+
+    repo.dispose();
+  });
 });
+
 

@@ -4,9 +4,16 @@ import {
   CheckCircle2,
   Clock,
   Flame,
+  HeartPulse,
+  Lock,
   ShieldAlert,
+  SlidersHorizontal,
 } from "lucide-react";
-import type { ExerciseTier } from "@knee-oa/core-engine";
+import {
+  evaluateVitalSigns,
+  type ExerciseTier,
+  type PTBaselineAssessment,
+} from "@knee-oa/core-engine";
 import {
   STATUS_LABELS,
   TIER_DESCRIPTIONS,
@@ -117,7 +124,7 @@ export function TierBadge({
       <span
         className={`inline-flex items-center rounded-md border border-slate-200 bg-slate-50 font-medium text-slate-500 whitespace-nowrap ${sizeClass}`}
       >
-        {language === "th" ? "ยังไม่กำหนดระดับ (ตั้งต้นระดับ 1)" : "Unassessed (Default Tier 1)"}
+        {language === "th" ? "ยังไม่กำหนดระดับ" : "Ceiling not set"}
       </span>
     );
   }
@@ -152,5 +159,81 @@ export function AcuteSwellingBadge({
       <Flame className="h-3 w-3 shrink-0" />
       <span>{language === "th" ? "เข่าบวม/อุ่นร้อน" : "Acute Swelling"}</span>
     </span>
+  );
+}
+
+export function ClinicalBaselineBadges({
+  baseline,
+  language,
+}: {
+  baseline?: PTBaselineAssessment | null;
+  language: Language;
+}): React.ReactElement | null {
+  if (!baseline) return null;
+
+  const vitals = evaluateVitalSigns(baseline.pt_vital_signs ?? null);
+  const abs = baseline.pt_absolute;
+  const hasHold = Boolean(abs?.clinical_hold);
+  const hasOverride = Boolean(
+    (abs?.movement_restriction && abs.movement_restriction !== "none") ||
+      (abs?.pinned_exercise_ids && abs.pinned_exercise_ids.length > 0) ||
+      (abs?.excluded_exercise_ids && abs.excluded_exercise_ids.length > 0) ||
+      abs?.use_pinned_only
+  );
+
+  if (
+    vitals.status !== "danger" &&
+    vitals.status !== "caution" &&
+    !hasHold &&
+    !hasOverride
+  ) {
+    return null;
+  }
+
+  return (
+    <>
+      {vitals.status === "danger" && (
+        <span
+          data-testid="badge-vital-danger"
+          className="inline-flex items-center gap-1 rounded-full border border-[#FCA5A5] bg-[#FEF2F2] px-2 py-0.5 text-[11px] font-semibold text-[#DC2626] whitespace-nowrap"
+        >
+          <HeartPulse className="h-3 w-3 shrink-0" />
+          <span>
+            {language === "th" ? "สัญญาณชีพอันตราย" : "Vital Danger"}
+          </span>
+        </span>
+      )}
+      {vitals.status === "caution" && (
+        <span
+          data-testid="badge-vital-caution"
+          className="inline-flex items-center gap-1 rounded-full border border-[#FCD34D] bg-[#FFFBEB] px-2 py-0.5 text-[11px] font-semibold text-[#B45309] whitespace-nowrap"
+        >
+          <HeartPulse className="h-3 w-3 shrink-0" />
+          <span>
+            {language === "th" ? "เฝ้าระวังสัญญาณชีพ" : "Vital Caution"}
+          </span>
+        </span>
+      )}
+      {hasHold && (
+        <span
+          data-testid="badge-pt-hold"
+          className="inline-flex items-center gap-1 rounded-full border border-[#FCA5A5] bg-[#FEF2F2] px-2 py-0.5 text-[11px] font-semibold text-[#DC2626] whitespace-nowrap"
+        >
+          <Lock className="h-3 w-3 shrink-0" />
+          <span>{language === "th" ? "PT สั่งพักฝึก" : "PT Hold"}</span>
+        </span>
+      )}
+      {hasOverride && (
+        <span
+          data-testid="badge-pt-override"
+          className="inline-flex items-center gap-1 rounded-full border border-teal-200 bg-teal-50 px-2 py-0.5 text-[11px] font-semibold text-teal-800 whitespace-nowrap"
+        >
+          <SlidersHorizontal className="h-3 w-3 shrink-0" />
+          <span>
+            {language === "th" ? "คำสั่ง PT เฉพาะ" : "PT Override"}
+          </span>
+        </span>
+      )}
+    </>
   );
 }

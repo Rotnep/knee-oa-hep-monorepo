@@ -83,18 +83,30 @@ export function ExerciseCard({
     >
       {/* Header: Exercise Number, Tier Pill, Title & Subtitle */}
       <div className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <span className="inline-flex items-center rounded-full border-2 border-[#0F766E] bg-[#F0FDFA] px-4 py-1.5 font-bold text-[#115E59] text-[1em]">
             {language === "th"
               ? `ท่าที่ ${index + 1}`
               : `Exercise ${index + 1}`}
           </span>
-          <span
-            data-testid={`exercise-tier-pill-${exercise.id}`}
-            className="inline-flex items-center rounded-full border-2 border-[#CBD5E1] bg-[#F8FAFC] px-4 py-1.5 font-bold text-[#111827] text-[1em]"
-          >
-            {language === "th" ? tierMeta.short_th : tierMeta.short_en}
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            {(exercise.pt_pinned || exercise.pt_custom_dosage_applied) && (
+              <span
+                data-testid={`pt-customized-pill-${exercise.id}`}
+                className="inline-flex items-center rounded-full border-2 border-[#0F766E] bg-[#0F766E] px-3.5 py-1.5 font-bold text-white text-[0.95em]"
+              >
+                {language === "th"
+                  ? "ปรับเฉพาะคุณโดยนักกายภาพฯ"
+                  : "Customized by Your PT"}
+              </span>
+            )}
+            <span
+              data-testid={`exercise-tier-pill-${exercise.id}`}
+              className="inline-flex items-center rounded-full border-2 border-[#CBD5E1] bg-[#F8FAFC] px-4 py-1.5 font-bold text-[#111827] text-[1em]"
+            >
+              {language === "th" ? tierMeta.short_th : tierMeta.short_en}
+            </span>
+          </div>
         </div>
 
         <div className="space-y-1">

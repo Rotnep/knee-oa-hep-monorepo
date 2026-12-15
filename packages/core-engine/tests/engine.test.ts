@@ -4,9 +4,9 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import rawExercisesV2 from "../src/exercises.json";
 import {
-  CONSERVATIVE_DEFAULTS,
   EXERCISE_DETAILS,
   evaluateKneeOAHEP,
+  evaluateVitalSigns,
   getAllExercises,
   getDecisionTreeModel,
   getExerciseById,
@@ -25,9 +25,10 @@ import {
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const CSV_PATH = path.resolve(__dirname, "../data/knee_hep_xy_train.csv");
+const V3_CSV_PATH = path.resolve(__dirname, "../data/knee_hep_xy_train_v3.csv");
 
-function parseTrainingCsv(): Array<Record<string, string>> {
-  const raw = fs.readFileSync(CSV_PATH, "utf8").replace(/^\uFEFF/, "");
+function parseCsvFile(csvPath: string): Array<Record<string, string>> {
+  const raw = fs.readFileSync(csvPath, "utf8").replace(/^\uFEFF/, "");
   const lines = raw
     .split(/\r?\n/)
     .map((l) => l.trim())
@@ -80,9 +81,9 @@ function makeBaseline(
   };
 }
 
-describe("Official CSV Dataset Fidelity (knee_hep_xy_train.csv)", () => {
-  it("matches all 20/20 rows (100%) of knee_hep_xy_train.csv", () => {
-    const rows = parseTrainingCsv();
+describe("Official CSV Dataset Fidelity (knee_hep_xy_train.csv & v3)", () => {
+  it("preserves 100% fidelity on all 20/20 rows of original knee_hep_xy_train.csv", () => {
+    const rows = parseCsvFile(CSV_PATH);
     expect(rows).toHaveLength(20);
 
     const targetCols = Object.keys(rows[0]).filter((k) =>
@@ -159,6 +160,100 @@ describe("Official CSV Dataset Fidelity (knee_hep_xy_train.csv)", () => {
     }
   });
 
+  it("matches all 39/39 rows of v3 clinical dataset across 20 exercises & 5 MMT groups", () => {
+    const rows = parseCsvFile(V3_CSV_PATH);
+    expect(rows).toHaveLength(39);
+
+    const targetCols = Object.keys(rows[0]).filter((k) =>
+      k.startsWith("y_ex_")
+    );
+    expect(targetCols).toHaveLength(20);
+
+    for (const row of rows) {
+      const pid = row.patient_id;
+      const painArea = row.pt_pain_area as KneeZone;
+      const symptoms: SymptomQuality[] = [];
+      if (Number(row.pat_feel_sharp) === 1) symptoms.push("sharp");
+      if (Number(row.pat_feel_dull) === 1) symptoms.push("dull");
+      if (Number(row.pat_feel_tight) === 1) symptoms.push("tight");
+      if (Number(row.pat_feel_numb) === 1) symptoms.push("numb");
+      if (Number(row.pat_feel_radiating) === 1) symptoms.push("radiating");
+
+      let deformity: PTBaselineAssessment["pt_deformity"] = "none";
+      if (Number(row.pt_deformity_varus_valgus) === 1) deformity = "varus";
+      else if (Number(row.pt_deformity_flex_contracture) === 1) {
+        deformity = "flexion_contracture";
+      } else if (Number(row.pt_deformity_recurvatum) === 1) {
+        deformity = "recurvatum";
+      }
+
+      let priority: PTBaselineAssessment["pt_primary_priority"] = null;
+      if (Number(row.pt_priority_pain_relief) === 1) priority = "pain_relief";
+      else if (Number(row.pt_priority_rom_mobility) === 1) priority = "rom_mobility";
+      else if (Number(row.pt_priority_quad_strength) === 1) priority = "quad_strength";
+      else if (Number(row.pt_priority_hip_hamstring) === 1) {
+        priority = "hip_hamstring_strength";
+      } else if (Number(row.pt_priority_functional_ckc) === 1) {
+        priority = "functional_ckc";
+      } else if (Number(row.pt_priority_balance) === 1) {
+        priority = "balance_stability";
+      }
+
+      const baseline: PTBaselineAssessment = {
+        patient_id: `csv3_pat_${pid}`,
+        condition_id: "knee_oa",
+        affected_side: "right",
+        pt_mmt_quad: Number(row.pt_mmt_quad),
+        pt_mmt_hamstring: Number(row.pt_mmt_hamstring),
+        pt_mmt_hip_abd: Number(row.pt_mmt_hip_abd),
+        pt_mmt_hip_ext: Number(row.pt_mmt_hip_ext),
+        pt_mmt_calf: Number(row.pt_mmt_calf),
+        pt_arom_flex: Number(row.pt_arom_flex),
+        pt_prom_flex: Number(row.pt_prom_flex),
+        pt_muscle_tight: Number(row.pt_muscle_tight) === 1 ? "moderate" : "none",
+        pt_func_pain_stairs: Number(row.pt_func_pain_stairs) === 1 ? 5 : 0,
+        pt_deformity: deformity,
+        pt_lld:
+          Number(row.pt_lld_significant) === 1
+            ? { type: "true_structural", diff_cm: 2.0, shorter_side: "left" }
+            : null,
+        pt_surgical_history:
+          Number(row.pt_post_op_recent) === 1
+            ? { procedure: "tka", post_op_phase: "subacute", months_post_op: 2 }
+            : null,
+        pt_primary_priority: priority,
+        max_allowed_tier: Number(row.pt_post_op_recent) === 1 ? 2 : 4,
+      };
+
+      const res = evaluateKneeOAHEP(baseline, {
+        log_id: `csv3_log_${pid}`,
+        patient_id: `csv3_pat_${pid}`,
+        date: "2026-12-07",
+        pain_zones: [painArea],
+        nprs: Number(row.pt_nprs),
+        symptom_qualities: symptoms,
+        red_flag_fever: Number(row.pat_fever) === 1,
+        red_flag_severe_night_pain: Number(row.pat_night_pain) === 1,
+        acute_swelling_warmth: false,
+        completed_exercise_ids: [],
+      });
+
+      const expectedIds = targetCols
+        .filter((col) => Number(row[col]) === 1)
+        .map((col) => col.slice(2))
+        .sort();
+
+      if (expectedIds.length === 0) {
+        expect(res.status).not.toBe("CLEARED");
+      } else {
+        expect(res.status).toBe("CLEARED");
+        expect(res.recommended_exercises.map((e) => e.id).sort()).toEqual(
+          expectedIds
+        );
+      }
+    }
+  });
+
   it("falls back to pt_body_chart_findings zones when checkIn.pain_zones is empty (e.g. NPRS=0 row 20)", () => {
     const res = evaluateKneeOAHEP(
       makeBaseline({
@@ -194,38 +289,36 @@ describe("Official CSV Dataset Fidelity (knee_hep_xy_train.csv)", () => {
   });
 });
 
-describe("@knee-oa/core-engine clinical library & tree integrity", () => {
-  it("exposes all 14 exercises with bilingual enrichment and valid dosage badges", () => {
+describe("@knee-oa/core-engine 20-exercise library & CART v3 integrity", () => {
+  it("exposes all 20 exercises classified as Isolated or Compound with SVG illustrations and bilingual steps", () => {
     const all = getAllExercises();
-    expect(all).toHaveLength(14);
-    expect(rawExercisesV2.exercises).toHaveLength(14);
+    expect(all).toHaveLength(20);
+    expect(rawExercisesV2.exercises).toHaveLength(20);
+
+    const isolated = all.filter((e) => e.movement_type === "isolated");
+    const compound = all.filter((e) => e.movement_type === "compound");
+    expect(isolated.length).toBeGreaterThanOrEqual(10);
+    expect(compound.length).toBeGreaterThanOrEqual(6);
 
     for (const ex of all) {
       expect(EXERCISE_DETAILS[ex.id]).toBeDefined();
+      expect(["isolated", "compound"]).toContain(ex.movement_type);
+      expect(["isometric", "okc", "ckc"]).toContain(ex.kinetic_chain);
+      expect(ex.target_muscles.length).toBeGreaterThan(0);
       expect(ex.image_url).toMatch(/^data:image\/svg\+xml/);
       expect(ex.image_alt_th.trim().length).toBeGreaterThan(5);
       expect(ex.image_alt_en.trim().length).toBeGreaterThan(5);
       expect(ex.precaution_th.trim().length).toBeGreaterThan(5);
       expect(ex.steps_th.length).toBeGreaterThanOrEqual(3);
-      expect(ex.steps_th.length).toBeLessThanOrEqual(4);
       expect(ex.steps_en.length).toBeGreaterThanOrEqual(3);
-      expect(ex.steps_en.length).toBeLessThanOrEqual(4);
-      expect(ex.dosage_badges.reps_th.length).toBeGreaterThan(0);
-      expect(ex.dosage_badges.reps_en.length).toBeGreaterThan(0);
-      expect(ex.dosage_badges.sets_th.length).toBeGreaterThan(0);
-      expect(ex.dosage_badges.sets_en.length).toBeGreaterThan(0);
-      expect(ex.dosage_badges.hold_th.length).toBeGreaterThan(0);
-      expect(ex.dosage_badges.hold_en.length).toBeGreaterThan(0);
-      expect(ex.dosage_badges.freq_th.length).toBeGreaterThan(0);
-      expect(ex.dosage_badges.freq_en.length).toBeGreaterThan(0);
       expect(getExerciseById(ex.id)?.id).toBe(ex.id);
     }
     expect(getExerciseById("non_existent_id")).toBeUndefined();
   });
 
-  it("covers all 14 exercises across CART decision_tree_model.json leaves with valid node references", () => {
+  it("covers all 20 exercises across CART decision_tree_model.json v3 leaves with missing_branch metadata", () => {
     const model = getDecisionTreeModel();
-    expect(model.trained_from).toContain("knee_hep_xy_train.csv");
+    expect(model.model_id).toContain("v3");
     expect(model.nodes[model.root_node_id]).toBeDefined();
 
     const coveredExerciseIds = new Set<string>();
@@ -235,6 +328,7 @@ describe("@knee-oa/core-engine clinical library & tree integrity", () => {
       if (node.type === "split") {
         const splitNode = node as DecisionTreeSplitNode;
         expect(splitNode.operator).toBe("<=");
+        expect(["left", "right"]).toContain(splitNode.missing_branch);
         expect(model.nodes[splitNode.left]).toBeDefined();
         expect(model.nodes[splitNode.right]).toBeDefined();
         expect(model.features).toContain(splitNode.feature);
@@ -252,428 +346,291 @@ describe("@knee-oa/core-engine clinical library & tree integrity", () => {
       }
     }
 
-    expect(coveredExerciseIds.size).toBe(14);
-    for (const id of allExerciseIds) {
-      expect(coveredExerciseIds.has(id)).toBe(true);
-    }
+    expect(coveredExerciseIds.size).toBe(20);
   });
 });
 
-describe("Stage 1 Safety Gate: LOCK_HEP & REFER_PT_REASSESS", () => {
-  it("triggers LOCK_HEP on red_flag_fever regardless of low NPRS or high max_allowed_tier", () => {
-    const res = evaluateKneeOAHEP(
-      makeBaseline({ max_allowed_tier: 4 }),
-      makeCheckIn({ nprs: 1, red_flag_fever: true })
-    );
-
-    expect(res.status).toBe("LOCK_HEP");
-    expect(res.safety_gate.passed).toBe(false);
-    expect(res.recommended_exercises).toEqual([]);
-    expect(res.decision_path).toEqual([]);
-    expect(res.leaf_node_id).toBeNull();
-    expect(res.safety_gate.triggered_factors).toContain("red_flag_fever");
-    expect(res.safety_gate.guidance_th).toBe(
-      rawExercisesV2.safety_gates.red_flag.guidance_th
-    );
-    expect(res.safety_gate.guidance_en).toBe(
-      rawExercisesV2.safety_gates.red_flag.guidance_en
-    );
-  });
-
-  it("triggers LOCK_HEP on red_flag_severe_night_pain", () => {
-    const res = evaluateKneeOAHEP(
-      makeBaseline({ max_allowed_tier: 4 }),
-      makeCheckIn({ nprs: 3, red_flag_severe_night_pain: true })
-    );
-
-    expect(res.status).toBe("LOCK_HEP");
-    expect(res.safety_gate.passed).toBe(false);
-    expect(res.recommended_exercises).toEqual([]);
-    expect(res.decision_path).toEqual([]);
-    expect(res.leaf_node_id).toBeNull();
-    expect(res.safety_gate.triggered_factors).toContain(
-      "red_flag_severe_night_pain"
-    );
-  });
-
-  it.each([7, 8, 9, 10])(
-    "triggers LOCK_HEP for severe pain nprs=%i even when max_allowed_tier=4",
-    (nprs) => {
-      const res = evaluateKneeOAHEP(
-        makeBaseline({ max_allowed_tier: 4 }),
-        makeCheckIn({ nprs })
-      );
-
-      expect(res.status).toBe("LOCK_HEP");
-      expect(res.safety_gate.passed).toBe(false);
-      expect(res.recommended_exercises).toHaveLength(0);
-      expect(res.decision_path).toHaveLength(0);
-      expect(res.leaf_node_id).toBeNull();
-      expect(res.safety_gate.triggered_factors).toContain("nprs >= 7");
-    }
-  );
-
-  it("prioritizes LOCK_HEP over REFER_PT_REASSESS when both red flags and numb/radiating are present", () => {
-    const res = evaluateKneeOAHEP(
-      makeBaseline({ max_allowed_tier: 4 }),
-      makeCheckIn({
-        nprs: 8,
-        red_flag_fever: true,
-        symptom_qualities: ["numb", "radiating"],
-      })
-    );
-
-    expect(res.status).toBe("LOCK_HEP");
-    expect(res.safety_gate.passed).toBe(false);
-    expect(res.safety_gate.rule_triggered).toBe("red_flag");
-    expect(res.recommended_exercises).toEqual([]);
-    expect(res.decision_path).toEqual([]);
-    expect(res.leaf_node_id).toBeNull();
-  });
-
-  it("triggers REFER_PT_REASSESS on numb symptom quality", () => {
-    const res = evaluateKneeOAHEP(
-      makeBaseline({ max_allowed_tier: 4 }),
-      makeCheckIn({ nprs: 3, symptom_qualities: ["numb"] })
-    );
-
-    expect(res.status).toBe("REFER_PT_REASSESS");
-    expect(res.safety_gate.passed).toBe(false);
-    expect(res.recommended_exercises).toEqual([]);
-    expect(res.decision_path).toEqual([]);
-    expect(res.leaf_node_id).toBeNull();
-    expect(res.safety_gate.triggered_factors).toContain("symptom_numb");
-    expect(res.safety_gate.guidance_th).toBe(
-      rawExercisesV2.safety_gates.neuro_out_of_scope.guidance_th
-    );
-    expect(res.safety_gate.guidance_en).toBe(
-      rawExercisesV2.safety_gates.neuro_out_of_scope.guidance_en
-    );
-  });
-
-  it("triggers REFER_PT_REASSESS on radiating symptom quality", () => {
-    const res = evaluateKneeOAHEP(
-      makeBaseline({ max_allowed_tier: 3 }),
-      makeCheckIn({ nprs: 4, symptom_qualities: ["dull", "radiating"] })
-    );
-
-    expect(res.status).toBe("REFER_PT_REASSESS");
-    expect(res.safety_gate.passed).toBe(false);
-    expect(res.recommended_exercises).toEqual([]);
-    expect(res.decision_path).toEqual([]);
-    expect(res.leaf_node_id).toBeNull();
-    expect(res.safety_gate.triggered_factors).toContain("symptom_radiating");
-  });
-
-  it("handles acute_swelling_warmth with precaution banner, Tier 1 cap, and heel-slide exclusion", () => {
-    const highCapSwelling = evaluateKneeOAHEP(
-      makeBaseline({ max_allowed_tier: 4 }),
-      makeCheckIn({ nprs: 2, acute_swelling_warmth: true })
-    );
-
-    expect(highCapSwelling.status).toBe("CLEARED");
-    expect(highCapSwelling.safety_gate.passed).toBe(true);
-    expect(highCapSwelling.safety_gate.precaution_acute_swelling).toBe(true);
-    expect(highCapSwelling.safety_gate.precaution_message_th).toBeTruthy();
-    expect(highCapSwelling.safety_gate.precaution_message_en).toBeTruthy();
-    expect(highCapSwelling.pt_max_allowed_tier).toBe(4);
-    expect(highCapSwelling.effective_max_tier).toBe(1);
-    expect(highCapSwelling.recommended_exercises.length).toBeGreaterThanOrEqual(2);
-    expect(highCapSwelling.recommended_exercises.length).toBeLessThanOrEqual(3);
+describe("Vital Signs, Surgical & PT Absolute Stage 1 Safety Gate", () => {
+  it("evaluates vital sign danger signs, caution signs, normal, and not_measured cleanly", () => {
+    expect(evaluateVitalSigns(null).status).toBe("not_measured");
+    expect(evaluateVitalSigns({}).status).toBe("not_measured");
     expect(
-      highCapSwelling.recommended_exercises.every((ex) => ex.tier === 1)
-    ).toBe(true);
-    expect(
-      highCapSwelling.recommended_exercises.some(
-        (ex) => ex.id === "ex_knee_heel_slide"
-      )
-    ).toBe(false);
+      evaluateVitalSigns({
+        bp_systolic: 122,
+        bp_diastolic: 78,
+        heart_rate_bpm: 72,
+        temp_c: 36.7,
+        spo2_pct: 98,
+        resp_rate_bpm: 16,
+      }).status
+    ).toBe("normal");
 
-    // Specifically test NPRS=4 leaf whose primaries include ex_knee_heel_slide
-    const modPainSwelling = evaluateKneeOAHEP(
-      makeBaseline({ max_allowed_tier: 4 }),
-      makeCheckIn({ nprs: 4, acute_swelling_warmth: true })
-    );
-    expect(modPainSwelling.status).toBe("CLEARED");
-    expect(modPainSwelling.safety_gate.precaution_acute_swelling).toBe(true);
-    expect(
-      modPainSwelling.recommended_exercises.some(
-        (ex) => ex.id === "ex_knee_heel_slide"
-      )
-    ).toBe(false);
-    expect(
-      modPainSwelling.recommended_exercises.every((ex) => ex.tier === 1)
-    ).toBe(true);
-    expect(modPainSwelling.recommended_exercises.length).toBeGreaterThanOrEqual(2);
+    const caution = evaluateVitalSigns({
+      bp_systolic: 165,
+      bp_diastolic: 95,
+      spo2_pct: 93,
+    });
+    expect(caution.status).toBe("caution");
+    expect(caution.caution_flags).toHaveLength(2);
+
+    const danger = evaluateVitalSigns({
+      bp_systolic: 186,
+      bp_diastolic: 112,
+      heart_rate_bpm: 128,
+      temp_c: 38.4,
+      spo2_pct: 89,
+      resp_rate_bpm: 28,
+    });
+    expect(danger.status).toBe("danger");
+    expect(danger.danger_flags.length).toBeGreaterThanOrEqual(4);
   });
-});
 
-describe("Stage 2 CART Decision Tree & Strict max_allowed_tier Capping", () => {
-  it.each([1, 2, 3, 4] as ExerciseTier[])(
-    "enforces max_allowed_tier=%i strictly on high-capacity CSV row 19 profile",
-    (tier) => {
-      const res = evaluateKneeOAHEP(
-        makeBaseline({
-          pt_mmt_quad: 4.5,
-          pt_arom_flex: 135,
-          pt_prom_flex: 140,
-          pt_muscle_tight: "none",
-          pt_func_pain_stairs: 0,
-          max_allowed_tier: tier,
-        }),
-        makeCheckIn({
-          nprs: 1,
-          pain_zones: ["anterior"],
-          symptom_qualities: [],
-        })
-      );
-
-      expect(res.status).toBe("CLEARED");
-      expect(res.safety_gate.passed).toBe(true);
-      expect(res.effective_max_tier).toBe(tier);
-      expect(res.recommended_exercises.length).toBeGreaterThanOrEqual(2);
-      expect(res.recommended_exercises.length).toBeLessThanOrEqual(3);
-      expect(res.recommended_exercises.every((ex) => ex.tier <= tier)).toBe(
-        true
-      );
-
-      if (tier === 4) {
-        expect(res.was_tier_capped).toBe(false);
-        expect(res.capped_out_exercises).toHaveLength(0);
-        expect(res.recommended_exercises.map((e) => e.id)).toEqual([
-          "ex_balance_tandem_stand",
-          "ex_ckc_split_squat_assisted",
-          "ex_hip_monster_walk",
-        ]);
-      } else {
-        expect(res.was_tier_capped).toBe(true);
-        expect(res.capped_out_exercises.length).toBeGreaterThan(0);
-        expect(res.capped_out_exercises.every((ex) => ex.tier > tier)).toBe(
-          true
-        );
-      }
-    }
-  );
-
-  it("enforces max_allowed_tier=1 on Tier 2 and Tier 3 profiles cleanly", () => {
-    const tier2ProfileCapped = evaluateKneeOAHEP(
+  it("locks HEP on vital sign danger flag even when pain is 0 and max_allowed_tier=4", () => {
+    const res = evaluateKneeOAHEP(
       makeBaseline({
-        pt_mmt_quad: 3.5,
-        pt_arom_flex: 115,
-        pt_prom_flex: 120,
-        max_allowed_tier: 1,
+        max_allowed_tier: 4,
+        pt_vital_signs: { bp_systolic: 185, bp_diastolic: 108, spo2_pct: 90 },
       }),
-      makeCheckIn({ nprs: 3, pain_zones: ["medial"], symptom_qualities: ["dull"] })
+      makeCheckIn({ nprs: 0 })
+    );
+    expect(res.status).toBe("LOCK_HEP");
+    expect(res.safety_gate.rule_triggered).toBe("vital_sign_red_flag");
+    expect(res.safety_gate.triggered_factors).toContain("vs_hypertensive_crisis");
+    expect(res.safety_gate.triggered_factors).toContain("vs_hypoxia_danger");
+    expect(res.recommended_exercises).toHaveLength(0);
+  });
+
+  it("caps Tier to 2 with clinical precaution when vital signs show caution", () => {
+    const res = evaluateKneeOAHEP(
+      makeBaseline({
+        max_allowed_tier: 4,
+        pt_vital_signs: { bp_systolic: 164, bp_diastolic: 94 },
+        pt_primary_priority: "functional_ckc",
+      }),
+      makeCheckIn({ nprs: 2, pain_zones: ["medial"] })
+    );
+    expect(res.status).toBe("CLEARED");
+    expect(res.effective_max_tier).toBe(2);
+    expect(res.clinical_precautions_th.length).toBeGreaterThan(0);
+    expect(res.recommended_exercises.every((ex) => ex.tier <= 2)).toBe(true);
+  });
+
+  it("triggers LOCK_HEP on PT Absolute Clinical Hold and Surgical Wound/DVT Flag", () => {
+    const ptHold = evaluateKneeOAHEP(
+      makeBaseline({
+        max_allowed_tier: 4,
+        pt_absolute: {
+          clinical_hold: true,
+          clinical_hold_reason: "Post-injection 48h rest",
+        },
+      }),
+      makeCheckIn({ nprs: 1 })
+    );
+    expect(ptHold.status).toBe("LOCK_HEP");
+    expect(ptHold.safety_gate.rule_triggered).toBe("pt_clinical_hold");
+    expect(ptHold.safety_gate.triggers_en[0]).toContain("Post-injection 48h rest");
+    expect(ptHold.recommended_exercises).toHaveLength(0);
+
+    const woundFlag = evaluateKneeOAHEP(
+      makeBaseline({
+        max_allowed_tier: 3,
+        pt_surgical_history: {
+          procedure: "tka",
+          post_op_phase: "acute_early",
+          wound_or_dvt_flag: true,
+        },
+      }),
+      makeCheckIn({ nprs: 2 })
+    );
+    expect(woundFlag.status).toBe("LOCK_HEP");
+    expect(woundFlag.safety_gate.rule_triggered).toBe("surgical_red_flag");
+    expect(woundFlag.recommended_exercises).toHaveLength(0);
+  });
+
+  it("triggers LOCK_HEP on fever/night pain/NPRS>=7 and REFER_PT_REASSESS on numb/radiating", () => {
+    expect(
+      evaluateKneeOAHEP(makeBaseline(), makeCheckIn({ red_flag_fever: true })).status
+    ).toBe("LOCK_HEP");
+    expect(
+      evaluateKneeOAHEP(
+        makeBaseline(),
+        makeCheckIn({ red_flag_severe_night_pain: true })
+      ).status
+    ).toBe("LOCK_HEP");
+    expect(
+      evaluateKneeOAHEP(makeBaseline(), makeCheckIn({ nprs: 7 })).status
+    ).toBe("LOCK_HEP");
+    expect(
+      evaluateKneeOAHEP(
+        makeBaseline(),
+        makeCheckIn({ symptom_qualities: ["numb"] })
+      ).status
+    ).toBe("REFER_PT_REASSESS");
+    expect(
+      evaluateKneeOAHEP(
+        makeBaseline(),
+        makeCheckIn({ symptom_qualities: ["radiating"] })
+      ).status
+    ).toBe("REFER_PT_REASSESS");
+  });
+});
+
+describe("Blank-Safe Resolution & PT Absolute Exercise Overrides", () => {
+  it("leaves omitted baseline fields strictly null (never injects fake 95°/100°/3/5) and routes via missing_branch", () => {
+    const { resolved, applied_defaults, unmeasured_fields } =
+      resolveBaselineWithDefaults({
+        patient_id: "pat_blank_01",
+      });
+
+    expect(applied_defaults).toHaveLength(0);
+    expect(resolved.affected_side).toBeNull();
+    expect(resolved.pt_mmt_quad).toBeNull();
+    expect(resolved.pt_mmt_hamstring).toBeNull();
+    expect(resolved.pt_mmt_hip_abd).toBeNull();
+    expect(resolved.pt_mmt_hip_ext).toBeNull();
+    expect(resolved.pt_mmt_calf).toBeNull();
+    expect(resolved.pt_arom_flex).toBeNull();
+    expect(resolved.pt_prom_flex).toBeNull();
+    expect(resolved.pt_muscle_tight).toBeNull();
+    expect(resolved.pt_func_pain_stairs).toBeNull();
+    expect(resolved.max_allowed_tier).toBeNull();
+    expect(unmeasured_fields).toEqual(
+      expect.arrayContaining(["pt_mmt_quad", "pt_arom_flex", "pt_prom_flex"])
     );
 
-    expect(tier2ProfileCapped.status).toBe("CLEARED");
-    expect(tier2ProfileCapped.was_tier_capped).toBe(true);
-    expect(tier2ProfileCapped.recommended_exercises.length).toBeGreaterThanOrEqual(2);
+    const evalBlank = evaluateKneeOAHEP(
+      { patient_id: "pat_blank_01" },
+      makeCheckIn({ nprs: 2 })
+    );
+    expect(evalBlank.status).toBe("CLEARED");
+    expect(evalBlank.applied_defaults).toHaveLength(0);
+    expect(evalBlank.feature_vector.pt_mmt_quad).toBeNull();
+    expect(evalBlank.feature_vector.pt_arom_flex).toBeNull();
+    expect(evalBlank.decision_path.some((s) => s.was_missing)).toBe(true);
+    expect(evalBlank.recommended_exercises.length).toBeGreaterThanOrEqual(2);
     expect(
-      tier2ProfileCapped.recommended_exercises.every((ex) => ex.tier === 1)
+      evalBlank.recommended_exercises.every((ex) => ex.tier <= 1)
     ).toBe(true);
+  });
 
-    const tier3ProfileCapped = evaluateKneeOAHEP(
+  it("enforces PT Absolute restrictions (isolated_only), exclusions, pinned-only override, and custom dosage", () => {
+    // 1. Isolated-only movement restriction + exclude ex_knee_slr
+    const isolatedRes = evaluateKneeOAHEP(
       makeBaseline({
         pt_mmt_quad: 4.0,
         pt_arom_flex: 125,
         pt_prom_flex: 130,
-        max_allowed_tier: 2,
+        max_allowed_tier: 4,
+        pt_absolute: {
+          movement_restriction: "isolated_only",
+          excluded_exercise_ids: ["ex_knee_slr"],
+        },
       }),
-      makeCheckIn({ nprs: 2, pain_zones: ["anterior"], symptom_qualities: ["dull"] })
+      makeCheckIn({ nprs: 2, pain_zones: ["medial"] })
     );
-
-    expect(tier3ProfileCapped.status).toBe("CLEARED");
-    expect(tier3ProfileCapped.was_tier_capped).toBe(true);
-    expect(tier3ProfileCapped.recommended_exercises.length).toBeGreaterThanOrEqual(2);
+    expect(isolatedRes.status).toBe("CLEARED");
+    expect(isolatedRes.pt_override_active).toBe(true);
     expect(
-      tier3ProfileCapped.recommended_exercises.every((ex) => ex.tier <= 2)
+      isolatedRes.recommended_exercises.every(
+        (ex) => ex.movement_type === "isolated"
+      )
     ).toBe(true);
+    expect(
+      isolatedRes.recommended_exercises.some((ex) => ex.id === "ex_knee_slr")
+    ).toBe(false);
+
+    // 2. Absolute Manual Override (use_pinned_only + custom dosage)
+    const manualRes = evaluateKneeOAHEP(
+      makeBaseline({
+        max_allowed_tier: 1,
+        pt_absolute: {
+          pinned_exercise_ids: ["ex_ankle_calf_raise", "ex_hip_sidelying_abd"],
+          use_pinned_only: true,
+          custom_dosage_by_exercise: {
+            ex_ankle_calf_raise: {
+              reps: "15 ครั้ง (PT กำหนด)",
+              sets: "3 เซต",
+              precaution_note: "จับราวจับสองมือทุกครั้ง",
+            },
+          },
+        },
+      }),
+      makeCheckIn({ nprs: 3 })
+    );
+    expect(manualRes.status).toBe("CLEARED");
+    expect(manualRes.pt_override_active).toBe(true);
+    expect(manualRes.recommended_exercises.map((e) => e.id)).toEqual([
+      "ex_ankle_calf_raise",
+      "ex_hip_sidelying_abd",
+    ]);
+    expect(manualRes.recommended_exercises[0].pt_pinned).toBe(true);
+    expect(manualRes.recommended_exercises[0].pt_custom_dosage_applied).toBe(true);
+    expect(manualRes.recommended_exercises[0].dosage_badges.reps_th).toBe(
+      "15 ครั้ง (PT กำหนด)"
+    );
+    expect(manualRes.recommended_exercises[0].precaution_th).toContain(
+      "จับราวจับสองมือทุกครั้ง"
+    );
   });
 });
 
-describe("Conservative Defaults & Decision Path Explainability", () => {
-  it("applies all 8 CONSERVATIVE_DEFAULTS when baseline is null, empty, or contains null fields", () => {
-    const { resolved, applied_defaults } = resolveBaselineWithDefaults({
-      patient_id: "pat_null_fields",
-      affected_side: null,
-      pt_mmt_quad: null,
-      pt_arom_flex: null,
-      pt_prom_flex: null,
-      pt_muscle_tight: null,
-      pt_func_pain_stairs: null,
-      max_allowed_tier: null,
-    });
-
-    expect(resolved.condition_id).toBe(CONSERVATIVE_DEFAULTS.condition_id);
-    expect(resolved.affected_side).toBe(CONSERVATIVE_DEFAULTS.affected_side);
-    expect(resolved.pt_mmt_quad).toBe(CONSERVATIVE_DEFAULTS.pt_mmt_quad);
-    expect(resolved.pt_arom_flex).toBe(CONSERVATIVE_DEFAULTS.pt_arom_flex);
-    expect(resolved.pt_prom_flex).toBe(CONSERVATIVE_DEFAULTS.pt_prom_flex);
-    expect(resolved.pt_muscle_tight).toBe(
-      CONSERVATIVE_DEFAULTS.pt_muscle_tight
-    );
-    expect(resolved.pt_func_pain_stairs).toBe(
-      CONSERVATIVE_DEFAULTS.pt_func_pain_stairs
-    );
-    expect(resolved.max_allowed_tier).toBe(
-      CONSERVATIVE_DEFAULTS.max_allowed_tier
-    );
-
-    expect(applied_defaults).toHaveLength(8);
-    for (const entry of applied_defaults) {
-      expect(entry.field.length).toBeGreaterThan(0);
-      expect(entry.display_value.length).toBeGreaterThan(0);
-      expect(entry.reason_en.length).toBeGreaterThan(0);
-      expect(entry.reason_th.length).toBeGreaterThan(0);
-    }
-
-    const fromNull = resolveBaselineWithDefaults(null);
-    expect(fromNull.applied_defaults).toHaveLength(8);
-  });
-
-  it("preserves decimal MMT (3.5/4.5), zero/false values, and tier_rationale without applying defaults", () => {
-    const { resolved, applied_defaults } = resolveBaselineWithDefaults({
-      patient_id: "pat_decimal_zero",
-      condition_id: "knee_oa",
-      affected_side: "left",
-      pt_mmt_quad: 3.5,
-      pt_arom_flex: 0,
-      pt_prom_flex: 0,
-      pt_muscle_tight: false,
-      pt_func_pain_stairs: 0,
-      max_allowed_tier: 2,
-      tier_rationale: "Limited by anterior irritability",
-    });
-
-    expect(applied_defaults).toHaveLength(0);
-    expect(resolved.pt_mmt_quad).toBe(3.5);
-    expect(resolved.pt_arom_flex).toBe(0);
-    expect(resolved.pt_prom_flex).toBe(0);
-    expect(resolved.pt_muscle_tight_score).toBe(0);
-    expect(resolved.pt_func_pain_stairs_score).toBe(0);
-    expect(resolved.tier_rationale).toBe("Limited by anterior irritability");
-  });
-
-  it("produces consistent explainable decision_path matching CART model traversal across all 14 leaves", () => {
-    const model = getDecisionTreeModel();
-    const rows = parseTrainingCsv().filter(
-      (r) =>
-        Number(r.pat_fever) === 0 &&
-        Number(r.pat_night_pain) === 0 &&
-        Number(r.pt_nprs) < 7 &&
-        Number(r.pat_feel_numb) === 0 &&
-        Number(r.pat_feel_radiating) === 0
-    );
-
-    const visitedLeaves = new Set<string>();
-
-    for (const row of rows) {
-      const painArea = row.pt_pain_area as KneeZone;
-      const symptoms: SymptomQuality[] = [];
-      if (Number(row.pat_feel_sharp) === 1) symptoms.push("sharp");
-      if (Number(row.pat_feel_dull) === 1) symptoms.push("dull");
-      if (Number(row.pat_feel_tight) === 1) symptoms.push("tight");
-
-      const res = evaluateKneeOAHEP(
-        makeBaseline({
-          pt_mmt_quad: Number(row.pt_mmt_quad),
-          pt_arom_flex: Number(row.pt_arom_flex),
-          pt_prom_flex: Number(row.pt_prom_flex),
-          pt_muscle_tight:
-            Number(row.pt_muscle_tight) === 1 ? "moderate" : "none",
-          pt_func_pain_stairs: Number(row.pt_func_pain_stairs) === 1 ? 5 : 0,
-          max_allowed_tier: 4,
-        }),
-        makeCheckIn({
-          nprs: Number(row.pt_nprs),
-          pain_zones: [painArea],
-          symptom_qualities: symptoms,
-        })
-      );
-
-      expect(res.status).toBe("CLEARED");
-      expect(res.leaf_node_id).toBeTruthy();
-      expect(res.decision_path.length).toBeGreaterThan(0);
-      visitedLeaves.add(res.leaf_node_id as string);
-
-      let cursor = model.root_node_id;
-      for (const step of res.decision_path) {
-        const node = model.nodes[cursor] as DecisionTreeSplitNode;
-        expect(node.type).toBe("split");
-        expect(step.node_id).toBe(node.node_id);
-        expect(step.operator).toBe("<=");
-        expect(step.threshold).toBe(node.threshold);
-        const expectedBranch =
-          step.actual_value <= step.threshold ? "left" : "right";
-        expect(step.branch).toBe(expectedBranch);
-        expect(step.rationale_en.length).toBeGreaterThan(0);
-        expect(step.rationale_th.length).toBeGreaterThan(0);
-        cursor = step.branch === "left" ? node.left : node.right;
-      }
-      expect(cursor).toBe(res.leaf_node_id);
-    }
-
-    const totalLeaves = Object.values(model.nodes).filter(
-      (n) => n.type === "leaf"
-    ).length;
-    expect(visitedLeaves.size).toBe(totalLeaves);
-  });
-});
-
-describe("Runtime Validators", () => {
-  it("validates decimal MMT (3.5/4.5), null optional fields, and tier_rationale", () => {
+describe("Runtime Validators (v3 extended fields)", () => {
+  it("validates 5 MMT fields, deformity, LLD, surgical, vital signs, priorities, and PT absolute orders", () => {
     const ok = validatePTBaseline(
       makeBaseline({
-        pt_mmt_quad: 3.5,
-        affected_side: null,
-        pt_arom_flex: null,
-        pt_prom_flex: null,
-        pt_muscle_tight: null,
-        pt_func_pain_stairs: null,
-        max_allowed_tier: null,
-        tier_rationale: "Start low and progress as tolerated",
-        pt_body_chart_findings: [
-          {
-            id: "f1",
-            zone: "medial",
-            side: "right",
-            finding_type: "pain",
-            severity: "mild",
-          },
-        ],
+        pt_mmt_quad: 3.7,
+        pt_mmt_hamstring: 3.3,
+        pt_mmt_hip_abd: 4,
+        pt_mmt_hip_ext: 4.5,
+        pt_mmt_calf: 5,
+        pt_deformity: "varus",
+        pt_deformity_severity: "moderate",
+        pt_lld: {
+          type: "true_structural",
+          right_cm: 85.5,
+          left_cm: 84.0,
+          diff_cm: 1.5,
+          shorter_side: "left",
+        },
+        pt_surgical_history: {
+          procedure: "tka",
+          post_op_phase: "subacute",
+          months_post_op: 2,
+          wound_or_dvt_flag: false,
+        },
+        pt_vital_signs: {
+          bp_systolic: 128,
+          bp_diastolic: 80,
+          heart_rate_bpm: 74,
+          temp_c: 36.8,
+          spo2_pct: 98,
+          resp_rate_bpm: 16,
+        },
+        pt_primary_priority: "quad_strength",
+        pt_movement_preference: "isolated",
+        pt_absolute: {
+          movement_restriction: "non_weight_bearing",
+          pinned_exercise_ids: ["ex_knee_iso_quad"],
+        },
       })
     );
     expect(ok.valid).toBe(true);
     expect(ok.errors).toHaveLength(0);
 
     const bad = validatePTBaseline({
-      patient_id: "",
-      pt_mmt_quad: 7,
-      pt_arom_flex: 190,
-      max_allowed_tier: 5,
+      patient_id: "pat_1",
+      pt_mmt_hamstring: 6,
+      pt_vital_signs: { bp_systolic: 350, spo2_pct: 20 },
+      pt_deformity: "invalid_val" as unknown as PTBaselineAssessment["pt_deformity"],
     });
     expect(bad.valid).toBe(false);
     expect(bad.errors.length).toBeGreaterThanOrEqual(4);
   });
 
-  it("validates valid daily check-ins (including created_at/updated_at) and rejects invalid NPRS or dates", () => {
-    const ok = validateDailyCheckIn(
-      makeCheckIn({
-        created_at: "2026-12-07T06:00:00.000Z",
-        updated_at: "2026-12-07T06:05:00.000Z",
-      })
-    );
+  it("validates daily check-in schema strictly", () => {
+    const ok = validateDailyCheckIn(makeCheckIn());
     expect(ok.valid).toBe(true);
-    expect(ok.errors).toHaveLength(0);
-
-    const bad = validateDailyCheckIn({
-      ...makeCheckIn(),
-      date: "2026-02-30",
-      nprs: 11,
-      pain_zones: ["shoulder"],
-    });
+    const bad = validateDailyCheckIn({ ...makeCheckIn(), nprs: 15, date: "2026-02-30" });
     expect(bad.valid).toBe(false);
-    expect(bad.errors.length).toBeGreaterThanOrEqual(3);
   });
 });

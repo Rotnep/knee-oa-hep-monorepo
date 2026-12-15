@@ -103,12 +103,38 @@ export function SafetyAlertCard({
       ? safety_gate.precaution_message_th
       : safety_gate.precaution_message_en;
 
-  const title = isLock
-    ? t(language, "client.lock.title")
-    : t(language, "client.refer.title");
-  const subtitle = isLock
-    ? t(language, "client.lock.subtitle")
-    : t(language, "client.refer.subtitle");
+  const title =
+    safety_gate.rule_triggered === "pt_clinical_hold"
+      ? language === "th"
+        ? "นักกายภาพบำบัดแนะนำให้พักการออกกำลังกายชั่วคราว"
+        : "Your Physical Therapist Placed Exercises on Hold"
+      : safety_gate.rule_triggered === "vital_sign_red_flag"
+        ? language === "th"
+          ? "สัญญาณชีพวันนี้ยังไม่พร้อมออกกำลังกาย"
+          : "Vital Signs Require Rest Today"
+        : safety_gate.rule_triggered === "surgical_red_flag"
+          ? language === "th"
+            ? "พบอาการหลังผ่าตัดที่ต้องให้แพทย์หรือนักกายภาพฯ ตรวจ"
+            : "Post-Surgical Warning Signs Detected"
+          : isLock
+            ? t(language, "client.lock.title")
+            : t(language, "client.refer.title");
+  const subtitle =
+    safety_gate.rule_triggered === "pt_clinical_hold"
+      ? language === "th"
+        ? "กรุณาพักข้อเข่าตามคำสั่งนักกายภาพบำบัดและรอตรวจติดตามอาการในครั้งถัดไป"
+        : "Please rest your knee as advised by your physical therapist before resuming."
+      : safety_gate.rule_triggered === "vital_sign_red_flag"
+        ? language === "th"
+          ? "สัญญาณชีพอยู่ในเกณฑ์ที่ควรพักและปรึกษาแพทย์หรือพยาบาลผู้ดูแล"
+          : "Current vital signs are outside safe exercise range. Please rest and notify your care team."
+        : safety_gate.rule_triggered === "surgical_red_flag"
+          ? language === "th"
+            ? "กรุณางดการฝึกและติดต่อแพทย์หรือนักกายภาพบำบัดเพื่อประเมินแผลหรืออาการบวม"
+            : "Please pause home exercises and contact your surgical or PT care team promptly."
+          : isLock
+            ? t(language, "client.lock.subtitle")
+            : t(language, "client.refer.subtitle");
   const triggersLabel = isLock
     ? t(language, "client.lock.triggersLabel")
     : t(language, "client.refer.triggersLabel");

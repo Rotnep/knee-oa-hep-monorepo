@@ -1,16 +1,20 @@
 {
-  "model_id": "knee_oa_cart_multilabel_knee_hep_xy_train_v2",
+  "model_id": "knee_oa_cart_multilabel_clinical_v3",
   "condition": "Knee Osteoarthritis (Knee OA)",
-  "version": "2.0.0",
-  "trained_from": "packages/core-engine/data/knee_hep_xy_train.csv",
-  "algorithm": "CART Multi-Label Decision Tree (mean binary Gini impurity across 14 y_ex_* targets)",
-  "total_dataset_rows": 20,
-  "cleared_training_samples": 17,
-  "description_en": "CART Multi-Label Decision Tree trained on the 17 Stage-1-cleared rows of knee_hep_xy_train.csv across all 14 OARSI/JOSPT Knee OA exercises.",
-  "description_th": "ต้นไม้ตัดสินใจแบบ CART Multi-Label ที่เทรนจากชุดข้อมูล knee_hep_xy_train.csv (17 รายที่ผ่านการคัดกรอง Stage 1) ครอบคลุมท่าออกกำลังกายทั้ง 14 ท่า",
+  "version": "3.0.0",
+  "trained_from": "packages/core-engine/data/knee_hep_xy_train_v3.csv (preserving knee_hep_xy_train.csv)",
+  "algorithm": "Missing-Aware CART Multi-Label Decision Tree (mean binary Gini impurity across 20 y_ex_* targets)",
+  "total_dataset_rows": 39,
+  "cleared_training_samples": 36,
+  "description_en": "Missing-aware CART Multi-Label Decision Tree trained on 39 clinical profiles across all 20 Isolated & Compound exercises, 5 lower-limb MMT groups, deformities, LLD, post-op status, and PT assessment priorities.",
+  "description_th": "ต้นไม้ตัดสินใจแบบ CART Multi-Label รุ่นที่ 3 รองรับการเว้นว่างค่าตรวจ เทรนครอบคลุมทั้ง 20 ท่า (Isolated และ Compound) กล้ามเนื้อ 5 กลุ่ม ความผิดรูป ความยาวขา ประวัติผ่าตัด และเป้าหมายการรักษา",
   "features": [
     "pt_nprs",
     "pt_mmt_quad",
+    "pt_mmt_hamstring",
+    "pt_mmt_hip_abd",
+    "pt_mmt_hip_ext",
+    "pt_mmt_calf",
     "pt_arom_flex",
     "pt_prom_flex",
     "pt_muscle_tight",
@@ -22,7 +26,18 @@
     "pt_pain_area_medial",
     "pt_pain_area_lateral",
     "pt_pain_area_posterior",
-    "pt_pain_area_diffuse"
+    "pt_pain_area_diffuse",
+    "pt_deformity_varus_valgus",
+    "pt_deformity_flex_contracture",
+    "pt_deformity_recurvatum",
+    "pt_lld_significant",
+    "pt_post_op_recent",
+    "pt_priority_pain_relief",
+    "pt_priority_rom_mobility",
+    "pt_priority_quad_strength",
+    "pt_priority_hip_hamstring",
+    "pt_priority_functional_ckc",
+    "pt_priority_balance"
   ],
   "root_node_id": "node_0",
   "nodes": {
@@ -31,207 +46,274 @@
       "type": "split",
       "feature": "pt_nprs",
       "feature_label_en": "Daily Pain Intensity (NPRS)",
-      "feature_label_th": "ระดับความปวดรายวัน (NPRS)",
+      "feature_label_th": "ระดับความปวดรายวัน",
       "operator": "<=",
       "threshold": 3.5,
       "left": "node_1",
-      "right": "node_11",
-      "sample_count": 17,
-      "gini_impurity": 0.31735,
-      "impurity_gain": 0.085978,
+      "right": "node_24",
+      "missing_branch": "right",
+      "sample_count": 36,
+      "gini_impurity": 0.240972,
+      "impurity_gain": 0.049376,
       "rationale_left_en": "Daily Pain Intensity (NPRS) is at or below 3.5/10.",
-      "rationale_left_th": "ระดับความปวดรายวัน (NPRS) อยู่ในเกณฑ์ไม่เกิน 3.5/10",
+      "rationale_left_th": "ระดับความปวดรายวัน อยู่ในเกณฑ์ไม่เกิน 3.5/10",
       "rationale_right_en": "Daily Pain Intensity (NPRS) exceeds 3.5/10.",
-      "rationale_right_th": "ระดับความปวดรายวัน (NPRS) มากกว่าเกณฑ์ 3.5/10"
+      "rationale_right_th": "ระดับความปวดรายวัน มากกว่าเกณฑ์ 3.5/10"
     },
     "node_1": {
       "node_id": "node_1",
       "type": "split",
       "feature": "pt_mmt_quad",
       "feature_label_en": "Quadriceps Strength (Quad MMT)",
-      "feature_label_th": "กำลังกล้ามเนื้อต้นขาด้านหน้า (Quad MMT)",
+      "feature_label_th": "กำลังกล้ามเนื้อต้นขาด้านหน้า",
       "operator": "<=",
       "threshold": 3.75,
       "left": "node_2",
-      "right": "node_6",
-      "sample_count": 12,
-      "gini_impurity": 0.289683,
-      "impurity_gain": 0.113492,
+      "right": "node_9",
+      "missing_branch": "left",
+      "sample_count": 25,
+      "gini_impurity": 0.23008,
+      "impurity_gain": 0.039286,
       "rationale_left_en": "Quadriceps Strength (Quad MMT) is at or below 3.75/5.",
-      "rationale_left_th": "กำลังกล้ามเนื้อต้นขาด้านหน้า (Quad MMT) อยู่ในเกณฑ์ไม่เกิน 3.75/5",
+      "rationale_left_th": "กำลังกล้ามเนื้อต้นขาด้านหน้า อยู่ในเกณฑ์ไม่เกิน 3.75/5",
       "rationale_right_en": "Quadriceps Strength (Quad MMT) exceeds 3.75/5.",
-      "rationale_right_th": "กำลังกล้ามเนื้อต้นขาด้านหน้า (Quad MMT) มากกว่าเกณฑ์ 3.75/5"
+      "rationale_right_th": "กำลังกล้ามเนื้อต้นขาด้านหน้า มากกว่าเกณฑ์ 3.75/5"
     },
-    "node_11": {
-      "node_id": "node_11",
+    "node_24": {
+      "node_id": "node_24",
       "type": "split",
-      "feature": "pt_nprs",
-      "feature_label_en": "Daily Pain Intensity (NPRS)",
-      "feature_label_th": "ระดับความปวดรายวัน (NPRS)",
+      "feature": "pt_muscle_tight",
+      "feature_label_en": "Periarticular Muscle Tightness",
+      "feature_label_th": "ความตึงตัวของกล้ามเนื้อรอบเข่า",
       "operator": "<=",
-      "threshold": 4.5,
-      "left": "leaf_11",
-      "right": "node_12",
-      "sample_count": 5,
-      "gini_impurity": 0.091429,
-      "impurity_gain": 0.072381,
-      "rationale_left_en": "Daily Pain Intensity (NPRS) is at or below 4.5/10.",
-      "rationale_left_th": "ระดับความปวดรายวัน (NPRS) อยู่ในเกณฑ์ไม่เกิน 4.5/10",
-      "rationale_right_en": "Daily Pain Intensity (NPRS) exceeds 4.5/10.",
-      "rationale_right_th": "ระดับความปวดรายวัน (NPRS) มากกว่าเกณฑ์ 4.5/10"
+      "threshold": 0.5,
+      "left": "node_25",
+      "right": "node_30",
+      "missing_branch": "left",
+      "sample_count": 11,
+      "gini_impurity": 0.104132,
+      "impurity_gain": 0.024911,
+      "rationale_left_en": "No Periarticular Muscle Tightness noted.",
+      "rationale_left_th": "ไม่พบความตึงตัวของกล้ามเนื้อรอบเข่า",
+      "rationale_right_en": "Periarticular Muscle Tightness is present.",
+      "rationale_right_th": "ตรวจพบความตึงตัวของกล้ามเนื้อรอบเข่า"
     },
     "node_2": {
       "node_id": "node_2",
       "type": "split",
-      "feature": "pt_nprs",
-      "feature_label_en": "Daily Pain Intensity (NPRS)",
-      "feature_label_th": "ระดับความปวดรายวัน (NPRS)",
+      "feature": "pt_func_pain_stairs",
+      "feature_label_en": "Pain During Stairs",
+      "feature_label_th": "ความปวดขณะขึ้น-ลงบันได",
       "operator": "<=",
-      "threshold": 2.5,
+      "threshold": 0.5,
       "left": "node_3",
-      "right": "node_4",
-      "sample_count": 5,
-      "gini_impurity": 0.137143,
-      "impurity_gain": 0.051429,
-      "rationale_left_en": "Daily Pain Intensity (NPRS) is at or below 2.5/10.",
-      "rationale_left_th": "ระดับความปวดรายวัน (NPRS) อยู่ในเกณฑ์ไม่เกิน 2.5/10",
-      "rationale_right_en": "Daily Pain Intensity (NPRS) exceeds 2.5/10.",
-      "rationale_right_th": "ระดับความปวดรายวัน (NPRS) มากกว่าเกณฑ์ 2.5/10"
+      "right": "node_5",
+      "missing_branch": "left",
+      "sample_count": 8,
+      "gini_impurity": 0.135937,
+      "impurity_gain": 0.042604,
+      "rationale_left_en": "No Pain During Stairs noted.",
+      "rationale_left_th": "ไม่พบความปวดขณะขึ้น-ลงบันได",
+      "rationale_right_en": "Pain During Stairs is present.",
+      "rationale_right_th": "ตรวจพบความปวดขณะขึ้น-ลงบันได"
     },
-    "node_6": {
-      "node_id": "node_6",
+    "node_9": {
+      "node_id": "node_9",
       "type": "split",
-      "feature": "pt_mmt_quad",
-      "feature_label_en": "Quadriceps Strength (Quad MMT)",
-      "feature_label_th": "กำลังกล้ามเนื้อต้นขาด้านหน้า (Quad MMT)",
+      "feature": "pt_arom_flex",
+      "feature_label_en": "Active Knee Flexion (AROM)",
+      "feature_label_th": "มุมงอเข่าทำเอง",
       "operator": "<=",
-      "threshold": 4.25,
-      "left": "node_7",
-      "right": "node_9",
+      "threshold": 132.5,
+      "left": "node_10",
+      "right": "node_22",
+      "missing_branch": "left",
+      "sample_count": 17,
+      "gini_impurity": 0.216609,
+      "impurity_gain": 0.034816,
+      "rationale_left_en": "Active Knee Flexion (AROM) is at or below 132.5°.",
+      "rationale_left_th": "มุมงอเข่าทำเอง อยู่ในเกณฑ์ไม่เกิน 132.5°",
+      "rationale_right_en": "Active Knee Flexion (AROM) exceeds 132.5°.",
+      "rationale_right_th": "มุมงอเข่าทำเอง มากกว่าเกณฑ์ 132.5°"
+    },
+    "node_25": {
+      "node_id": "node_25",
+      "type": "split",
+      "feature": "pt_post_op_recent",
+      "feature_label_en": "Recent Post-Surgical Recovery Phase",
+      "feature_label_th": "อยู่ระหว่างฟื้นฟูหลังผ่าตัดเข่า",
+      "operator": "<=",
+      "threshold": 0.5,
+      "left": "node_26",
+      "right": "leaf_29",
+      "missing_branch": "left",
       "sample_count": 7,
-      "gini_impurity": 0.204082,
-      "impurity_gain": 0.12585,
-      "rationale_left_en": "Quadriceps Strength (Quad MMT) is at or below 4.25/5.",
-      "rationale_left_th": "กำลังกล้ามเนื้อต้นขาด้านหน้า (Quad MMT) อยู่ในเกณฑ์ไม่เกิน 4.25/5",
-      "rationale_right_en": "Quadriceps Strength (Quad MMT) exceeds 4.25/5.",
-      "rationale_right_th": "กำลังกล้ามเนื้อต้นขาด้านหน้า (Quad MMT) มากกว่าเกณฑ์ 4.25/5"
+      "gini_impurity": 0.081633,
+      "impurity_gain": 0.026871,
+      "rationale_left_en": "No Recent Post-Surgical Recovery Phase noted.",
+      "rationale_left_th": "ไม่พบอยู่ระหว่างฟื้นฟูหลังผ่าตัดเข่า",
+      "rationale_right_en": "Recent Post-Surgical Recovery Phase is present.",
+      "rationale_right_th": "ตรวจพบอยู่ระหว่างฟื้นฟูหลังผ่าตัดเข่า"
     },
-    "leaf_11": {
-      "node_id": "leaf_11",
-      "type": "leaf",
-      "sample_count": 2,
-      "sample_patient_ids": [
-        6,
-        7
-      ],
-      "gini_impurity": 0.0,
-      "clinical_summary_en": "Recommended (Tier 1): Isometric Quadriceps Setting (Quad Set), Supine Heel Slides (Gentle Knee Flexion), Seated Gentle Knee Dangling (Joint Unloading).",
-      "clinical_summary_th": "ท่าที่แนะนำ (ระดับ 1): เกร็งกล้ามเนื้อต้นขาด้านหน้าแบบไม่ขยับข้อเข่า, นอนหงายลากส้นเท้าเข้าหาตัวเบาๆ, นั่งห้อยขาแกว่งเข่าเบาๆ ลดแรงกดในข้อ",
-      "primary_exercise_ids": [
-        "ex_knee_iso_quad",
-        "ex_knee_heel_slide",
-        "ex_knee_seated_dangle"
-      ],
-      "fallback_exercise_ids": [
-        "ex_hip_iso_abd"
-      ]
-    },
-    "node_12": {
-      "node_id": "node_12",
+    "node_30": {
+      "node_id": "node_30",
       "type": "split",
       "feature": "pt_nprs",
       "feature_label_en": "Daily Pain Intensity (NPRS)",
-      "feature_label_th": "ระดับความปวดรายวัน (NPRS)",
+      "feature_label_th": "ระดับความปวดรายวัน",
       "operator": "<=",
-      "threshold": 5.5,
-      "left": "leaf_12",
-      "right": "leaf_13",
-      "sample_count": 3,
-      "gini_impurity": 0.031746,
-      "impurity_gain": 0.031746,
-      "rationale_left_en": "Daily Pain Intensity (NPRS) is at or below 5.5/10.",
-      "rationale_left_th": "ระดับความปวดรายวัน (NPRS) อยู่ในเกณฑ์ไม่เกิน 5.5/10",
-      "rationale_right_en": "Daily Pain Intensity (NPRS) exceeds 5.5/10.",
-      "rationale_right_th": "ระดับความปวดรายวัน (NPRS) มากกว่าเกณฑ์ 5.5/10"
+      "threshold": 4.5,
+      "left": "node_31",
+      "right": "leaf_32",
+      "missing_branch": "right",
+      "sample_count": 4,
+      "gini_impurity": 0.075,
+      "impurity_gain": 0.041667,
+      "rationale_left_en": "Daily Pain Intensity (NPRS) is at or below 4.5/10.",
+      "rationale_left_th": "ระดับความปวดรายวัน อยู่ในเกณฑ์ไม่เกิน 4.5/10",
+      "rationale_right_en": "Daily Pain Intensity (NPRS) exceeds 4.5/10.",
+      "rationale_right_th": "ระดับความปวดรายวัน มากกว่าเกณฑ์ 4.5/10"
     },
     "node_3": {
       "node_id": "node_3",
       "type": "split",
       "feature": "pt_arom_flex",
       "feature_label_en": "Active Knee Flexion (AROM)",
-      "feature_label_th": "มุมงอเข่าทำเอง (AROM)",
+      "feature_label_th": "มุมงอเข่าทำเอง",
       "operator": "<=",
-      "threshold": 112.5,
-      "left": "leaf_0",
-      "right": "leaf_1",
-      "sample_count": 2,
-      "gini_impurity": 0.071429,
-      "impurity_gain": 0.071429,
-      "rationale_left_en": "Active Knee Flexion (AROM) is at or below 112.5°.",
-      "rationale_left_th": "มุมงอเข่าทำเอง (AROM) อยู่ในเกณฑ์ไม่เกิน 112.5°",
-      "rationale_right_en": "Active Knee Flexion (AROM) exceeds 112.5°.",
-      "rationale_right_th": "มุมงอเข่าทำเอง (AROM) มากกว่าเกณฑ์ 112.5°"
-    },
-    "node_4": {
-      "node_id": "node_4",
-      "type": "split",
-      "feature": "pt_pain_area_anterior",
-      "feature_label_en": "Anterior Knee Pain",
-      "feature_label_th": "อาการปวดบริเวณด้านหน้าเข่า",
-      "operator": "<=",
-      "threshold": 0.5,
-      "left": "leaf_2",
-      "right": "node_5",
+      "threshold": 107.5,
+      "left": "node_4",
+      "right": "leaf_2",
+      "missing_branch": "left",
       "sample_count": 3,
-      "gini_impurity": 0.095238,
-      "impurity_gain": 0.071429,
-      "rationale_left_en": "No Anterior Knee Pain reported.",
-      "rationale_left_th": "ไม่พบอาการปวดบริเวณด้านหน้าเข่า",
-      "rationale_right_en": "Anterior Knee Pain is present.",
-      "rationale_right_th": "ตรวจพบอาการปวดบริเวณด้านหน้าเข่า"
+      "gini_impurity": 0.088889,
+      "impurity_gain": 0.055556,
+      "rationale_left_en": "Active Knee Flexion (AROM) is at or below 107.5°.",
+      "rationale_left_th": "มุมงอเข่าทำเอง อยู่ในเกณฑ์ไม่เกิน 107.5°",
+      "rationale_right_en": "Active Knee Flexion (AROM) exceeds 107.5°.",
+      "rationale_right_th": "มุมงอเข่าทำเอง มากกว่าเกณฑ์ 107.5°"
     },
-    "node_7": {
-      "node_id": "node_7",
+    "node_5": {
+      "node_id": "node_5",
       "type": "split",
       "feature": "pt_nprs",
       "feature_label_en": "Daily Pain Intensity (NPRS)",
-      "feature_label_th": "ระดับความปวดรายวัน (NPRS)",
+      "feature_label_th": "ระดับความปวดรายวัน",
       "operator": "<=",
-      "threshold": 1.5,
-      "left": "leaf_5",
-      "right": "node_8",
-      "sample_count": 4,
-      "gini_impurity": 0.089286,
-      "impurity_gain": 0.041667,
-      "rationale_left_en": "Daily Pain Intensity (NPRS) is at or below 1.5/10.",
-      "rationale_left_th": "ระดับความปวดรายวัน (NPRS) อยู่ในเกณฑ์ไม่เกิน 1.5/10",
-      "rationale_right_en": "Daily Pain Intensity (NPRS) exceeds 1.5/10.",
-      "rationale_right_th": "ระดับความปวดรายวัน (NPRS) มากกว่าเกณฑ์ 1.5/10"
+      "threshold": 2.5,
+      "left": "node_6",
+      "right": "node_7",
+      "missing_branch": "right",
+      "sample_count": 5,
+      "gini_impurity": 0.096,
+      "impurity_gain": 0.036,
+      "rationale_left_en": "Daily Pain Intensity (NPRS) is at or below 2.5/10.",
+      "rationale_left_th": "ระดับความปวดรายวัน อยู่ในเกณฑ์ไม่เกิน 2.5/10",
+      "rationale_right_en": "Daily Pain Intensity (NPRS) exceeds 2.5/10.",
+      "rationale_right_th": "ระดับความปวดรายวัน มากกว่าเกณฑ์ 2.5/10"
     },
-    "node_9": {
-      "node_id": "node_9",
+    "node_10": {
+      "node_id": "node_10",
+      "type": "split",
+      "feature": "pt_priority_hip_hamstring",
+      "feature_label_en": "Priority: Hip & Hamstring Support",
+      "feature_label_th": "เป้าหมายหลัก: เสริมกำลังสะโพกและหลังขา",
+      "operator": "<=",
+      "threshold": 0.5,
+      "left": "node_11",
+      "right": "node_19",
+      "missing_branch": "left",
+      "sample_count": 14,
+      "gini_impurity": 0.211224,
+      "impurity_gain": 0.041224,
+      "rationale_left_en": "No Priority: Hip & Hamstring Support noted.",
+      "rationale_left_th": "ไม่พบเป้าหมายหลัก: เสริมกำลังสะโพกและหลังขา",
+      "rationale_right_en": "Priority: Hip & Hamstring Support is present.",
+      "rationale_right_th": "ตรวจพบเป้าหมายหลัก: เสริมกำลังสะโพกและหลังขา"
+    },
+    "node_22": {
+      "node_id": "node_22",
       "type": "split",
       "feature": "pt_pain_area_anterior",
       "feature_label_en": "Anterior Knee Pain",
       "feature_label_th": "อาการปวดบริเวณด้านหน้าเข่า",
       "operator": "<=",
       "threshold": 0.5,
-      "left": "node_10",
-      "right": "leaf_10",
+      "left": "node_23",
+      "right": "leaf_23",
+      "missing_branch": "left",
       "sample_count": 3,
-      "gini_impurity": 0.063492,
-      "impurity_gain": 0.039683,
-      "rationale_left_en": "No Anterior Knee Pain reported.",
+      "gini_impurity": 0.044444,
+      "impurity_gain": 0.027778,
+      "rationale_left_en": "No Anterior Knee Pain noted.",
       "rationale_left_th": "ไม่พบอาการปวดบริเวณด้านหน้าเข่า",
       "rationale_right_en": "Anterior Knee Pain is present.",
       "rationale_right_th": "ตรวจพบอาการปวดบริเวณด้านหน้าเข่า"
     },
-    "leaf_12": {
-      "node_id": "leaf_12",
+    "node_26": {
+      "node_id": "node_26",
+      "type": "split",
+      "feature": "pt_arom_flex",
+      "feature_label_en": "Active Knee Flexion (AROM)",
+      "feature_label_th": "มุมงอเข่าทำเอง",
+      "operator": "<=",
+      "threshold": 87.5,
+      "left": "node_27",
+      "right": "node_28",
+      "missing_branch": "left",
+      "sample_count": 6,
+      "gini_impurity": 0.063889,
+      "impurity_gain": 0.013889,
+      "rationale_left_en": "Active Knee Flexion (AROM) is at or below 87.5°.",
+      "rationale_left_th": "มุมงอเข่าทำเอง อยู่ในเกณฑ์ไม่เกิน 87.5°",
+      "rationale_right_en": "Active Knee Flexion (AROM) exceeds 87.5°.",
+      "rationale_right_th": "มุมงอเข่าทำเอง มากกว่าเกณฑ์ 87.5°"
+    },
+    "leaf_29": {
+      "node_id": "leaf_29",
       "type": "leaf",
-      "sample_count": 2,
+      "sample_count": 1,
       "sample_patient_ids": [
-        4,
+        34
+      ],
+      "gini_impurity": 0.0,
+      "clinical_summary_en": "Recommended (Tier 1): Isometric Quadriceps Setting (Quad Set), Supine Heel Slides (Gentle Knee Flexion), Isometric Hamstring Set (Heel Dig).",
+      "clinical_summary_th": "ท่าที่แนะนำ (ระดับ 1): เกร็งกล้ามเนื้อต้นขาด้านหน้าแบบไม่ขยับข้อเข่า, นอนหงายลากส้นเท้าเข้าหาตัวเบาๆ, นอนหงายกดส้นเท้าลงพื้นเบาๆ (เกร็งกล้ามเนื้อต้นขาด้านหลัง)",
+      "primary_exercise_ids": [
+        "ex_knee_iso_quad",
+        "ex_knee_heel_slide",
+        "ex_knee_iso_hamstring"
+      ],
+      "fallback_exercise_ids": [
+        "ex_hip_iso_abd",
+        "ex_knee_seated_dangle",
+        "ex_stretch_hamstring_calf"
+      ]
+    },
+    "node_31": {
+      "node_id": "node_31",
+      "type": "split",
+      "feature": "pt_pain_area_medial",
+      "feature_label_en": "Medial Knee Pain",
+      "feature_label_th": "อาการปวดบริเวณด้านในเข่า",
+      "operator": "<=",
+      "threshold": 0.5,
+      "left": "leaf_30",
+      "right": "leaf_31",
+      "missing_branch": "left",
+      "sample_count": 3,
+      "gini_impurity": 0.044444,
+      "impurity_gain": 0.044444,
+      "rationale_left_en": "No Medial Knee Pain noted.",
+      "rationale_left_th": "ไม่พบอาการปวดบริเวณด้านในเข่า",
+      "rationale_right_en": "Medial Knee Pain is present.",
+      "rationale_right_th": "ตรวจพบอาการปวดบริเวณด้านในเข่า"
+    },
+    "leaf_32": {
+      "node_id": "leaf_32",
+      "type": "leaf",
+      "sample_count": 1,
+      "sample_patient_ids": [
         5
       ],
       "gini_impurity": 0.0,
@@ -243,180 +325,160 @@
         "ex_hip_iso_abd"
       ],
       "fallback_exercise_ids": [
-        "ex_knee_heel_slide"
-      ]
-    },
-    "leaf_13": {
-      "node_id": "leaf_13",
-      "type": "leaf",
-      "sample_count": 1,
-      "sample_patient_ids": [
-        8
-      ],
-      "gini_impurity": 0.0,
-      "clinical_summary_en": "Recommended (Tier 1): Isometric Quadriceps Setting (Quad Set), Supine Isometric Hip Abduction (Band/Towel Press).",
-      "clinical_summary_th": "ท่าที่แนะนำ (ระดับ 1): เกร็งกล้ามเนื้อต้นขาด้านหน้าแบบไม่ขยับข้อเข่า, นอนหงายดันเข่าออกด้านข้างต้านผ้าหรือยางยืด (เกร็งสะโพก)",
-      "primary_exercise_ids": [
-        "ex_knee_iso_quad",
-        "ex_hip_iso_abd"
-      ],
-      "fallback_exercise_ids": [
-        "ex_knee_seated_dangle",
-        "ex_knee_heel_slide"
-      ]
-    },
-    "leaf_0": {
-      "node_id": "leaf_0",
-      "type": "leaf",
-      "sample_count": 1,
-      "sample_patient_ids": [
-        11
-      ],
-      "gini_impurity": 0.0,
-      "clinical_summary_en": "Recommended (Tier 1–2): Supine Heel Slides (Gentle Knee Flexion), Straight Leg Raise (SLR), Side-Lying Clamshell (Gluteus Medius).",
-      "clinical_summary_th": "ท่าที่แนะนำ (ระดับ 1–2): นอนหงายลากส้นเท้าเข้าหาตัวเบาๆ, นอนหงายยกขาเหยียดตรง, นอนตะแคงเปิดเข่าท่าหอยแครง (เสริมกำลังสะโพกด้านข้าง)",
-      "primary_exercise_ids": [
+        "ex_knee_iso_hamstring",
         "ex_knee_heel_slide",
-        "ex_knee_slr",
-        "ex_hip_clamshell"
-      ],
-      "fallback_exercise_ids": [
-        "ex_hip_glute_bridge",
-        "ex_knee_saq",
-        "ex_knee_iso_quad",
-        "ex_hip_iso_abd",
-        "ex_knee_seated_dangle"
+        "ex_stretch_hamstring_calf"
       ]
     },
-    "leaf_1": {
-      "node_id": "leaf_1",
-      "type": "leaf",
-      "sample_count": 1,
-      "sample_patient_ids": [
-        12
-      ],
-      "gini_impurity": 0.0,
-      "clinical_summary_en": "Recommended (Tier 2): Straight Leg Raise (SLR), Short Arc Quad (SAQ, 30° to 0°), Side-Lying Clamshell (Gluteus Medius).",
-      "clinical_summary_th": "ท่าที่แนะนำ (ระดับ 2): นอนหงายยกขาเหยียดตรง, นอนหงายรองหมอนใต้เข่า เหยียดปลายเท้าขึ้นสุด (30 ถึง 0 องศา), นอนตะแคงเปิดเข่าท่าหอยแครง (เสริมกำลังสะโพกด้านข้าง)",
-      "primary_exercise_ids": [
-        "ex_knee_slr",
-        "ex_knee_saq",
-        "ex_hip_clamshell"
-      ],
-      "fallback_exercise_ids": [
-        "ex_hip_glute_bridge",
-        "ex_knee_iso_quad",
-        "ex_hip_iso_abd",
-        "ex_knee_seated_dangle",
-        "ex_knee_heel_slide"
-      ]
+    "node_4": {
+      "node_id": "node_4",
+      "type": "split",
+      "feature": "pt_muscle_tight",
+      "feature_label_en": "Periarticular Muscle Tightness",
+      "feature_label_th": "ความตึงตัวของกล้ามเนื้อรอบเข่า",
+      "operator": "<=",
+      "threshold": 0.5,
+      "left": "leaf_0",
+      "right": "leaf_1",
+      "missing_branch": "left",
+      "sample_count": 2,
+      "gini_impurity": 0.05,
+      "impurity_gain": 0.05,
+      "rationale_left_en": "No Periarticular Muscle Tightness noted.",
+      "rationale_left_th": "ไม่พบความตึงตัวของกล้ามเนื้อรอบเข่า",
+      "rationale_right_en": "Periarticular Muscle Tightness is present.",
+      "rationale_right_th": "ตรวจพบความตึงตัวของกล้ามเนื้อรอบเข่า"
     },
     "leaf_2": {
       "node_id": "leaf_2",
       "type": "leaf",
       "sample_count": 1,
       "sample_patient_ids": [
-        10
+        36
       ],
       "gini_impurity": 0.0,
-      "clinical_summary_en": "Recommended (Tier 2): Short Arc Quad (SAQ, 30° to 0°), Side-Lying Clamshell (Gluteus Medius), Double-Leg Glute Bridge.",
-      "clinical_summary_th": "ท่าที่แนะนำ (ระดับ 2): นอนหงายรองหมอนใต้เข่า เหยียดปลายเท้าขึ้นสุด (30 ถึง 0 องศา), นอนตะแคงเปิดเข่าท่าหอยแครง (เสริมกำลังสะโพกด้านข้าง), นอนหงายชันเข่ายกสะโพกขึ้น",
+      "clinical_summary_en": "Recommended (Tier 2–3): Straight Leg Raise (SLR), Short Arc Quad (SAQ, 30° to 0°), Standing Terminal Knee Extension (TKE) with Band.",
+      "clinical_summary_th": "ท่าที่แนะนำ (ระดับ 2–3): นอนหงายยกขาเหยียดตรง, นอนหงายรองหมอนใต้เข่า เหยียดปลายเท้าขึ้นสุด (30 ถึง 0 องศา), ยืนเหยียดเข่าช่วงสุดท้ายต้านยางยืด (Terminal Knee Extension)",
       "primary_exercise_ids": [
+        "ex_knee_slr",
         "ex_knee_saq",
-        "ex_hip_clamshell",
-        "ex_hip_glute_bridge"
+        "ex_knee_terminal_ext_band"
       ],
       "fallback_exercise_ids": [
-        "ex_knee_slr",
+        "ex_ckc_wall_mini_squat",
+        "ex_ckc_sit_to_stand",
+        "ex_ckc_step_up_low",
+        "ex_balance_tandem_stand",
+        "ex_hip_glute_bridge",
+        "ex_hip_clamshell",
+        "ex_hip_sidelying_abd",
+        "ex_knee_standing_hamstring_curl",
+        "ex_ankle_calf_raise",
         "ex_knee_iso_quad",
+        "ex_knee_iso_hamstring",
         "ex_hip_iso_abd",
         "ex_knee_seated_dangle",
-        "ex_knee_heel_slide"
+        "ex_knee_heel_slide",
+        "ex_stretch_hamstring_calf"
       ]
     },
-    "node_5": {
-      "node_id": "node_5",
+    "node_6": {
+      "node_id": "node_6",
       "type": "split",
       "feature": "pt_arom_flex",
       "feature_label_en": "Active Knee Flexion (AROM)",
-      "feature_label_th": "มุมงอเข่าทำเอง (AROM)",
+      "feature_label_th": "มุมงอเข่าทำเอง",
       "operator": "<=",
       "threshold": 112.5,
       "left": "leaf_3",
       "right": "leaf_4",
+      "missing_branch": "left",
       "sample_count": 2,
-      "gini_impurity": 0.035714,
-      "impurity_gain": 0.035714,
+      "gini_impurity": 0.05,
+      "impurity_gain": 0.05,
       "rationale_left_en": "Active Knee Flexion (AROM) is at or below 112.5°.",
-      "rationale_left_th": "มุมงอเข่าทำเอง (AROM) อยู่ในเกณฑ์ไม่เกิน 112.5°",
+      "rationale_left_th": "มุมงอเข่าทำเอง อยู่ในเกณฑ์ไม่เกิน 112.5°",
       "rationale_right_en": "Active Knee Flexion (AROM) exceeds 112.5°.",
-      "rationale_right_th": "มุมงอเข่าทำเอง (AROM) มากกว่าเกณฑ์ 112.5°"
+      "rationale_right_th": "มุมงอเข่าทำเอง มากกว่าเกณฑ์ 112.5°"
     },
-    "leaf_5": {
-      "node_id": "leaf_5",
-      "type": "leaf",
-      "sample_count": 1,
-      "sample_patient_ids": [
-        16
-      ],
-      "gini_impurity": 0.0,
-      "clinical_summary_en": "Recommended (Tier 3): Wall-Supported Mini-Squat (0° to 45°), Low Forward Step-Up (10-15 cm Step), Supported Tandem / Single-Leg Balance.",
-      "clinical_summary_th": "ท่าที่แนะนำ (ระดับ 3): ยืนพิงกำแพงย่อเข่าตื้นๆ (0 ถึง 45 องศา), ฝึกก้าวขึ้น-ลงแท่นเตี้ย (สูง 10–15 ซม.), ฝึกทรงตัวยืนต่อเท้า (มีราวจับประคอง)",
-      "primary_exercise_ids": [
-        "ex_ckc_wall_mini_squat",
-        "ex_ckc_step_up_low",
-        "ex_balance_tandem_stand"
-      ],
-      "fallback_exercise_ids": [
-        "ex_ckc_sit_to_stand",
-        "ex_hip_glute_bridge",
-        "ex_hip_clamshell",
-        "ex_knee_slr",
-        "ex_knee_saq",
-        "ex_knee_iso_quad",
-        "ex_hip_iso_abd",
-        "ex_knee_seated_dangle",
-        "ex_knee_heel_slide"
-      ]
-    },
-    "node_8": {
-      "node_id": "node_8",
+    "node_7": {
+      "node_id": "node_7",
       "type": "split",
-      "feature": "pt_pain_area_medial",
-      "feature_label_en": "Medial Knee Pain",
-      "feature_label_th": "อาการปวดบริเวณด้านในเข่า",
+      "feature": "pt_pain_area_anterior",
+      "feature_label_en": "Anterior Knee Pain",
+      "feature_label_th": "อาการปวดบริเวณด้านหน้าเข่า",
       "operator": "<=",
       "threshold": 0.5,
-      "left": "leaf_6",
-      "right": "leaf_7",
+      "left": "leaf_5",
+      "right": "node_8",
+      "missing_branch": "left",
       "sample_count": 3,
-      "gini_impurity": 0.063492,
-      "impurity_gain": 0.063492,
-      "rationale_left_en": "No Medial Knee Pain reported.",
-      "rationale_left_th": "ไม่พบอาการปวดบริเวณด้านในเข่า",
-      "rationale_right_en": "Medial Knee Pain is present.",
-      "rationale_right_th": "ตรวจพบอาการปวดบริเวณด้านในเข่า"
+      "gini_impurity": 0.066667,
+      "impurity_gain": 0.05,
+      "rationale_left_en": "No Anterior Knee Pain noted.",
+      "rationale_left_th": "ไม่พบอาการปวดบริเวณด้านหน้าเข่า",
+      "rationale_right_en": "Anterior Knee Pain is present.",
+      "rationale_right_th": "ตรวจพบอาการปวดบริเวณด้านหน้าเข่า"
     },
-    "node_10": {
-      "node_id": "node_10",
+    "node_11": {
+      "node_id": "node_11",
+      "type": "split",
+      "feature": "pt_priority_balance",
+      "feature_label_en": "Priority: Balance & Calf Control",
+      "feature_label_th": "เป้าหมายหลัก: ฝึกการทรงตัวและน่อง",
+      "operator": "<=",
+      "threshold": 0.5,
+      "left": "node_12",
+      "right": "node_18",
+      "missing_branch": "left",
+      "sample_count": 10,
+      "gini_impurity": 0.178,
+      "impurity_gain": 0.0455,
+      "rationale_left_en": "No Priority: Balance & Calf Control noted.",
+      "rationale_left_th": "ไม่พบเป้าหมายหลัก: ฝึกการทรงตัวและน่อง",
+      "rationale_right_en": "Priority: Balance & Calf Control is present.",
+      "rationale_right_th": "ตรวจพบเป้าหมายหลัก: ฝึกการทรงตัวและน่อง"
+    },
+    "node_19": {
+      "node_id": "node_19",
+      "type": "split",
+      "feature": "pt_mmt_hamstring",
+      "feature_label_en": "Hamstrings Strength (MMT)",
+      "feature_label_th": "กำลังกล้ามเนื้อต้นขาด้านหลัง",
+      "operator": "<=",
+      "threshold": 3.5,
+      "left": "node_20",
+      "right": "node_21",
+      "missing_branch": "right",
+      "sample_count": 4,
+      "gini_impurity": 0.15,
+      "impurity_gain": 0.075,
+      "rationale_left_en": "Hamstrings Strength (MMT) is at or below 3.5/5.",
+      "rationale_left_th": "กำลังกล้ามเนื้อต้นขาด้านหลัง อยู่ในเกณฑ์ไม่เกิน 3.5/5",
+      "rationale_right_en": "Hamstrings Strength (MMT) exceeds 3.5/5.",
+      "rationale_right_th": "กำลังกล้ามเนื้อต้นขาด้านหลัง มากกว่าเกณฑ์ 3.5/5"
+    },
+    "node_23": {
+      "node_id": "node_23",
       "type": "split",
       "feature": "pt_nprs",
       "feature_label_en": "Daily Pain Intensity (NPRS)",
-      "feature_label_th": "ระดับความปวดรายวัน (NPRS)",
+      "feature_label_th": "ระดับความปวดรายวัน",
       "operator": "<=",
       "threshold": 0.5,
-      "left": "leaf_8",
-      "right": "leaf_9",
+      "left": "leaf_21",
+      "right": "leaf_22",
+      "missing_branch": "right",
       "sample_count": 2,
-      "gini_impurity": 0.035714,
-      "impurity_gain": 0.035714,
+      "gini_impurity": 0.025,
+      "impurity_gain": 0.025,
       "rationale_left_en": "Daily Pain Intensity (NPRS) is at or below 0.5/10.",
-      "rationale_left_th": "ระดับความปวดรายวัน (NPRS) อยู่ในเกณฑ์ไม่เกิน 0.5/10",
+      "rationale_left_th": "ระดับความปวดรายวัน อยู่ในเกณฑ์ไม่เกิน 0.5/10",
       "rationale_right_en": "Daily Pain Intensity (NPRS) exceeds 0.5/10.",
-      "rationale_right_th": "ระดับความปวดรายวัน (NPRS) มากกว่าเกณฑ์ 0.5/10"
+      "rationale_right_th": "ระดับความปวดรายวัน มากกว่าเกณฑ์ 0.5/10"
     },
-    "leaf_10": {
-      "node_id": "leaf_10",
+    "leaf_23": {
+      "node_id": "leaf_23",
       "type": "leaf",
       "sample_count": 1,
       "sample_patient_ids": [
@@ -435,15 +497,488 @@
         "ex_ckc_sit_to_stand",
         "ex_hip_glute_bridge",
         "ex_hip_clamshell",
+        "ex_hip_sidelying_abd",
         "ex_knee_slr",
+        "ex_knee_standing_hamstring_curl",
+        "ex_ankle_calf_raise",
         "ex_knee_iso_quad",
+        "ex_knee_iso_hamstring",
         "ex_hip_iso_abd",
         "ex_knee_seated_dangle",
-        "ex_knee_heel_slide"
+        "ex_knee_heel_slide",
+        "ex_stretch_hamstring_calf"
+      ]
+    },
+    "node_27": {
+      "node_id": "node_27",
+      "type": "split",
+      "feature": "pt_nprs",
+      "feature_label_en": "Daily Pain Intensity (NPRS)",
+      "feature_label_th": "ระดับความปวดรายวัน",
+      "operator": "<=",
+      "threshold": 5.5,
+      "left": "leaf_24",
+      "right": "leaf_25",
+      "missing_branch": "right",
+      "sample_count": 2,
+      "gini_impurity": 0.025,
+      "impurity_gain": 0.025,
+      "rationale_left_en": "Daily Pain Intensity (NPRS) is at or below 5.5/10.",
+      "rationale_left_th": "ระดับความปวดรายวัน อยู่ในเกณฑ์ไม่เกิน 5.5/10",
+      "rationale_right_en": "Daily Pain Intensity (NPRS) exceeds 5.5/10.",
+      "rationale_right_th": "ระดับความปวดรายวัน มากกว่าเกณฑ์ 5.5/10"
+    },
+    "node_28": {
+      "node_id": "node_28",
+      "type": "split",
+      "feature": "pt_mmt_hip_abd",
+      "feature_label_en": "Hip Abductors Strength (MMT)",
+      "feature_label_th": "กำลังกล้ามเนื้อกางสะโพก",
+      "operator": "<=",
+      "threshold": 3.25,
+      "left": "leaf_26",
+      "right": "node_29",
+      "missing_branch": "right",
+      "sample_count": 4,
+      "gini_impurity": 0.0625,
+      "impurity_gain": 0.029167,
+      "rationale_left_en": "Hip Abductors Strength (MMT) is at or below 3.25/5.",
+      "rationale_left_th": "กำลังกล้ามเนื้อกางสะโพก อยู่ในเกณฑ์ไม่เกิน 3.25/5",
+      "rationale_right_en": "Hip Abductors Strength (MMT) exceeds 3.25/5.",
+      "rationale_right_th": "กำลังกล้ามเนื้อกางสะโพก มากกว่าเกณฑ์ 3.25/5"
+    },
+    "leaf_30": {
+      "node_id": "leaf_30",
+      "type": "leaf",
+      "sample_count": 2,
+      "sample_patient_ids": [
+        6,
+        7
+      ],
+      "gini_impurity": 0.0,
+      "clinical_summary_en": "Recommended (Tier 1): Isometric Quadriceps Setting (Quad Set), Supine Heel Slides (Gentle Knee Flexion), Seated Gentle Knee Dangling (Joint Unloading).",
+      "clinical_summary_th": "ท่าที่แนะนำ (ระดับ 1): เกร็งกล้ามเนื้อต้นขาด้านหน้าแบบไม่ขยับข้อเข่า, นอนหงายลากส้นเท้าเข้าหาตัวเบาๆ, นั่งห้อยขาแกว่งเข่าเบาๆ ลดแรงกดในข้อ",
+      "primary_exercise_ids": [
+        "ex_knee_iso_quad",
+        "ex_knee_heel_slide",
+        "ex_knee_seated_dangle"
+      ],
+      "fallback_exercise_ids": [
+        "ex_knee_iso_hamstring",
+        "ex_hip_iso_abd",
+        "ex_stretch_hamstring_calf"
+      ]
+    },
+    "leaf_31": {
+      "node_id": "leaf_31",
+      "type": "leaf",
+      "sample_count": 1,
+      "sample_patient_ids": [
+        22
+      ],
+      "gini_impurity": 0.0,
+      "clinical_summary_en": "Recommended (Tier 1): Isometric Quadriceps Setting (Quad Set), Supine Heel Slides (Gentle Knee Flexion), Seated Hamstring & Calf Stretch.",
+      "clinical_summary_th": "ท่าที่แนะนำ (ระดับ 1): เกร็งกล้ามเนื้อต้นขาด้านหน้าแบบไม่ขยับข้อเข่า, นอนหงายลากส้นเท้าเข้าหาตัวเบาๆ, เหยียดเข่ายืดกล้ามเนื้อต้นขาด้านหลังและน่องบนเก้าอี้",
+      "primary_exercise_ids": [
+        "ex_knee_iso_quad",
+        "ex_knee_heel_slide",
+        "ex_stretch_hamstring_calf"
+      ],
+      "fallback_exercise_ids": [
+        "ex_knee_iso_hamstring",
+        "ex_hip_iso_abd",
+        "ex_knee_seated_dangle"
+      ]
+    },
+    "leaf_0": {
+      "node_id": "leaf_0",
+      "type": "leaf",
+      "sample_count": 1,
+      "sample_patient_ids": [
+        35
+      ],
+      "gini_impurity": 0.0,
+      "clinical_summary_en": "Recommended (Tier 1–2): Supine Heel Slides (Gentle Knee Flexion), Straight Leg Raise (SLR), Short Arc Quad (SAQ, 30° to 0°).",
+      "clinical_summary_th": "ท่าที่แนะนำ (ระดับ 1–2): นอนหงายลากส้นเท้าเข้าหาตัวเบาๆ, นอนหงายยกขาเหยียดตรง, นอนหงายรองหมอนใต้เข่า เหยียดปลายเท้าขึ้นสุด (30 ถึง 0 องศา)",
+      "primary_exercise_ids": [
+        "ex_knee_heel_slide",
+        "ex_knee_slr",
+        "ex_knee_saq"
+      ],
+      "fallback_exercise_ids": [
+        "ex_hip_glute_bridge",
+        "ex_hip_clamshell",
+        "ex_hip_sidelying_abd",
+        "ex_knee_standing_hamstring_curl",
+        "ex_ankle_calf_raise",
+        "ex_knee_iso_quad",
+        "ex_knee_iso_hamstring",
+        "ex_hip_iso_abd",
+        "ex_knee_seated_dangle",
+        "ex_stretch_hamstring_calf"
+      ]
+    },
+    "leaf_1": {
+      "node_id": "leaf_1",
+      "type": "leaf",
+      "sample_count": 1,
+      "sample_patient_ids": [
+        24
+      ],
+      "gini_impurity": 0.0,
+      "clinical_summary_en": "Recommended (Tier 1–2): Supine Heel Slides (Gentle Knee Flexion), Short Arc Quad (SAQ, 30° to 0°), Seated Hamstring & Calf Stretch.",
+      "clinical_summary_th": "ท่าที่แนะนำ (ระดับ 1–2): นอนหงายลากส้นเท้าเข้าหาตัวเบาๆ, นอนหงายรองหมอนใต้เข่า เหยียดปลายเท้าขึ้นสุด (30 ถึง 0 องศา), เหยียดเข่ายืดกล้ามเนื้อต้นขาด้านหลังและน่องบนเก้าอี้",
+      "primary_exercise_ids": [
+        "ex_knee_heel_slide",
+        "ex_knee_saq",
+        "ex_stretch_hamstring_calf"
+      ],
+      "fallback_exercise_ids": [
+        "ex_hip_glute_bridge",
+        "ex_hip_clamshell",
+        "ex_hip_sidelying_abd",
+        "ex_knee_slr",
+        "ex_knee_standing_hamstring_curl",
+        "ex_ankle_calf_raise",
+        "ex_knee_iso_quad",
+        "ex_knee_iso_hamstring",
+        "ex_hip_iso_abd",
+        "ex_knee_seated_dangle"
       ]
     },
     "leaf_3": {
       "node_id": "leaf_3",
+      "type": "leaf",
+      "sample_count": 1,
+      "sample_patient_ids": [
+        11
+      ],
+      "gini_impurity": 0.0,
+      "clinical_summary_en": "Recommended (Tier 1–2): Supine Heel Slides (Gentle Knee Flexion), Straight Leg Raise (SLR), Side-Lying Clamshell (Gluteus Medius).",
+      "clinical_summary_th": "ท่าที่แนะนำ (ระดับ 1–2): นอนหงายลากส้นเท้าเข้าหาตัวเบาๆ, นอนหงายยกขาเหยียดตรง, นอนตะแคงเปิดเข่าท่าหอยแครง (เสริมกำลังสะโพกด้านข้าง)",
+      "primary_exercise_ids": [
+        "ex_knee_heel_slide",
+        "ex_knee_slr",
+        "ex_hip_clamshell"
+      ],
+      "fallback_exercise_ids": [
+        "ex_hip_glute_bridge",
+        "ex_hip_sidelying_abd",
+        "ex_knee_saq",
+        "ex_knee_standing_hamstring_curl",
+        "ex_ankle_calf_raise",
+        "ex_knee_iso_quad",
+        "ex_knee_iso_hamstring",
+        "ex_hip_iso_abd",
+        "ex_knee_seated_dangle",
+        "ex_stretch_hamstring_calf"
+      ]
+    },
+    "leaf_4": {
+      "node_id": "leaf_4",
+      "type": "leaf",
+      "sample_count": 1,
+      "sample_patient_ids": [
+        12
+      ],
+      "gini_impurity": 0.0,
+      "clinical_summary_en": "Recommended (Tier 2): Straight Leg Raise (SLR), Short Arc Quad (SAQ, 30° to 0°), Side-Lying Clamshell (Gluteus Medius).",
+      "clinical_summary_th": "ท่าที่แนะนำ (ระดับ 2): นอนหงายยกขาเหยียดตรง, นอนหงายรองหมอนใต้เข่า เหยียดปลายเท้าขึ้นสุด (30 ถึง 0 องศา), นอนตะแคงเปิดเข่าท่าหอยแครง (เสริมกำลังสะโพกด้านข้าง)",
+      "primary_exercise_ids": [
+        "ex_knee_slr",
+        "ex_knee_saq",
+        "ex_hip_clamshell"
+      ],
+      "fallback_exercise_ids": [
+        "ex_hip_glute_bridge",
+        "ex_hip_sidelying_abd",
+        "ex_knee_standing_hamstring_curl",
+        "ex_ankle_calf_raise",
+        "ex_knee_iso_quad",
+        "ex_knee_iso_hamstring",
+        "ex_hip_iso_abd",
+        "ex_knee_seated_dangle",
+        "ex_knee_heel_slide",
+        "ex_stretch_hamstring_calf"
+      ]
+    },
+    "leaf_5": {
+      "node_id": "leaf_5",
+      "type": "leaf",
+      "sample_count": 1,
+      "sample_patient_ids": [
+        10
+      ],
+      "gini_impurity": 0.0,
+      "clinical_summary_en": "Recommended (Tier 2): Short Arc Quad (SAQ, 30° to 0°), Side-Lying Clamshell (Gluteus Medius), Double-Leg Glute Bridge.",
+      "clinical_summary_th": "ท่าที่แนะนำ (ระดับ 2): นอนหงายรองหมอนใต้เข่า เหยียดปลายเท้าขึ้นสุด (30 ถึง 0 องศา), นอนตะแคงเปิดเข่าท่าหอยแครง (เสริมกำลังสะโพกด้านข้าง), นอนหงายชันเข่ายกสะโพกขึ้น",
+      "primary_exercise_ids": [
+        "ex_knee_saq",
+        "ex_hip_clamshell",
+        "ex_hip_glute_bridge"
+      ],
+      "fallback_exercise_ids": [
+        "ex_hip_sidelying_abd",
+        "ex_knee_slr",
+        "ex_knee_standing_hamstring_curl",
+        "ex_ankle_calf_raise",
+        "ex_knee_iso_quad",
+        "ex_knee_iso_hamstring",
+        "ex_hip_iso_abd",
+        "ex_knee_seated_dangle",
+        "ex_knee_heel_slide",
+        "ex_stretch_hamstring_calf"
+      ]
+    },
+    "node_8": {
+      "node_id": "node_8",
+      "type": "split",
+      "feature": "pt_arom_flex",
+      "feature_label_en": "Active Knee Flexion (AROM)",
+      "feature_label_th": "มุมงอเข่าทำเอง",
+      "operator": "<=",
+      "threshold": 112.5,
+      "left": "leaf_6",
+      "right": "leaf_7",
+      "missing_branch": "left",
+      "sample_count": 2,
+      "gini_impurity": 0.025,
+      "impurity_gain": 0.025,
+      "rationale_left_en": "Active Knee Flexion (AROM) is at or below 112.5°.",
+      "rationale_left_th": "มุมงอเข่าทำเอง อยู่ในเกณฑ์ไม่เกิน 112.5°",
+      "rationale_right_en": "Active Knee Flexion (AROM) exceeds 112.5°.",
+      "rationale_right_th": "มุมงอเข่าทำเอง มากกว่าเกณฑ์ 112.5°"
+    },
+    "node_12": {
+      "node_id": "node_12",
+      "type": "split",
+      "feature": "pt_arom_flex",
+      "feature_label_en": "Active Knee Flexion (AROM)",
+      "feature_label_th": "มุมงอเข่าทำเอง",
+      "operator": "<=",
+      "threshold": 110.0,
+      "left": "leaf_8",
+      "right": "node_13",
+      "missing_branch": "left",
+      "sample_count": 8,
+      "gini_impurity": 0.153125,
+      "impurity_gain": 0.049554,
+      "rationale_left_en": "Active Knee Flexion (AROM) is at or below 110°.",
+      "rationale_left_th": "มุมงอเข่าทำเอง อยู่ในเกณฑ์ไม่เกิน 110°",
+      "rationale_right_en": "Active Knee Flexion (AROM) exceeds 110°.",
+      "rationale_right_th": "มุมงอเข่าทำเอง มากกว่าเกณฑ์ 110°"
+    },
+    "node_18": {
+      "node_id": "node_18",
+      "type": "split",
+      "feature": "pt_nprs",
+      "feature_label_en": "Daily Pain Intensity (NPRS)",
+      "feature_label_th": "ระดับความปวดรายวัน",
+      "operator": "<=",
+      "threshold": 1.5,
+      "left": "leaf_15",
+      "right": "leaf_16",
+      "missing_branch": "right",
+      "sample_count": 2,
+      "gini_impurity": 0.05,
+      "impurity_gain": 0.05,
+      "rationale_left_en": "Daily Pain Intensity (NPRS) is at or below 1.5/10.",
+      "rationale_left_th": "ระดับความปวดรายวัน อยู่ในเกณฑ์ไม่เกิน 1.5/10",
+      "rationale_right_en": "Daily Pain Intensity (NPRS) exceeds 1.5/10.",
+      "rationale_right_th": "ระดับความปวดรายวัน มากกว่าเกณฑ์ 1.5/10"
+    },
+    "node_20": {
+      "node_id": "node_20",
+      "type": "split",
+      "feature": "pt_mmt_hip_abd",
+      "feature_label_en": "Hip Abductors Strength (MMT)",
+      "feature_label_th": "กำลังกล้ามเนื้อกางสะโพก",
+      "operator": "<=",
+      "threshold": 3.5,
+      "left": "leaf_17",
+      "right": "leaf_18",
+      "missing_branch": "right",
+      "sample_count": 2,
+      "gini_impurity": 0.05,
+      "impurity_gain": 0.05,
+      "rationale_left_en": "Hip Abductors Strength (MMT) is at or below 3.5/5.",
+      "rationale_left_th": "กำลังกล้ามเนื้อกางสะโพก อยู่ในเกณฑ์ไม่เกิน 3.5/5",
+      "rationale_right_en": "Hip Abductors Strength (MMT) exceeds 3.5/5.",
+      "rationale_right_th": "กำลังกล้ามเนื้อกางสะโพก มากกว่าเกณฑ์ 3.5/5"
+    },
+    "node_21": {
+      "node_id": "node_21",
+      "type": "split",
+      "feature": "pt_mmt_hip_abd",
+      "feature_label_en": "Hip Abductors Strength (MMT)",
+      "feature_label_th": "กำลังกล้ามเนื้อกางสะโพก",
+      "operator": "<=",
+      "threshold": 3.5,
+      "left": "leaf_19",
+      "right": "leaf_20",
+      "missing_branch": "right",
+      "sample_count": 2,
+      "gini_impurity": 0.1,
+      "impurity_gain": 0.1,
+      "rationale_left_en": "Hip Abductors Strength (MMT) is at or below 3.5/5.",
+      "rationale_left_th": "กำลังกล้ามเนื้อกางสะโพก อยู่ในเกณฑ์ไม่เกิน 3.5/5",
+      "rationale_right_en": "Hip Abductors Strength (MMT) exceeds 3.5/5.",
+      "rationale_right_th": "กำลังกล้ามเนื้อกางสะโพก มากกว่าเกณฑ์ 3.5/5"
+    },
+    "leaf_21": {
+      "node_id": "leaf_21",
+      "type": "leaf",
+      "sample_count": 1,
+      "sample_patient_ids": [
+        20
+      ],
+      "gini_impurity": 0.0,
+      "clinical_summary_en": "Recommended (Tier 4): Supported Split Squat (Shallow Lunge), Resistance Band Lateral Walk (Mini-Band).",
+      "clinical_summary_th": "ท่าที่แนะนำ (ระดับ 4): ยืนก้าวเท้าย่อเข่าตื้น (มือจับพนักเก้าอี้ประคอง), เดินก้าวข้างต้านยางยืด (เสริมความมั่นคงข้อเข่าแนวด้านข้าง)",
+      "primary_exercise_ids": [
+        "ex_ckc_split_squat_assisted",
+        "ex_hip_monster_walk"
+      ],
+      "fallback_exercise_ids": [
+        "ex_ckc_wall_mini_squat",
+        "ex_ckc_sit_to_stand",
+        "ex_ckc_step_up_low",
+        "ex_knee_terminal_ext_band",
+        "ex_balance_tandem_stand",
+        "ex_hip_glute_bridge",
+        "ex_hip_clamshell",
+        "ex_hip_sidelying_abd",
+        "ex_knee_slr",
+        "ex_knee_saq",
+        "ex_knee_standing_hamstring_curl",
+        "ex_ankle_calf_raise",
+        "ex_knee_iso_quad",
+        "ex_knee_iso_hamstring",
+        "ex_hip_iso_abd",
+        "ex_knee_seated_dangle",
+        "ex_knee_heel_slide",
+        "ex_stretch_hamstring_calf"
+      ]
+    },
+    "leaf_22": {
+      "node_id": "leaf_22",
+      "type": "leaf",
+      "sample_count": 1,
+      "sample_patient_ids": [
+        18
+      ],
+      "gini_impurity": 0.0,
+      "clinical_summary_en": "Recommended (Tier 3–4): Low Forward Step-Up (10-15 cm Step), Supported Split Squat (Shallow Lunge), Resistance Band Lateral Walk (Mini-Band).",
+      "clinical_summary_th": "ท่าที่แนะนำ (ระดับ 3–4): ฝึกก้าวขึ้น-ลงแท่นเตี้ย (สูง 10–15 ซม.), ยืนก้าวเท้าย่อเข่าตื้น (มือจับพนักเก้าอี้ประคอง), เดินก้าวข้างต้านยางยืด (เสริมความมั่นคงข้อเข่าแนวด้านข้าง)",
+      "primary_exercise_ids": [
+        "ex_ckc_step_up_low",
+        "ex_ckc_split_squat_assisted",
+        "ex_hip_monster_walk"
+      ],
+      "fallback_exercise_ids": [
+        "ex_ckc_wall_mini_squat",
+        "ex_ckc_sit_to_stand",
+        "ex_knee_terminal_ext_band",
+        "ex_balance_tandem_stand",
+        "ex_hip_glute_bridge",
+        "ex_hip_clamshell",
+        "ex_hip_sidelying_abd",
+        "ex_knee_slr",
+        "ex_knee_saq",
+        "ex_knee_standing_hamstring_curl",
+        "ex_ankle_calf_raise",
+        "ex_knee_iso_quad",
+        "ex_knee_iso_hamstring",
+        "ex_hip_iso_abd",
+        "ex_knee_seated_dangle",
+        "ex_knee_heel_slide",
+        "ex_stretch_hamstring_calf"
+      ]
+    },
+    "leaf_24": {
+      "node_id": "leaf_24",
+      "type": "leaf",
+      "sample_count": 1,
+      "sample_patient_ids": [
+        4
+      ],
+      "gini_impurity": 0.0,
+      "clinical_summary_en": "Recommended (Tier 1): Isometric Quadriceps Setting (Quad Set), Seated Gentle Knee Dangling (Joint Unloading), Supine Isometric Hip Abduction (Band/Towel Press).",
+      "clinical_summary_th": "ท่าที่แนะนำ (ระดับ 1): เกร็งกล้ามเนื้อต้นขาด้านหน้าแบบไม่ขยับข้อเข่า, นั่งห้อยขาแกว่งเข่าเบาๆ ลดแรงกดในข้อ, นอนหงายดันเข่าออกด้านข้างต้านผ้าหรือยางยืด (เกร็งสะโพก)",
+      "primary_exercise_ids": [
+        "ex_knee_iso_quad",
+        "ex_knee_seated_dangle",
+        "ex_hip_iso_abd"
+      ],
+      "fallback_exercise_ids": [
+        "ex_knee_iso_hamstring",
+        "ex_knee_heel_slide",
+        "ex_stretch_hamstring_calf"
+      ]
+    },
+    "leaf_25": {
+      "node_id": "leaf_25",
+      "type": "leaf",
+      "sample_count": 1,
+      "sample_patient_ids": [
+        8
+      ],
+      "gini_impurity": 0.0,
+      "clinical_summary_en": "Recommended (Tier 1): Isometric Quadriceps Setting (Quad Set), Supine Isometric Hip Abduction (Band/Towel Press).",
+      "clinical_summary_th": "ท่าที่แนะนำ (ระดับ 1): เกร็งกล้ามเนื้อต้นขาด้านหน้าแบบไม่ขยับข้อเข่า, นอนหงายดันเข่าออกด้านข้างต้านผ้าหรือยางยืด (เกร็งสะโพก)",
+      "primary_exercise_ids": [
+        "ex_knee_iso_quad",
+        "ex_hip_iso_abd"
+      ],
+      "fallback_exercise_ids": [
+        "ex_knee_iso_hamstring",
+        "ex_knee_seated_dangle",
+        "ex_knee_heel_slide",
+        "ex_stretch_hamstring_calf"
+      ]
+    },
+    "leaf_26": {
+      "node_id": "leaf_26",
+      "type": "leaf",
+      "sample_count": 1,
+      "sample_patient_ids": [
+        29
+      ],
+      "gini_impurity": 0.0,
+      "clinical_summary_en": "Recommended (Tier 1): Isometric Quadriceps Setting (Quad Set), Seated Gentle Knee Dangling (Joint Unloading), Supine Isometric Hip Abduction (Band/Towel Press).",
+      "clinical_summary_th": "ท่าที่แนะนำ (ระดับ 1): เกร็งกล้ามเนื้อต้นขาด้านหน้าแบบไม่ขยับข้อเข่า, นั่งห้อยขาแกว่งเข่าเบาๆ ลดแรงกดในข้อ, นอนหงายดันเข่าออกด้านข้างต้านผ้าหรือยางยืด (เกร็งสะโพก)",
+      "primary_exercise_ids": [
+        "ex_knee_iso_quad",
+        "ex_knee_seated_dangle",
+        "ex_hip_iso_abd"
+      ],
+      "fallback_exercise_ids": [
+        "ex_knee_iso_hamstring",
+        "ex_knee_heel_slide",
+        "ex_stretch_hamstring_calf"
+      ]
+    },
+    "node_29": {
+      "node_id": "node_29",
+      "type": "split",
+      "feature": "pt_arom_flex",
+      "feature_label_en": "Active Knee Flexion (AROM)",
+      "feature_label_th": "มุมงอเข่าทำเอง",
+      "operator": "<=",
+      "threshold": 92.5,
+      "left": "leaf_27",
+      "right": "leaf_28",
+      "missing_branch": "left",
+      "sample_count": 3,
+      "gini_impurity": 0.044444,
+      "impurity_gain": 0.044444,
+      "rationale_left_en": "Active Knee Flexion (AROM) is at or below 92.5°.",
+      "rationale_left_th": "มุมงอเข่าทำเอง อยู่ในเกณฑ์ไม่เกิน 92.5°",
+      "rationale_right_en": "Active Knee Flexion (AROM) exceeds 92.5°.",
+      "rationale_right_th": "มุมงอเข่าทำเอง มากกว่าเกณฑ์ 92.5°"
+    },
+    "leaf_6": {
+      "node_id": "leaf_6",
       "type": "leaf",
       "sample_count": 1,
       "sample_patient_ids": [
@@ -458,14 +993,19 @@
       ],
       "fallback_exercise_ids": [
         "ex_hip_clamshell",
+        "ex_hip_sidelying_abd",
+        "ex_knee_standing_hamstring_curl",
+        "ex_ankle_calf_raise",
         "ex_knee_iso_quad",
+        "ex_knee_iso_hamstring",
         "ex_hip_iso_abd",
         "ex_knee_seated_dangle",
-        "ex_knee_heel_slide"
+        "ex_knee_heel_slide",
+        "ex_stretch_hamstring_calf"
       ]
     },
-    "leaf_4": {
-      "node_id": "leaf_4",
+    "leaf_7": {
+      "node_id": "leaf_7",
       "type": "leaf",
       "sample_count": 1,
       "sample_patient_ids": [
@@ -480,14 +1020,479 @@
         "ex_hip_glute_bridge"
       ],
       "fallback_exercise_ids": [
+        "ex_hip_sidelying_abd",
+        "ex_knee_standing_hamstring_curl",
+        "ex_ankle_calf_raise",
+        "ex_knee_iso_quad",
+        "ex_knee_iso_hamstring",
+        "ex_hip_iso_abd",
+        "ex_knee_seated_dangle",
+        "ex_knee_heel_slide",
+        "ex_stretch_hamstring_calf"
+      ]
+    },
+    "leaf_8": {
+      "node_id": "leaf_8",
+      "type": "leaf",
+      "sample_count": 1,
+      "sample_patient_ids": [
+        23
+      ],
+      "gini_impurity": 0.0,
+      "clinical_summary_en": "Recommended (Tier 1–3): Supine Heel Slides (Gentle Knee Flexion), Seated Hamstring & Calf Stretch, Standing Terminal Knee Extension (TKE) with Band.",
+      "clinical_summary_th": "ท่าที่แนะนำ (ระดับ 1–3): นอนหงายลากส้นเท้าเข้าหาตัวเบาๆ, เหยียดเข่ายืดกล้ามเนื้อต้นขาด้านหลังและน่องบนเก้าอี้, ยืนเหยียดเข่าช่วงสุดท้ายต้านยางยืด (Terminal Knee Extension)",
+      "primary_exercise_ids": [
+        "ex_knee_heel_slide",
+        "ex_stretch_hamstring_calf",
+        "ex_knee_terminal_ext_band"
+      ],
+      "fallback_exercise_ids": [
+        "ex_ckc_wall_mini_squat",
+        "ex_ckc_sit_to_stand",
+        "ex_ckc_step_up_low",
+        "ex_balance_tandem_stand",
+        "ex_hip_glute_bridge",
+        "ex_hip_clamshell",
+        "ex_hip_sidelying_abd",
+        "ex_knee_slr",
+        "ex_knee_saq",
+        "ex_knee_standing_hamstring_curl",
+        "ex_ankle_calf_raise",
+        "ex_knee_iso_quad",
+        "ex_knee_iso_hamstring",
+        "ex_hip_iso_abd",
+        "ex_knee_seated_dangle"
+      ]
+    },
+    "node_13": {
+      "node_id": "node_13",
+      "type": "split",
+      "feature": "pt_mmt_hip_abd",
+      "feature_label_en": "Hip Abductors Strength (MMT)",
+      "feature_label_th": "กำลังกล้ามเนื้อกางสะโพก",
+      "operator": "<=",
+      "threshold": 3.75,
+      "left": "leaf_9",
+      "right": "node_14",
+      "missing_branch": "right",
+      "sample_count": 7,
+      "gini_impurity": 0.118367,
+      "impurity_gain": 0.042177,
+      "rationale_left_en": "Hip Abductors Strength (MMT) is at or below 3.75/5.",
+      "rationale_left_th": "กำลังกล้ามเนื้อกางสะโพก อยู่ในเกณฑ์ไม่เกิน 3.75/5",
+      "rationale_right_en": "Hip Abductors Strength (MMT) exceeds 3.75/5.",
+      "rationale_right_th": "กำลังกล้ามเนื้อกางสะโพก มากกว่าเกณฑ์ 3.75/5"
+    },
+    "leaf_15": {
+      "node_id": "leaf_15",
+      "type": "leaf",
+      "sample_count": 1,
+      "sample_patient_ids": [
+        39
+      ],
+      "gini_impurity": 0.0,
+      "clinical_summary_en": "Recommended (Tier 2–4): Supported Tandem / Single-Leg Balance, Resistance Band Lateral Walk (Mini-Band), Supported Double-Leg Heel Raise (Calf Raise).",
+      "clinical_summary_th": "ท่าที่แนะนำ (ระดับ 2–4): ฝึกทรงตัวยืนต่อเท้า (มีราวจับประคอง), เดินก้าวข้างต้านยางยืด (เสริมความมั่นคงข้อเข่าแนวด้านข้าง), ยืนจับเก้าอี้เขย่งส้นเท้าสองข้าง (เสริมกำลังน่องและการทรงตัว)",
+      "primary_exercise_ids": [
+        "ex_balance_tandem_stand",
+        "ex_hip_monster_walk",
+        "ex_ankle_calf_raise"
+      ],
+      "fallback_exercise_ids": [
+        "ex_ckc_wall_mini_squat",
+        "ex_ckc_sit_to_stand",
+        "ex_ckc_step_up_low",
+        "ex_knee_terminal_ext_band",
+        "ex_hip_glute_bridge",
+        "ex_hip_clamshell",
+        "ex_hip_sidelying_abd",
+        "ex_knee_slr",
+        "ex_knee_saq",
+        "ex_knee_standing_hamstring_curl",
+        "ex_knee_iso_quad",
+        "ex_knee_iso_hamstring",
+        "ex_hip_iso_abd",
+        "ex_knee_seated_dangle",
+        "ex_knee_heel_slide",
+        "ex_stretch_hamstring_calf"
+      ]
+    },
+    "leaf_16": {
+      "node_id": "leaf_16",
+      "type": "leaf",
+      "sample_count": 1,
+      "sample_patient_ids": [
+        31
+      ],
+      "gini_impurity": 0.0,
+      "clinical_summary_en": "Recommended (Tier 2–3): Double-Leg Glute Bridge, Supported Tandem / Single-Leg Balance, Supported Double-Leg Heel Raise (Calf Raise).",
+      "clinical_summary_th": "ท่าที่แนะนำ (ระดับ 2–3): นอนหงายชันเข่ายกสะโพกขึ้น, ฝึกทรงตัวยืนต่อเท้า (มีราวจับประคอง), ยืนจับเก้าอี้เขย่งส้นเท้าสองข้าง (เสริมกำลังน่องและการทรงตัว)",
+      "primary_exercise_ids": [
+        "ex_hip_glute_bridge",
+        "ex_balance_tandem_stand",
+        "ex_ankle_calf_raise"
+      ],
+      "fallback_exercise_ids": [
+        "ex_ckc_wall_mini_squat",
+        "ex_ckc_sit_to_stand",
+        "ex_ckc_step_up_low",
+        "ex_knee_terminal_ext_band",
+        "ex_hip_clamshell",
+        "ex_hip_sidelying_abd",
+        "ex_knee_slr",
+        "ex_knee_saq",
+        "ex_knee_standing_hamstring_curl",
+        "ex_knee_iso_quad",
+        "ex_knee_iso_hamstring",
+        "ex_hip_iso_abd",
+        "ex_knee_seated_dangle",
+        "ex_knee_heel_slide",
+        "ex_stretch_hamstring_calf"
+      ]
+    },
+    "leaf_17": {
+      "node_id": "leaf_17",
+      "type": "leaf",
+      "sample_count": 1,
+      "sample_patient_ids": [
+        27
+      ],
+      "gini_impurity": 0.0,
+      "clinical_summary_en": "Recommended (Tier 2): Double-Leg Glute Bridge, Supported Standing Hamstring Curl, Side-Lying Straight-Leg Hip Abduction.",
+      "clinical_summary_th": "ท่าที่แนะนำ (ระดับ 2): นอนหงายชันเข่ายกสะโพกขึ้น, ยืนจับพนักเก้าอี้พับเข่าไปด้านหลัง (เสริมกำลังต้นขาด้านหลัง), นอนตะแคงยกขาเหยียดตรงขึ้นด้านข้าง (เสริมกำลังสะโพกด้านข้าง)",
+      "primary_exercise_ids": [
+        "ex_hip_glute_bridge",
+        "ex_knee_standing_hamstring_curl",
+        "ex_hip_sidelying_abd"
+      ],
+      "fallback_exercise_ids": [
+        "ex_hip_clamshell",
+        "ex_knee_slr",
+        "ex_knee_saq",
+        "ex_ankle_calf_raise",
+        "ex_knee_iso_quad",
+        "ex_knee_iso_hamstring",
+        "ex_hip_iso_abd",
+        "ex_knee_seated_dangle",
+        "ex_knee_heel_slide",
+        "ex_stretch_hamstring_calf"
+      ]
+    },
+    "leaf_18": {
+      "node_id": "leaf_18",
+      "type": "leaf",
+      "sample_count": 1,
+      "sample_patient_ids": [
+        25
+      ],
+      "gini_impurity": 0.0,
+      "clinical_summary_en": "Recommended (Tier 1–2): Double-Leg Glute Bridge, Isometric Hamstring Set (Heel Dig), Supported Standing Hamstring Curl.",
+      "clinical_summary_th": "ท่าที่แนะนำ (ระดับ 1–2): นอนหงายชันเข่ายกสะโพกขึ้น, นอนหงายกดส้นเท้าลงพื้นเบาๆ (เกร็งกล้ามเนื้อต้นขาด้านหลัง), ยืนจับพนักเก้าอี้พับเข่าไปด้านหลัง (เสริมกำลังต้นขาด้านหลัง)",
+      "primary_exercise_ids": [
+        "ex_hip_glute_bridge",
+        "ex_knee_iso_hamstring",
+        "ex_knee_standing_hamstring_curl"
+      ],
+      "fallback_exercise_ids": [
+        "ex_hip_clamshell",
+        "ex_hip_sidelying_abd",
+        "ex_knee_slr",
+        "ex_knee_saq",
+        "ex_ankle_calf_raise",
         "ex_knee_iso_quad",
         "ex_hip_iso_abd",
         "ex_knee_seated_dangle",
-        "ex_knee_heel_slide"
+        "ex_knee_heel_slide",
+        "ex_stretch_hamstring_calf"
       ]
     },
-    "leaf_6": {
-      "node_id": "leaf_6",
+    "leaf_19": {
+      "node_id": "leaf_19",
+      "type": "leaf",
+      "sample_count": 1,
+      "sample_patient_ids": [
+        28
+      ],
+      "gini_impurity": 0.0,
+      "clinical_summary_en": "Recommended (Tier 2–4): Side-Lying Clamshell (Gluteus Medius), Resistance Band Lateral Walk (Mini-Band), Side-Lying Straight-Leg Hip Abduction.",
+      "clinical_summary_th": "ท่าที่แนะนำ (ระดับ 2–4): นอนตะแคงเปิดเข่าท่าหอยแครง (เสริมกำลังสะโพกด้านข้าง), เดินก้าวข้างต้านยางยืด (เสริมความมั่นคงข้อเข่าแนวด้านข้าง), นอนตะแคงยกขาเหยียดตรงขึ้นด้านข้าง (เสริมกำลังสะโพกด้านข้าง)",
+      "primary_exercise_ids": [
+        "ex_hip_clamshell",
+        "ex_hip_monster_walk",
+        "ex_hip_sidelying_abd"
+      ],
+      "fallback_exercise_ids": [
+        "ex_ckc_wall_mini_squat",
+        "ex_ckc_sit_to_stand",
+        "ex_ckc_step_up_low",
+        "ex_knee_terminal_ext_band",
+        "ex_balance_tandem_stand",
+        "ex_hip_glute_bridge",
+        "ex_knee_slr",
+        "ex_knee_saq",
+        "ex_knee_standing_hamstring_curl",
+        "ex_ankle_calf_raise",
+        "ex_knee_iso_quad",
+        "ex_knee_iso_hamstring",
+        "ex_hip_iso_abd",
+        "ex_knee_seated_dangle",
+        "ex_knee_heel_slide",
+        "ex_stretch_hamstring_calf"
+      ]
+    },
+    "leaf_20": {
+      "node_id": "leaf_20",
+      "type": "leaf",
+      "sample_count": 1,
+      "sample_patient_ids": [
+        30
+      ],
+      "gini_impurity": 0.0,
+      "clinical_summary_en": "Recommended (Tier 2–3): Side-Lying Clamshell (Gluteus Medius), Double-Leg Glute Bridge, Controlled Sit-to-Stand (Chair Squat).",
+      "clinical_summary_th": "ท่าที่แนะนำ (ระดับ 2–3): นอนตะแคงเปิดเข่าท่าหอยแครง (เสริมกำลังสะโพกด้านข้าง), นอนหงายชันเข่ายกสะโพกขึ้น, ฝึกลุกขึ้นยืนและค่อยๆ นั่งลงบนเก้าอี้แบบควบคุมจังหวะ",
+      "primary_exercise_ids": [
+        "ex_hip_clamshell",
+        "ex_hip_glute_bridge",
+        "ex_ckc_sit_to_stand"
+      ],
+      "fallback_exercise_ids": [
+        "ex_ckc_wall_mini_squat",
+        "ex_ckc_step_up_low",
+        "ex_knee_terminal_ext_band",
+        "ex_balance_tandem_stand",
+        "ex_hip_sidelying_abd",
+        "ex_knee_slr",
+        "ex_knee_saq",
+        "ex_knee_standing_hamstring_curl",
+        "ex_ankle_calf_raise",
+        "ex_knee_iso_quad",
+        "ex_knee_iso_hamstring",
+        "ex_hip_iso_abd",
+        "ex_knee_seated_dangle",
+        "ex_knee_heel_slide",
+        "ex_stretch_hamstring_calf"
+      ]
+    },
+    "leaf_27": {
+      "node_id": "leaf_27",
+      "type": "leaf",
+      "sample_count": 1,
+      "sample_patient_ids": [
+        21
+      ],
+      "gini_impurity": 0.0,
+      "clinical_summary_en": "Recommended (Tier 1): Isometric Quadriceps Setting (Quad Set), Seated Gentle Knee Dangling (Joint Unloading), Isometric Hamstring Set (Heel Dig).",
+      "clinical_summary_th": "ท่าที่แนะนำ (ระดับ 1): เกร็งกล้ามเนื้อต้นขาด้านหน้าแบบไม่ขยับข้อเข่า, นั่งห้อยขาแกว่งเข่าเบาๆ ลดแรงกดในข้อ, นอนหงายกดส้นเท้าลงพื้นเบาๆ (เกร็งกล้ามเนื้อต้นขาด้านหลัง)",
+      "primary_exercise_ids": [
+        "ex_knee_iso_quad",
+        "ex_knee_seated_dangle",
+        "ex_knee_iso_hamstring"
+      ],
+      "fallback_exercise_ids": [
+        "ex_hip_iso_abd",
+        "ex_knee_heel_slide",
+        "ex_stretch_hamstring_calf"
+      ]
+    },
+    "leaf_28": {
+      "node_id": "leaf_28",
+      "type": "leaf",
+      "sample_count": 2,
+      "sample_patient_ids": [
+        26,
+        33
+      ],
+      "gini_impurity": 0.0,
+      "clinical_summary_en": "Recommended (Tier 1): Isometric Quadriceps Setting (Quad Set), Supine Isometric Hip Abduction (Band/Towel Press), Isometric Hamstring Set (Heel Dig).",
+      "clinical_summary_th": "ท่าที่แนะนำ (ระดับ 1): เกร็งกล้ามเนื้อต้นขาด้านหน้าแบบไม่ขยับข้อเข่า, นอนหงายดันเข่าออกด้านข้างต้านผ้าหรือยางยืด (เกร็งสะโพก), นอนหงายกดส้นเท้าลงพื้นเบาๆ (เกร็งกล้ามเนื้อต้นขาด้านหลัง)",
+      "primary_exercise_ids": [
+        "ex_knee_iso_quad",
+        "ex_hip_iso_abd",
+        "ex_knee_iso_hamstring"
+      ],
+      "fallback_exercise_ids": [
+        "ex_knee_seated_dangle",
+        "ex_knee_heel_slide",
+        "ex_stretch_hamstring_calf"
+      ]
+    },
+    "leaf_9": {
+      "node_id": "leaf_9",
+      "type": "leaf",
+      "sample_count": 1,
+      "sample_patient_ids": [
+        32
+      ],
+      "gini_impurity": 0.0,
+      "clinical_summary_en": "Recommended (Tier 2–3): Side-Lying Clamshell (Gluteus Medius), Double-Leg Glute Bridge, Wall-Supported Mini-Squat (0° to 45°).",
+      "clinical_summary_th": "ท่าที่แนะนำ (ระดับ 2–3): นอนตะแคงเปิดเข่าท่าหอยแครง (เสริมกำลังสะโพกด้านข้าง), นอนหงายชันเข่ายกสะโพกขึ้น, ยืนพิงกำแพงย่อเข่าตื้นๆ (0 ถึง 45 องศา)",
+      "primary_exercise_ids": [
+        "ex_hip_clamshell",
+        "ex_hip_glute_bridge",
+        "ex_ckc_wall_mini_squat"
+      ],
+      "fallback_exercise_ids": [
+        "ex_ckc_sit_to_stand",
+        "ex_ckc_step_up_low",
+        "ex_knee_terminal_ext_band",
+        "ex_balance_tandem_stand",
+        "ex_hip_sidelying_abd",
+        "ex_knee_slr",
+        "ex_knee_saq",
+        "ex_knee_standing_hamstring_curl",
+        "ex_ankle_calf_raise",
+        "ex_knee_iso_quad",
+        "ex_knee_iso_hamstring",
+        "ex_hip_iso_abd",
+        "ex_knee_seated_dangle",
+        "ex_knee_heel_slide",
+        "ex_stretch_hamstring_calf"
+      ]
+    },
+    "node_14": {
+      "node_id": "node_14",
+      "type": "split",
+      "feature": "pt_mmt_quad",
+      "feature_label_en": "Quadriceps Strength (Quad MMT)",
+      "feature_label_th": "กำลังกล้ามเนื้อต้นขาด้านหน้า",
+      "operator": "<=",
+      "threshold": 4.25,
+      "left": "node_15",
+      "right": "leaf_14",
+      "missing_branch": "left",
+      "sample_count": 6,
+      "gini_impurity": 0.088889,
+      "impurity_gain": 0.028889,
+      "rationale_left_en": "Quadriceps Strength (Quad MMT) is at or below 4.25/5.",
+      "rationale_left_th": "กำลังกล้ามเนื้อต้นขาด้านหน้า อยู่ในเกณฑ์ไม่เกิน 4.25/5",
+      "rationale_right_en": "Quadriceps Strength (Quad MMT) exceeds 4.25/5.",
+      "rationale_right_th": "กำลังกล้ามเนื้อต้นขาด้านหน้า มากกว่าเกณฑ์ 4.25/5"
+    },
+    "node_15": {
+      "node_id": "node_15",
+      "type": "split",
+      "feature": "pt_pain_area_medial",
+      "feature_label_en": "Medial Knee Pain",
+      "feature_label_th": "อาการปวดบริเวณด้านในเข่า",
+      "operator": "<=",
+      "threshold": 0.5,
+      "left": "node_16",
+      "right": "node_17",
+      "missing_branch": "left",
+      "sample_count": 5,
+      "gini_impurity": 0.072,
+      "impurity_gain": 0.025333,
+      "rationale_left_en": "No Medial Knee Pain noted.",
+      "rationale_left_th": "ไม่พบอาการปวดบริเวณด้านในเข่า",
+      "rationale_right_en": "Medial Knee Pain is present.",
+      "rationale_right_th": "ตรวจพบอาการปวดบริเวณด้านในเข่า"
+    },
+    "leaf_14": {
+      "node_id": "leaf_14",
+      "type": "leaf",
+      "sample_count": 1,
+      "sample_patient_ids": [
+        37
+      ],
+      "gini_impurity": 0.0,
+      "clinical_summary_en": "Recommended (Tier 3): Controlled Sit-to-Stand (Chair Squat), Wall-Supported Mini-Squat (0° to 45°), Standing Terminal Knee Extension (TKE) with Band.",
+      "clinical_summary_th": "ท่าที่แนะนำ (ระดับ 3): ฝึกลุกขึ้นยืนและค่อยๆ นั่งลงบนเก้าอี้แบบควบคุมจังหวะ, ยืนพิงกำแพงย่อเข่าตื้นๆ (0 ถึง 45 องศา), ยืนเหยียดเข่าช่วงสุดท้ายต้านยางยืด (Terminal Knee Extension)",
+      "primary_exercise_ids": [
+        "ex_ckc_sit_to_stand",
+        "ex_ckc_wall_mini_squat",
+        "ex_knee_terminal_ext_band"
+      ],
+      "fallback_exercise_ids": [
+        "ex_ckc_step_up_low",
+        "ex_balance_tandem_stand",
+        "ex_hip_glute_bridge",
+        "ex_hip_clamshell",
+        "ex_hip_sidelying_abd",
+        "ex_knee_slr",
+        "ex_knee_saq",
+        "ex_knee_standing_hamstring_curl",
+        "ex_ankle_calf_raise",
+        "ex_knee_iso_quad",
+        "ex_knee_iso_hamstring",
+        "ex_hip_iso_abd",
+        "ex_knee_seated_dangle",
+        "ex_knee_heel_slide",
+        "ex_stretch_hamstring_calf"
+      ]
+    },
+    "node_16": {
+      "node_id": "node_16",
+      "type": "split",
+      "feature": "pt_nprs",
+      "feature_label_en": "Daily Pain Intensity (NPRS)",
+      "feature_label_th": "ระดับความปวดรายวัน",
+      "operator": "<=",
+      "threshold": 1.5,
+      "left": "leaf_10",
+      "right": "leaf_11",
+      "missing_branch": "right",
+      "sample_count": 3,
+      "gini_impurity": 0.044444,
+      "impurity_gain": 0.044444,
+      "rationale_left_en": "Daily Pain Intensity (NPRS) is at or below 1.5/10.",
+      "rationale_left_th": "ระดับความปวดรายวัน อยู่ในเกณฑ์ไม่เกิน 1.5/10",
+      "rationale_right_en": "Daily Pain Intensity (NPRS) exceeds 1.5/10.",
+      "rationale_right_th": "ระดับความปวดรายวัน มากกว่าเกณฑ์ 1.5/10"
+    },
+    "node_17": {
+      "node_id": "node_17",
+      "type": "split",
+      "feature": "pt_func_pain_stairs",
+      "feature_label_en": "Pain During Stairs",
+      "feature_label_th": "ความปวดขณะขึ้น-ลงบันได",
+      "operator": "<=",
+      "threshold": 0.5,
+      "left": "leaf_12",
+      "right": "leaf_13",
+      "missing_branch": "left",
+      "sample_count": 2,
+      "gini_impurity": 0.05,
+      "impurity_gain": 0.05,
+      "rationale_left_en": "No Pain During Stairs noted.",
+      "rationale_left_th": "ไม่พบความปวดขณะขึ้น-ลงบันได",
+      "rationale_right_en": "Pain During Stairs is present.",
+      "rationale_right_th": "ตรวจพบความปวดขณะขึ้น-ลงบันได"
+    },
+    "leaf_10": {
+      "node_id": "leaf_10",
+      "type": "leaf",
+      "sample_count": 1,
+      "sample_patient_ids": [
+        16
+      ],
+      "gini_impurity": 0.0,
+      "clinical_summary_en": "Recommended (Tier 3): Wall-Supported Mini-Squat (0° to 45°), Low Forward Step-Up (10-15 cm Step), Supported Tandem / Single-Leg Balance.",
+      "clinical_summary_th": "ท่าที่แนะนำ (ระดับ 3): ยืนพิงกำแพงย่อเข่าตื้นๆ (0 ถึง 45 องศา), ฝึกก้าวขึ้น-ลงแท่นเตี้ย (สูง 10–15 ซม.), ฝึกทรงตัวยืนต่อเท้า (มีราวจับประคอง)",
+      "primary_exercise_ids": [
+        "ex_ckc_wall_mini_squat",
+        "ex_ckc_step_up_low",
+        "ex_balance_tandem_stand"
+      ],
+      "fallback_exercise_ids": [
+        "ex_ckc_sit_to_stand",
+        "ex_knee_terminal_ext_band",
+        "ex_hip_glute_bridge",
+        "ex_hip_clamshell",
+        "ex_hip_sidelying_abd",
+        "ex_knee_slr",
+        "ex_knee_saq",
+        "ex_knee_standing_hamstring_curl",
+        "ex_ankle_calf_raise",
+        "ex_knee_iso_quad",
+        "ex_knee_iso_hamstring",
+        "ex_hip_iso_abd",
+        "ex_knee_seated_dangle",
+        "ex_knee_heel_slide",
+        "ex_stretch_hamstring_calf"
+      ]
+    },
+    "leaf_11": {
+      "node_id": "leaf_11",
       "type": "leaf",
       "sample_count": 2,
       "sample_patient_ids": [
@@ -505,15 +1510,53 @@
       "fallback_exercise_ids": [
         "ex_hip_glute_bridge",
         "ex_hip_clamshell",
+        "ex_hip_sidelying_abd",
         "ex_knee_slr",
+        "ex_knee_standing_hamstring_curl",
+        "ex_ankle_calf_raise",
         "ex_knee_iso_quad",
+        "ex_knee_iso_hamstring",
         "ex_hip_iso_abd",
         "ex_knee_seated_dangle",
-        "ex_knee_heel_slide"
+        "ex_knee_heel_slide",
+        "ex_stretch_hamstring_calf"
       ]
     },
-    "leaf_7": {
-      "node_id": "leaf_7",
+    "leaf_12": {
+      "node_id": "leaf_12",
+      "type": "leaf",
+      "sample_count": 1,
+      "sample_patient_ids": [
+        38
+      ],
+      "gini_impurity": 0.0,
+      "clinical_summary_en": "Recommended (Tier 3): Controlled Sit-to-Stand (Chair Squat), Wall-Supported Mini-Squat (0° to 45°), Low Forward Step-Up (10-15 cm Step).",
+      "clinical_summary_th": "ท่าที่แนะนำ (ระดับ 3): ฝึกลุกขึ้นยืนและค่อยๆ นั่งลงบนเก้าอี้แบบควบคุมจังหวะ, ยืนพิงกำแพงย่อเข่าตื้นๆ (0 ถึง 45 องศา), ฝึกก้าวขึ้น-ลงแท่นเตี้ย (สูง 10–15 ซม.)",
+      "primary_exercise_ids": [
+        "ex_ckc_sit_to_stand",
+        "ex_ckc_wall_mini_squat",
+        "ex_ckc_step_up_low"
+      ],
+      "fallback_exercise_ids": [
+        "ex_knee_terminal_ext_band",
+        "ex_balance_tandem_stand",
+        "ex_hip_glute_bridge",
+        "ex_hip_clamshell",
+        "ex_hip_sidelying_abd",
+        "ex_knee_slr",
+        "ex_knee_saq",
+        "ex_knee_standing_hamstring_curl",
+        "ex_ankle_calf_raise",
+        "ex_knee_iso_quad",
+        "ex_knee_iso_hamstring",
+        "ex_hip_iso_abd",
+        "ex_knee_seated_dangle",
+        "ex_knee_heel_slide",
+        "ex_stretch_hamstring_calf"
+      ]
+    },
+    "leaf_13": {
+      "node_id": "leaf_13",
       "type": "leaf",
       "sample_count": 1,
       "sample_patient_ids": [
@@ -529,72 +1572,20 @@
       ],
       "fallback_exercise_ids": [
         "ex_ckc_wall_mini_squat",
+        "ex_knee_terminal_ext_band",
         "ex_hip_glute_bridge",
         "ex_hip_clamshell",
+        "ex_hip_sidelying_abd",
         "ex_knee_slr",
         "ex_knee_saq",
+        "ex_knee_standing_hamstring_curl",
+        "ex_ankle_calf_raise",
         "ex_knee_iso_quad",
+        "ex_knee_iso_hamstring",
         "ex_hip_iso_abd",
         "ex_knee_seated_dangle",
-        "ex_knee_heel_slide"
-      ]
-    },
-    "leaf_8": {
-      "node_id": "leaf_8",
-      "type": "leaf",
-      "sample_count": 1,
-      "sample_patient_ids": [
-        20
-      ],
-      "gini_impurity": 0.0,
-      "clinical_summary_en": "Recommended (Tier 4): Supported Split Squat (Shallow Lunge), Resistance Band Lateral Walk (Mini-Band).",
-      "clinical_summary_th": "ท่าที่แนะนำ (ระดับ 4): ยืนก้าวเท้าย่อเข่าตื้น (มือจับพนักเก้าอี้ประคอง), เดินก้าวข้างต้านยางยืด (เสริมความมั่นคงข้อเข่าแนวด้านข้าง)",
-      "primary_exercise_ids": [
-        "ex_ckc_split_squat_assisted",
-        "ex_hip_monster_walk"
-      ],
-      "fallback_exercise_ids": [
-        "ex_ckc_wall_mini_squat",
-        "ex_ckc_sit_to_stand",
-        "ex_ckc_step_up_low",
-        "ex_balance_tandem_stand",
-        "ex_hip_glute_bridge",
-        "ex_hip_clamshell",
-        "ex_knee_slr",
-        "ex_knee_saq",
-        "ex_knee_iso_quad",
-        "ex_hip_iso_abd",
-        "ex_knee_seated_dangle",
-        "ex_knee_heel_slide"
-      ]
-    },
-    "leaf_9": {
-      "node_id": "leaf_9",
-      "type": "leaf",
-      "sample_count": 1,
-      "sample_patient_ids": [
-        18
-      ],
-      "gini_impurity": 0.0,
-      "clinical_summary_en": "Recommended (Tier 3–4): Low Forward Step-Up (10-15 cm Step), Supported Split Squat (Shallow Lunge), Resistance Band Lateral Walk (Mini-Band).",
-      "clinical_summary_th": "ท่าที่แนะนำ (ระดับ 3–4): ฝึกก้าวขึ้น-ลงแท่นเตี้ย (สูง 10–15 ซม.), ยืนก้าวเท้าย่อเข่าตื้น (มือจับพนักเก้าอี้ประคอง), เดินก้าวข้างต้านยางยืด (เสริมความมั่นคงข้อเข่าแนวด้านข้าง)",
-      "primary_exercise_ids": [
-        "ex_ckc_step_up_low",
-        "ex_ckc_split_squat_assisted",
-        "ex_hip_monster_walk"
-      ],
-      "fallback_exercise_ids": [
-        "ex_ckc_wall_mini_squat",
-        "ex_ckc_sit_to_stand",
-        "ex_balance_tandem_stand",
-        "ex_hip_glute_bridge",
-        "ex_hip_clamshell",
-        "ex_knee_slr",
-        "ex_knee_saq",
-        "ex_knee_iso_quad",
-        "ex_hip_iso_abd",
-        "ex_knee_seated_dangle",
-        "ex_knee_heel_slide"
+        "ex_knee_heel_slide",
+        "ex_stretch_hamstring_calf"
       ]
     }
   }

@@ -608,7 +608,8 @@ describe("@knee-oa/shared-storage", () => {
       acute_swelling_warmth: false,
     });
     expect(minimalLog.inference.effective_max_tier).toBe(1);
-    expect(minimalLog.inference.applied_defaults.length).toBeGreaterThan(0);
+    expect(minimalLog.inference.applied_defaults).toHaveLength(0);
+    expect(minimalLog.inference.unmeasured_fields.length).toBeGreaterThan(0);
 
     await hashDstRepo.resetToSeedData();
     expect(await hashDstRepo.getPatient(minimalPatient.patient_id)).toBeNull();

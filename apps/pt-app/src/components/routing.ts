@@ -11,6 +11,8 @@ const SUBPATH_TO_MODULE: Record<string, PTModuleId> = {
   "patient-monitor": "patient-monitor",
   audit: "decision-audit",
   "decision-audit": "decision-audit",
+  exercises: "exercise-library",
+  "exercise-library": "exercise-library",
 };
 
 function safeDecode(segment: string): string {
@@ -28,6 +30,13 @@ export function parseLocationToRoute(
   const cleanPath = (pathname || "/").trim();
   const params = new URLSearchParams(search || "");
   const queryPatient = params.get("patient")?.trim() || null;
+
+  if (/^\/(exercises|exercise-library)\/?$/i.test(cleanPath)) {
+    return {
+      moduleId: "exercise-library",
+      patientIdFromUrl: queryPatient,
+    };
+  }
 
   const patientMatch = /^\/patients\/([^/]+)(?:\/([^/]+))?\/?$/i.exec(
     cleanPath
@@ -52,6 +61,10 @@ export function buildPathForRoute(
   moduleId: PTModuleId,
   patientId?: string
 ): string {
+  if (moduleId === "exercise-library") {
+    return "/exercises";
+  }
+
   const trimmedId = patientId?.trim();
   if (moduleId === "dashboard" || !trimmedId) {
     return "/dashboard";

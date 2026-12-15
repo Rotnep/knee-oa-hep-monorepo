@@ -128,29 +128,18 @@ describe("AssessmentModule", () => {
     fireEvent.click(document.getElementById("btn-clear-pt_muscle_tight")!);
     fireEvent.click(document.getElementById("btn-clear-pt_func_pain_stairs")!);
 
-    expect(screen.getByTestId("default-pill-pt_mmt_quad")).toHaveTextContent(
-      "Not entered · Using 3/5"
-    );
-    expect(screen.getByTestId("default-pill-pt_arom_flex")).toHaveTextContent(
-      "Not entered · Using 95°"
-    );
-    expect(screen.getByTestId("default-pill-pt_prom_flex")).toHaveTextContent(
-      "Not entered · Using 100°"
-    );
-    expect(screen.getByTestId("default-pill-pt_muscle_tight")).toHaveTextContent(
-      "Not entered · Using Moderate"
-    );
     expect(
-      screen.getByTestId("default-pill-pt_func_pain_stairs")
-    ).toHaveTextContent("Not entered · Using 5/10");
+      screen.queryByTestId("default-pill-pt_mmt_quad")
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId("default-pill-pt_arom_flex")
+    ).not.toBeInTheDocument();
 
     const previewBox = screen.getByTestId("resolved-baseline-preview");
     expect(previewBox.textContent).not.toMatch(
-      /Missing |defaulted conservatively|pt_mmt_quad:|pt_arom_flex:|pt_prom_flex:/i
+      /Missing |defaulted conservatively|95°|100°|pt_mmt_quad:/i
     );
-    expect(previewBox).toHaveTextContent(
-      "Not recorded yet — using Grade 3/5"
-    );
+    expect(previewBox).toHaveTextContent("Not recorded");
 
     // Select Tier 1 safety ceiling and fill rationale + extra accordion fields
     fireEvent.click(document.getElementById("tier-card-1")!);
@@ -179,7 +168,7 @@ describe("AssessmentModule", () => {
       expect(screen.getByTestId("save-confirmation-banner")).toBeInTheDocument();
     });
 
-    // Verify saved baseline omits blank optional fields so defaults.ts resolves them
+    // Verify saved baseline omits blank optional fields with zero synthetic defaults
     const savedBaseline = await repo.getPTBaseline("pat_somchai_01");
     expect(savedBaseline).not.toBeNull();
     expect(savedBaseline?.pt_mmt_quad).toBeUndefined();
@@ -197,7 +186,7 @@ describe("AssessmentModule", () => {
       "Patellar grind (+)"
     );
 
-    // Verify today's log was immediately re-evaluated under Tier 1 ceiling
+    // Verify today's log was immediately re-evaluated under Tier 1 ceiling with zero fake defaults
     const todayOverview = await repo.getPatientOverview("pat_somchai_01");
     expect(todayOverview?.latestLog?.inference.effective_max_tier).toBe(1);
     expect(
@@ -205,9 +194,10 @@ describe("AssessmentModule", () => {
         (ex) => ex.tier <= 1
       )
     ).toBe(true);
-    expect(
-      todayOverview?.latestLog?.inference.applied_defaults.map((d) => d.field)
-    ).toEqual(
+    expect(todayOverview?.latestLog?.inference.applied_defaults).toHaveLength(
+      0
+    );
+    expect(todayOverview?.latestLog?.inference.unmeasured_fields).toEqual(
       expect.arrayContaining([
         "pt_mmt_quad",
         "pt_arom_flex",
@@ -232,12 +222,14 @@ describe("AssessmentModule", () => {
 
     // Clear MMT then select clinical 3+/5 and 4-/5
     fireEvent.click(document.getElementById("btn-clear-pt_mmt_quad")!);
-    expect(screen.getByTestId("default-pill-pt_mmt_quad")).toBeInTheDocument();
-
-    fireEvent.click(document.getElementById("mmt-grade-3_plus")!);
     expect(
       screen.queryByTestId("default-pill-pt_mmt_quad")
     ).not.toBeInTheDocument();
+    expect(screen.getByTestId("mmt-selected-description")).toHaveTextContent(
+      "Not graded yet"
+    );
+
+    fireEvent.click(document.getElementById("mmt-grade-3_plus")!);
     expect(screen.getByTestId("mmt-selected-description")).toHaveTextContent(
       "Grade 3+/5"
     );
@@ -322,9 +314,13 @@ describe("AssessmentModule", () => {
     expect(
       screen.getByText("Shoulder Impingement Test")
     ).toBeInTheDocument();
-    // Newly created patient without baseline shows conservative defaults immediately
-    expect(screen.getByTestId("default-pill-pt_mmt_quad")).toBeInTheDocument();
-    expect(screen.getByTestId("default-pill-pt_arom_flex")).toBeInTheDocument();
+    // Newly created patient without baseline shows blank/not-recorded cleanly (zero synthetic defaults)
+    expect(
+      screen.queryByTestId("default-pill-pt_mmt_quad")
+    ).not.toBeInTheDocument();
+    expect(screen.getByTestId("resolved-baseline-preview")).toHaveTextContent(
+      "Not recorded"
+    );
   });
 
   it("renders Thai language labels and reacts to activePatientId switches and external revision updates", async () => {
@@ -351,13 +347,16 @@ describe("AssessmentModule", () => {
       screen.getAllByText(/งดออกกำลังกายชั่วคราว|พบสัญญาณอันตราย/).length
     ).toBeGreaterThan(0);
 
-    // Clear MMT to verify Thai natural preliminary default badge & explanation
+    // Clear MMT to verify Thai blank-safe display with zero synthetic 3/5 fallback
     fireEvent.click(document.getElementById("btn-clear-pt_mmt_quad")!);
-    expect(screen.getByTestId("default-pill-pt_mmt_quad")).toHaveTextContent(
-      "ยังไม่ได้ระบุ · ใช้ค่าเบื้องต้น 3/5"
+    expect(
+      screen.queryByTestId("default-pill-pt_mmt_quad")
+    ).not.toBeInTheDocument();
+    expect(screen.getByTestId("mmt-selected-description")).toHaveTextContent(
+      "ยังไม่ได้ระบุระดับ — สามารถเว้นว่างไว้ได้"
     );
     expect(screen.getByTestId("resolved-baseline-preview")).toHaveTextContent(
-      "ยังไม่ได้ระบุผลตรวจ — ใช้เกรด 3/5 (พอต้านแรงโน้มถ่วงได้) ไปก่อนเพื่อไม่ให้ท่าฝึกหนักเกินไป"
+      "ไม่ได้บันทึก"
     );
 
     // Switch patient to Wichai (Tier 3, REFER_PT_REASSESS)
@@ -380,5 +379,140 @@ describe("AssessmentModule", () => {
     expect(
       screen.queryByTestId("default-pill-pt_mmt_quad")
     ).not.toBeInTheDocument();
+  });
+
+  it("saves multi-muscle MMT selections cleanly while keeping untested muscles undefined", async () => {
+    const repo = createTestRepo();
+    const pat = await repo.createPatient({
+      full_name_th: "ผู้ป่วยทดสอบ กล้ามเนื้อ",
+      full_name_en: "MMT Blank Patient",
+      age: 64,
+      condition_id: "knee_oa",
+    });
+
+    renderAssessment(repo, {
+      activePatientId: pat.patient_id,
+      language: "en",
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId("mmt-group-pt_mmt_hamstring")).toBeInTheDocument();
+    });
+
+    fireEvent.click(document.getElementById("pt_mmt_hamstring-grade-3_plus")!);
+    fireEvent.click(document.getElementById("pt_mmt_hip_abd-grade-4_minus")!);
+    fireEvent.click(document.getElementById("btn-save-baseline")!);
+
+    await waitFor(() => {
+      expect(screen.getByTestId("save-confirmation-banner")).toBeInTheDocument();
+    });
+
+    const saved = await repo.getPTBaseline(pat.patient_id);
+    expect(saved?.pt_mmt_hamstring).toBeCloseTo(3.3, 1);
+    expect(saved?.pt_mmt_hip_abd).toBeCloseTo(3.7, 1);
+    expect(saved?.pt_mmt_quad).toBeUndefined();
+    expect(saved?.pt_mmt_hip_ext).toBeUndefined();
+    expect(saved?.pt_mmt_calf).toBeUndefined();
+  });
+
+  it("alerts and locks today's HEP when dangerous Vital Signs are saved", async () => {
+    const repo = createTestRepo();
+    renderAssessment(repo, {
+      activePatientId: "pat_somchai_01",
+      language: "en",
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId("vital-signs-section")).toBeInTheDocument();
+    });
+
+    fireEvent.change(document.getElementById("input-vital-bp_systolic")!, {
+      target: { value: "185" },
+    });
+    fireEvent.change(document.getElementById("input-vital-bp_diastolic")!, {
+      target: { value: "112" },
+    });
+
+    expect(screen.getByTestId("vital-signs-danger-alert")).toBeInTheDocument();
+    expect(
+      screen.getByTestId("assessment-halting-alert-banner")
+    ).toBeInTheDocument();
+
+    fireEvent.click(document.getElementById("btn-save-baseline")!);
+
+    await waitFor(() => {
+      expect(screen.getByTestId("save-confirmation-banner")).toBeInTheDocument();
+    });
+
+    const ov = await repo.getPatientOverview("pat_somchai_01");
+    expect(ov?.latestStatus).toBe("LOCK_HEP");
+    expect(ov?.latestLog?.inference.safety_gate.rule_triggered).toBe(
+      "vital_sign_red_flag"
+    );
+  });
+
+  it("persists Deformity, LLD, Surgical History, Primary Priority, and PT Absolute Pin/Exclude orders", async () => {
+    const repo = createTestRepo();
+    renderAssessment(repo, {
+      activePatientId: "pat_somchai_01",
+      language: "en",
+    });
+
+    await waitFor(() => {
+      expect(
+        screen.getByTestId("structural-surgical-section")
+      ).toBeInTheDocument();
+    });
+
+    fireEvent.click(document.getElementById("deformity-varus")!);
+    fireEvent.click(document.getElementById("deformity-severity-moderate")!);
+
+    fireEvent.click(document.getElementById("lld-type-true_structural")!);
+    fireEvent.change(document.getElementById("input-lld-diff-cm")!, {
+      target: { value: "1.6" },
+    });
+    expect(screen.getByTestId("lld-precaution-alert")).toBeInTheDocument();
+
+    fireEvent.click(document.getElementById("surgical-proc-tka")!);
+    fireEvent.change(document.getElementById("select-post-op-phase")!, {
+      target: { value: "subacute" },
+    });
+
+    fireEvent.click(
+      document.getElementById("priority-primary-hip_hamstring_strength")!
+    );
+
+    fireEvent.click(document.getElementById("abs-pin-ex_knee_iso_quad")!);
+    fireEvent.click(
+      document.getElementById("abs-exclude-ex_ckc_split_squat_assisted")!
+    );
+
+    fireEvent.click(document.getElementById("btn-save-baseline")!);
+
+    await waitFor(() => {
+      expect(screen.getByTestId("save-confirmation-banner")).toBeInTheDocument();
+    });
+
+    const saved = await repo.getPTBaseline("pat_somchai_01");
+    expect(saved?.pt_deformity).toBe("varus");
+    expect(saved?.pt_deformity_severity).toBe("moderate");
+    expect(saved?.pt_lld?.diff_cm).toBe(1.6);
+    expect(saved?.pt_surgical_history?.procedure).toBe("tka");
+    expect(saved?.pt_surgical_history?.post_op_phase).toBe("subacute");
+    expect(saved?.pt_primary_priority).toBe("hip_hamstring_strength");
+    expect(saved?.pt_absolute?.pinned_exercise_ids).toContain(
+      "ex_knee_iso_quad"
+    );
+    expect(saved?.pt_absolute?.excluded_exercise_ids).toContain(
+      "ex_ckc_split_squat_assisted"
+    );
+
+    const ov = await repo.getPatientOverview("pat_somchai_01");
+    expect(ov?.latestLog?.inference.pt_override_active).toBe(true);
+    expect(
+      ov?.latestLog?.inference.recommended_exercises.some(
+        (ex) => ex.id === "ex_knee_iso_quad" && ex.pt_pinned === true
+      )
+    ).toBe(true);
   });
 });

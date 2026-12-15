@@ -58,9 +58,12 @@ describe("DecisionAuditModule", () => {
     );
     expect(screen.getByTestId("stage2-decision-path-panel")).toBeInTheDocument();
     expect(screen.getByTestId("decision-step-node_0")).toHaveTextContent(
-      "Daily Pain (NPRS): 3/10"
+      "Today's Pain Level"
     );
-    expect(screen.getByTestId("decision-leaf-leaf_3")).toBeInTheDocument();
+    expect(screen.getByTestId("decision-step-node_0")).toHaveTextContent(
+      "3/10"
+    );
+    expect(screen.getByTestId("decision-leaf-leaf_6")).toBeInTheDocument();
     expect(
       screen.getByTestId("recommended-exercise-ex_knee_slr")
     ).toBeInTheDocument();
@@ -82,7 +85,10 @@ describe("DecisionAuditModule", () => {
       );
     });
     expect(screen.getByTestId("decision-step-node_0")).toHaveTextContent(
-      "ระดับความปวด (NPRS): 3/10"
+      "ระดับความปวดวันนี้"
+    );
+    expect(screen.getByTestId("decision-step-node_0")).toHaveTextContent(
+      "3/10"
     );
     expect(container.textContent).not.toMatch(ZERO_CODE_REGEX);
 
@@ -183,33 +189,25 @@ describe("DecisionAuditModule", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByTestId("audit-default-pt_mmt_quad")).toHaveTextContent(
-        "3/5"
-      );
+      expect(screen.getByTestId("audit-unmeasured-section")).toBeInTheDocument();
     });
 
     const defaultsPanelEn = screen.getByTestId("applied-defaults-panel");
     expect(defaultsPanelEn.textContent).not.toMatch(
-      /Missing |defaulted conservatively/i
-    );
-    expect(defaultsPanelEn).toHaveTextContent(
-      "Not recorded yet — using Grade 3/5"
-    );
-    expect(screen.getByTestId("audit-default-pt_mmt_quad")).toHaveTextContent(
-      "Quadriceps Strength (Quad MMT)"
-    );
-    expect(screen.getByTestId("audit-default-pt_arom_flex")).toHaveTextContent(
-      "95°"
-    );
-    expect(screen.getByTestId("audit-default-pt_prom_flex")).toHaveTextContent(
-      "100°"
+      /Missing |defaulted conservatively|95°|100°/i
     );
     expect(
-      screen.getByTestId("audit-default-max_allowed_tier")
-    ).toHaveTextContent("Tier 1");
+      screen.getByTestId("audit-unmeasured-pt_mmt_quad")
+    ).toHaveTextContent("Not recorded");
+    expect(
+      screen.getByTestId("audit-unmeasured-pt_arom_flex")
+    ).toHaveTextContent("Not recorded");
+    expect(
+      screen.getByTestId("audit-unmeasured-max_allowed_tier")
+    ).toHaveTextContent("Not recorded");
     expect(container.textContent).not.toMatch(ZERO_CODE_REGEX);
 
-    // Switch to Thai and verify plain human default wording
+    // Switch to Thai and verify blank-safe snapshot wording
     rerender(
       <DataRepositoryProvider repository={repo}>
         <DecisionAuditModule
@@ -222,7 +220,7 @@ describe("DecisionAuditModule", () => {
     );
     await waitFor(() => {
       expect(screen.getByTestId("applied-defaults-panel")).toHaveTextContent(
-        "ยังไม่ได้ระบุผลตรวจ — ใช้เกรด 3/5"
+        "ไม่ได้บันทึก"
       );
     });
     expect(container.textContent).not.toMatch(ZERO_CODE_REGEX);
@@ -235,6 +233,10 @@ describe("DecisionAuditModule", () => {
       pt_prom_flex: 115,
       pt_muscle_tight: "mild",
       pt_func_pain_stairs: 3,
+      pt_absolute: {
+        movement_restriction: "isolated_only",
+        pinned_exercise_ids: ["ex_knee_iso_quad"],
+      },
       max_allowed_tier: 2,
     });
     await repo.submitDailyCheckIn({
@@ -252,11 +254,13 @@ describe("DecisionAuditModule", () => {
         "4-/5"
       );
     });
+    expect(screen.getByTestId("pt-override-active-banner")).toBeInTheDocument();
+    expect(container.textContent).not.toMatch(ZERO_CODE_REGEX);
 
     repo.dispose();
   });
 
-  it("runs Symptom Simulator sandbox live (ceiling cap, safety hold, neuro screen) without mutating saved data and resets cleanly", async () => {
+  it("runs Symptom Simulator sandbox live (ceiling cap, safety hold, neuro screen, vital danger) without mutating saved data and resets cleanly", async () => {
     const repo = createLocalDataRepository({
       storageKey: makeStorageKey("sim"),
       enableDevBridge: false,
@@ -274,7 +278,7 @@ describe("DecisionAuditModule", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByTestId("decision-leaf-leaf_3")).toBeInTheDocument();
+      expect(screen.getByTestId("decision-leaf-leaf_6")).toBeInTheDocument();
     });
 
     // Click #btn-toggle-simulator to activate sandbox
@@ -285,7 +289,15 @@ describe("DecisionAuditModule", () => {
     fireEvent.click(toggleBtn);
     expect(screen.getByTestId("simulation-active-banner")).toBeInTheDocument();
 
-    // 1. Lower simulated max_allowed_tier to 1 -> triggers ceiling enforcement
+    // 1. Simulate Vital Sign Danger -> locks HEP safely
+    fireEvent.click(document.getElementById("sim-vital-danger") as HTMLInputElement);
+    await waitFor(() => {
+      expect(screen.getByTestId("stage2-halted-panel")).toBeInTheDocument();
+    });
+    expect(container.textContent).not.toMatch(ZERO_CODE_REGEX);
+    fireEvent.click(document.getElementById("sim-vital-danger") as HTMLInputElement);
+
+    // 2. Lower simulated max_allowed_tier to 1 -> triggers ceiling enforcement
     fireEvent.click(document.getElementById("sim-tier-1") as HTMLButtonElement);
     await waitFor(() => {
       expect(screen.getByTestId("ceiling-capped-banner")).toBeInTheDocument();
@@ -325,7 +337,7 @@ describe("DecisionAuditModule", () => {
       );
     });
     expect(screen.queryByTestId("simulation-active-banner")).toBeNull();
-    expect(screen.getByTestId("decision-leaf-leaf_3")).toBeInTheDocument();
+    expect(screen.getByTestId("decision-leaf-leaf_6")).toBeInTheDocument();
 
     // Verify stored repository data was never mutated
     const storedOverview = await repo.getPatientOverview("pat_somchai_01");

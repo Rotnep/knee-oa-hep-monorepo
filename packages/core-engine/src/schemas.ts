@@ -31,6 +31,75 @@ export type MuscleTightnessLevel =
 
 export type ExerciseTier = 1 | 2 | 3 | 4;
 
+export const MOVEMENT_TYPES = ["isolated", "compound"] as const;
+export type MovementType = (typeof MOVEMENT_TYPES)[number];
+
+export const KINETIC_CHAINS = ["isometric", "okc", "ckc"] as const;
+export type KineticChain = (typeof KINETIC_CHAINS)[number];
+
+export const EXERCISE_TARGET_MUSCLES = [
+  "quadriceps",
+  "hamstrings",
+  "hip_abductors",
+  "hip_extensors",
+  "calves",
+  "mobility",
+  "balance",
+] as const;
+export type ExerciseTargetMuscle = (typeof EXERCISE_TARGET_MUSCLES)[number];
+
+export const ASSESSMENT_PRIORITIES = [
+  "pain_relief",
+  "rom_mobility",
+  "quad_strength",
+  "hip_hamstring_strength",
+  "functional_ckc",
+  "balance_stability",
+] as const;
+export type AssessmentPriority = (typeof ASSESSMENT_PRIORITIES)[number];
+
+export const DEFORMITY_TYPES = [
+  "none",
+  "varus",
+  "valgus",
+  "flexion_contracture",
+  "recurvatum",
+] as const;
+export type DeformityType = (typeof DEFORMITY_TYPES)[number];
+
+export const LLD_TYPES = [
+  "none",
+  "true_structural",
+  "apparent_functional",
+] as const;
+export type LldType = (typeof LLD_TYPES)[number];
+
+export const SURGICAL_PROCEDURES = [
+  "none",
+  "tka",
+  "uka",
+  "arthroscopy",
+  "hto",
+  "acl_ligament",
+  "other",
+] as const;
+export type SurgicalProcedure = (typeof SURGICAL_PROCEDURES)[number];
+
+export const POST_OP_PHASES = [
+  "acute_early",
+  "subacute",
+  "chronic_healed",
+] as const;
+export type PostOpPhase = (typeof POST_OP_PHASES)[number];
+
+export const MOVEMENT_RESTRICTIONS = [
+  "none",
+  "isolated_only",
+  "non_weight_bearing",
+  "compound_only",
+] as const;
+export type MovementRestriction = (typeof MOVEMENT_RESTRICTIONS)[number];
+
 export const CLINICAL_FINDING_TYPES = [
   "pain",
   "tenderness",
@@ -54,18 +123,92 @@ export interface ClinicalZoneFinding {
   note?: string;
 }
 
+export interface PTLegLengthAssessment {
+  type?: LldType | null;
+  right_cm?: number | null;
+  left_cm?: number | null;
+  diff_cm?: number | null;
+  shorter_side?: "left" | "right" | "none" | null;
+  note?: string;
+}
+
+export interface PTSurgicalHistory {
+  procedure?: SurgicalProcedure | null;
+  post_op_phase?: PostOpPhase | null;
+  months_post_op?: number | null;
+  wound_or_dvt_flag?: boolean;
+  note?: string;
+}
+
+export interface PTVitalSigns {
+  bp_systolic?: number | null;
+  bp_diastolic?: number | null;
+  heart_rate_bpm?: number | null;
+  temp_c?: number | null;
+  spo2_pct?: number | null;
+  resp_rate_bpm?: number | null;
+  measured_at?: string;
+}
+
+export interface VitalSignFlag {
+  code: string;
+  metric: "bp" | "heart_rate" | "temp" | "spo2" | "resp_rate";
+  severity: "caution" | "danger";
+  value_display: string;
+  message_th: string;
+  message_en: string;
+}
+
+export interface VitalSignsEvaluation {
+  status: "not_measured" | "normal" | "caution" | "danger";
+  danger_flags: VitalSignFlag[];
+  caution_flags: VitalSignFlag[];
+}
+
+export interface PTExerciseDosageOverride {
+  reps?: string;
+  sets?: string;
+  hold?: string;
+  freq?: string;
+  precaution_note?: string;
+}
+
+export interface PTAbsoluteOrders {
+  clinical_hold?: boolean;
+  clinical_hold_reason?: string;
+  movement_restriction?: MovementRestriction;
+  pinned_exercise_ids?: string[];
+  excluded_exercise_ids?: string[];
+  use_pinned_only?: boolean;
+  custom_dosage_by_exercise?: Record<string, PTExerciseDosageOverride>;
+}
+
 export interface PTBaselineAssessment {
   patient_id: string;
   assessed_at?: string;
   condition_id?: string;
   affected_side?: AffectedSide | null;
   pt_mmt_quad?: number | null;
+  pt_mmt_hamstring?: number | null;
+  pt_mmt_hip_abd?: number | null;
+  pt_mmt_hip_ext?: number | null;
+  pt_mmt_calf?: number | null;
   pt_arom_flex?: number | null;
   pt_prom_flex?: number | null;
   pt_muscle_tight?: MuscleTightnessLevel | null;
   pt_func_pain_stairs?: number | boolean | null;
   max_allowed_tier?: ExerciseTier | null;
   tier_rationale?: string;
+  pt_deformity?: DeformityType | null;
+  pt_deformity_severity?: FindingSeverity | null;
+  pt_deformity_note?: string;
+  pt_lld?: PTLegLengthAssessment | null;
+  pt_surgical_history?: PTSurgicalHistory | null;
+  pt_vital_signs?: PTVitalSigns | null;
+  pt_primary_priority?: AssessmentPriority | null;
+  pt_secondary_priority?: AssessmentPriority | null;
+  pt_movement_preference?: "auto" | "isolated" | "compound" | null;
+  pt_absolute?: PTAbsoluteOrders | null;
   pt_body_chart_findings?: ClinicalZoneFinding[];
   pt_symptom_summary?: string;
   pt_exam_extra?: Record<string, unknown>;
@@ -109,6 +252,10 @@ export interface ExerciseDetail {
 export interface Exercise {
   id: string;
   tier: ExerciseTier;
+  movement_type: MovementType;
+  kinetic_chain: KineticChain;
+  target_muscles: ExerciseTargetMuscle[];
+  clinical_priorities: AssessmentPriority[];
   category: string;
   name_th: string;
   name_en: string;
@@ -122,6 +269,8 @@ export interface Exercise {
   steps_th: string[];
   steps_en: string[];
   dosage_badges: DosageBadges;
+  pt_custom_dosage_applied?: boolean;
+  pt_pinned?: boolean;
 }
 
 export interface AppliedDefault {
@@ -139,7 +288,8 @@ export interface DecisionPathStep {
   feature_label_th: string;
   operator: "<=";
   threshold: number;
-  actual_value: number;
+  actual_value: number | null;
+  was_missing?: boolean;
   branch: "left" | "right";
   rationale_en: string;
   rationale_th: string;
@@ -148,7 +298,13 @@ export interface DecisionPathStep {
 export interface SafetyGateAudit {
   passed: boolean;
   status: SafetyStatus;
-  rule_triggered: "red_flag" | "neuro_out_of_scope" | "none";
+  rule_triggered:
+    | "red_flag"
+    | "vital_sign_red_flag"
+    | "pt_clinical_hold"
+    | "surgical_red_flag"
+    | "neuro_out_of_scope"
+    | "none";
   urgency: "URGENT" | "MODERATE" | "LOW";
   triggered_factors: string[];
   triggers_th: string[];
@@ -164,16 +320,30 @@ export interface ResolvedPTBaseline {
   patient_id: string;
   assessed_at: string;
   condition_id: string;
-  affected_side: AffectedSide;
-  pt_mmt_quad: number;
-  pt_arom_flex: number;
-  pt_prom_flex: number;
-  pt_muscle_tight: MuscleTightnessLevel;
-  pt_muscle_tight_score: number;
-  pt_func_pain_stairs: number | boolean;
-  pt_func_pain_stairs_score: number;
-  max_allowed_tier: ExerciseTier;
+  affected_side: AffectedSide | null;
+  pt_mmt_quad: number | null;
+  pt_mmt_hamstring: number | null;
+  pt_mmt_hip_abd: number | null;
+  pt_mmt_hip_ext: number | null;
+  pt_mmt_calf: number | null;
+  pt_arom_flex: number | null;
+  pt_prom_flex: number | null;
+  pt_muscle_tight: MuscleTightnessLevel | null;
+  pt_muscle_tight_score: number | null;
+  pt_func_pain_stairs: number | boolean | null;
+  pt_func_pain_stairs_score: number | null;
+  max_allowed_tier: ExerciseTier | null;
   tier_rationale: string;
+  pt_deformity: DeformityType | null;
+  pt_deformity_severity: FindingSeverity | null;
+  pt_deformity_note: string;
+  pt_lld: PTLegLengthAssessment | null;
+  pt_surgical_history: PTSurgicalHistory | null;
+  pt_vital_signs: PTVitalSigns | null;
+  pt_primary_priority: AssessmentPriority | null;
+  pt_secondary_priority: AssessmentPriority | null;
+  pt_movement_preference: "auto" | "isolated" | "compound" | null;
+  pt_absolute: PTAbsoluteOrders | null;
   pt_body_chart_findings: ClinicalZoneFinding[];
   pt_symptom_summary: string;
   pt_exam_extra: Record<string, unknown>;
@@ -187,9 +357,16 @@ export interface InferenceResult {
   safety_gate: SafetyGateAudit;
   resolved_baseline: ResolvedPTBaseline;
   applied_defaults: AppliedDefault[];
-  pt_max_allowed_tier: ExerciseTier;
+  unmeasured_fields: string[];
+  vital_signs_eval: VitalSignsEvaluation;
+  clinical_precautions_th: string[];
+  clinical_precautions_en: string[];
+  pt_max_allowed_tier: ExerciseTier | null;
   effective_max_tier: ExerciseTier;
   was_tier_capped: boolean;
+  pt_override_active: boolean;
+  pt_pinned_ids: string[];
+  pt_excluded_ids: string[];
   uncapped_exercises: Exercise[];
   capped_out_exercises: Exercise[];
   recommended_exercises: Exercise[];
@@ -197,7 +374,7 @@ export interface InferenceResult {
   leaf_clinical_summary_en: string | null;
   leaf_clinical_summary_th: string | null;
   decision_path: DecisionPathStep[];
-  feature_vector: Record<string, number>;
+  feature_vector: Record<string, number | null>;
 }
 
 export interface DecisionTreeSplitNode {
@@ -210,6 +387,7 @@ export interface DecisionTreeSplitNode {
   threshold: number;
   left: string;
   right: string;
+  missing_branch?: "left" | "right";
   sample_count?: number;
   gini_impurity?: number;
   impurity_gain?: number;
@@ -260,6 +438,13 @@ const VALID_ZONES = new Set<string>(KNEE_ZONES);
 const VALID_SYMPTOMS = new Set<string>(SYMPTOM_QUALITIES);
 const VALID_SIDES = new Set<string>(AFFECTED_SIDES);
 const VALID_FINDINGS = new Set<string>(CLINICAL_FINDING_TYPES);
+const VALID_DEFORMITIES = new Set<string>(DEFORMITY_TYPES);
+const VALID_LLD_TYPES = new Set<string>(LLD_TYPES);
+const VALID_SURGICAL_PROCS = new Set<string>(SURGICAL_PROCEDURES);
+const VALID_POST_OP_PHASES = new Set<string>(POST_OP_PHASES);
+const VALID_PRIORITIES = new Set<string>(ASSESSMENT_PRIORITIES);
+const VALID_RESTRICTIONS = new Set<string>(MOVEMENT_RESTRICTIONS);
+const VALID_MOVEMENT_PREFS = new Set<string>(["auto", "isolated", "compound"]);
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -267,6 +452,18 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function isFiniteNumber(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value);
+}
+
+function validateMmtOptional(
+  value: unknown,
+  fieldName: string,
+  errors: string[]
+): void {
+  if (value !== undefined && value !== null) {
+    if (!isFiniteNumber(value) || value < 0 || value > 5) {
+      errors.push(`${fieldName} must be a number between 0 and 5.`);
+    }
+  }
 }
 
 export function validatePTBaseline(
@@ -310,15 +507,11 @@ export function validatePTBaseline(
     errors.push('affected_side must be "left", "right", or "bilateral".');
   }
 
-  if (input.pt_mmt_quad !== undefined && input.pt_mmt_quad !== null) {
-    if (
-      !isFiniteNumber(input.pt_mmt_quad) ||
-      input.pt_mmt_quad < 0 ||
-      input.pt_mmt_quad > 5
-    ) {
-      errors.push("pt_mmt_quad must be a number between 0 and 5.");
-    }
-  }
+  validateMmtOptional(input.pt_mmt_quad, "pt_mmt_quad", errors);
+  validateMmtOptional(input.pt_mmt_hamstring, "pt_mmt_hamstring", errors);
+  validateMmtOptional(input.pt_mmt_hip_abd, "pt_mmt_hip_abd", errors);
+  validateMmtOptional(input.pt_mmt_hip_ext, "pt_mmt_hip_ext", errors);
+  validateMmtOptional(input.pt_mmt_calf, "pt_mmt_calf", errors);
 
   if (input.pt_arom_flex !== undefined && input.pt_arom_flex !== null) {
     if (
@@ -386,6 +579,213 @@ export function validatePTBaseline(
     typeof input.tier_rationale !== "string"
   ) {
     errors.push("tier_rationale must be a string.");
+  }
+
+  if (input.pt_deformity !== undefined && input.pt_deformity !== null) {
+    if (
+      typeof input.pt_deformity !== "string" ||
+      !VALID_DEFORMITIES.has(input.pt_deformity)
+    ) {
+      errors.push("pt_deformity must be a valid DeformityType.");
+    }
+  }
+
+  if (
+    input.pt_deformity_severity !== undefined &&
+    input.pt_deformity_severity !== null
+  ) {
+    if (
+      typeof input.pt_deformity_severity !== "string" ||
+      !VALID_SEVERITIES.has(input.pt_deformity_severity)
+    ) {
+      errors.push('pt_deformity_severity must be "mild", "moderate", or "severe".');
+    }
+  }
+
+  if (input.pt_lld !== undefined && input.pt_lld !== null) {
+    if (!isRecord(input.pt_lld)) {
+      errors.push("pt_lld must be an object.");
+    } else {
+      if (
+        input.pt_lld.type !== undefined &&
+        input.pt_lld.type !== null &&
+        (typeof input.pt_lld.type !== "string" ||
+          !VALID_LLD_TYPES.has(input.pt_lld.type))
+      ) {
+        errors.push("pt_lld.type must be a valid LldType.");
+      }
+      if (input.pt_lld.right_cm !== undefined && input.pt_lld.right_cm !== null) {
+        if (
+          !isFiniteNumber(input.pt_lld.right_cm) ||
+          input.pt_lld.right_cm < 30 ||
+          input.pt_lld.right_cm > 140
+        ) {
+          errors.push("pt_lld.right_cm must be between 30 and 140 cm.");
+        }
+      }
+      if (input.pt_lld.left_cm !== undefined && input.pt_lld.left_cm !== null) {
+        if (
+          !isFiniteNumber(input.pt_lld.left_cm) ||
+          input.pt_lld.left_cm < 30 ||
+          input.pt_lld.left_cm > 140
+        ) {
+          errors.push("pt_lld.left_cm must be between 30 and 140 cm.");
+        }
+      }
+      if (input.pt_lld.diff_cm !== undefined && input.pt_lld.diff_cm !== null) {
+        if (
+          !isFiniteNumber(input.pt_lld.diff_cm) ||
+          input.pt_lld.diff_cm < 0 ||
+          input.pt_lld.diff_cm > 20
+        ) {
+          errors.push("pt_lld.diff_cm must be between 0 and 20 cm.");
+        }
+      }
+    }
+  }
+
+  if (
+    input.pt_surgical_history !== undefined &&
+    input.pt_surgical_history !== null
+  ) {
+    if (!isRecord(input.pt_surgical_history)) {
+      errors.push("pt_surgical_history must be an object.");
+    } else {
+      if (
+        input.pt_surgical_history.procedure !== undefined &&
+        input.pt_surgical_history.procedure !== null &&
+        (typeof input.pt_surgical_history.procedure !== "string" ||
+          !VALID_SURGICAL_PROCS.has(input.pt_surgical_history.procedure))
+      ) {
+        errors.push("pt_surgical_history.procedure must be valid.");
+      }
+      if (
+        input.pt_surgical_history.post_op_phase !== undefined &&
+        input.pt_surgical_history.post_op_phase !== null &&
+        (typeof input.pt_surgical_history.post_op_phase !== "string" ||
+          !VALID_POST_OP_PHASES.has(input.pt_surgical_history.post_op_phase))
+      ) {
+        errors.push("pt_surgical_history.post_op_phase must be valid.");
+      }
+      if (
+        input.pt_surgical_history.months_post_op !== undefined &&
+        input.pt_surgical_history.months_post_op !== null &&
+        (!isFiniteNumber(input.pt_surgical_history.months_post_op) ||
+          input.pt_surgical_history.months_post_op < 0 ||
+          input.pt_surgical_history.months_post_op > 600)
+      ) {
+        errors.push("pt_surgical_history.months_post_op must be 0..600.");
+      }
+    }
+  }
+
+  if (input.pt_vital_signs !== undefined && input.pt_vital_signs !== null) {
+    if (!isRecord(input.pt_vital_signs)) {
+      errors.push("pt_vital_signs must be an object.");
+    } else {
+      const vs = input.pt_vital_signs;
+      if (
+        vs.bp_systolic !== undefined &&
+        vs.bp_systolic !== null &&
+        (!isFiniteNumber(vs.bp_systolic) || vs.bp_systolic < 50 || vs.bp_systolic > 260)
+      ) {
+        errors.push("pt_vital_signs.bp_systolic must be 50..260 mmHg.");
+      }
+      if (
+        vs.bp_diastolic !== undefined &&
+        vs.bp_diastolic !== null &&
+        (!isFiniteNumber(vs.bp_diastolic) || vs.bp_diastolic < 30 || vs.bp_diastolic > 160)
+      ) {
+        errors.push("pt_vital_signs.bp_diastolic must be 30..160 mmHg.");
+      }
+      if (
+        vs.heart_rate_bpm !== undefined &&
+        vs.heart_rate_bpm !== null &&
+        (!isFiniteNumber(vs.heart_rate_bpm) ||
+          vs.heart_rate_bpm < 25 ||
+          vs.heart_rate_bpm > 220)
+      ) {
+        errors.push("pt_vital_signs.heart_rate_bpm must be 25..220 bpm.");
+      }
+      if (
+        vs.temp_c !== undefined &&
+        vs.temp_c !== null &&
+        (!isFiniteNumber(vs.temp_c) || vs.temp_c < 34 || vs.temp_c > 43)
+      ) {
+        errors.push("pt_vital_signs.temp_c must be 34..43 °C.");
+      }
+      if (
+        vs.spo2_pct !== undefined &&
+        vs.spo2_pct !== null &&
+        (!isFiniteNumber(vs.spo2_pct) || vs.spo2_pct < 50 || vs.spo2_pct > 100)
+      ) {
+        errors.push("pt_vital_signs.spo2_pct must be 50..100 %.");
+      }
+      if (
+        vs.resp_rate_bpm !== undefined &&
+        vs.resp_rate_bpm !== null &&
+        (!isFiniteNumber(vs.resp_rate_bpm) ||
+          vs.resp_rate_bpm < 6 ||
+          vs.resp_rate_bpm > 50)
+      ) {
+        errors.push("pt_vital_signs.resp_rate_bpm must be 6..50 breaths/min.");
+      }
+    }
+  }
+
+  if (
+    input.pt_primary_priority !== undefined &&
+    input.pt_primary_priority !== null &&
+    (typeof input.pt_primary_priority !== "string" ||
+      !VALID_PRIORITIES.has(input.pt_primary_priority))
+  ) {
+    errors.push("pt_primary_priority must be a valid AssessmentPriority.");
+  }
+
+  if (
+    input.pt_secondary_priority !== undefined &&
+    input.pt_secondary_priority !== null &&
+    (typeof input.pt_secondary_priority !== "string" ||
+      !VALID_PRIORITIES.has(input.pt_secondary_priority))
+  ) {
+    errors.push("pt_secondary_priority must be a valid AssessmentPriority.");
+  }
+
+  if (
+    input.pt_movement_preference !== undefined &&
+    input.pt_movement_preference !== null &&
+    (typeof input.pt_movement_preference !== "string" ||
+      !VALID_MOVEMENT_PREFS.has(input.pt_movement_preference))
+  ) {
+    errors.push('pt_movement_preference must be "auto", "isolated", or "compound".');
+  }
+
+  if (input.pt_absolute !== undefined && input.pt_absolute !== null) {
+    if (!isRecord(input.pt_absolute)) {
+      errors.push("pt_absolute must be an object.");
+    } else {
+      const abs = input.pt_absolute;
+      if (
+        abs.movement_restriction !== undefined &&
+        abs.movement_restriction !== null &&
+        (typeof abs.movement_restriction !== "string" ||
+          !VALID_RESTRICTIONS.has(abs.movement_restriction))
+      ) {
+        errors.push("pt_absolute.movement_restriction must be valid.");
+      }
+      if (
+        abs.pinned_exercise_ids !== undefined &&
+        !Array.isArray(abs.pinned_exercise_ids)
+      ) {
+        errors.push("pt_absolute.pinned_exercise_ids must be an array.");
+      }
+      if (
+        abs.excluded_exercise_ids !== undefined &&
+        !Array.isArray(abs.excluded_exercise_ids)
+      ) {
+        errors.push("pt_absolute.excluded_exercise_ids must be an array.");
+      }
+    }
   }
 
   if (

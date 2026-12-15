@@ -6,7 +6,12 @@ import { formatDisplayDate, t, type Language } from "@knee-oa/ui-tokens";
 import type { AppModuleConfig, PTModuleId } from "../types";
 import { formatPatientChartCode } from "../utils/clinicalFormatters";
 import { PatientSearchCombobox } from "./PatientSearchCombobox";
-import { AcuteSwellingBadge, StatusBadge, TierBadge } from "./StatusBadge";
+import {
+  AcuteSwellingBadge,
+  ClinicalBaselineBadges,
+  StatusBadge,
+  TierBadge,
+} from "./StatusBadge";
 
 export interface PatientContextHeaderProps {
   activeOverview: PatientOverview | null;
@@ -214,6 +219,10 @@ export function PatientContextHeader({
                 status={activeOverview.latestStatus}
                 language={language}
                 size="md"
+              />
+              <ClinicalBaselineBadges
+                baseline={baseline}
+                language={language}
               />
               {hasAcuteSwelling && <AcuteSwellingBadge language={language} />}
             </div>

@@ -1,7 +1,17 @@
 import type {
   AppliedDefault,
+  AssessmentPriority,
   DecisionPathStep,
+  DeformityType,
+  ExerciseTargetMuscle,
+  KineticChain,
+  LldType,
+  MovementRestriction,
+  MovementType,
+  PostOpPhase,
   SafetyStatus,
+  SurgicalProcedure,
+  VitalSignsEvaluation,
 } from "@knee-oa/core-engine";
 import {
   STATUS_LABELS,
@@ -134,8 +144,307 @@ export function getMmtGradeOption(value: number): MmtGradeOption {
   return best;
 }
 
-export function formatMmtGrade(value: number): string {
+export function formatMmtGrade(value: number | null | undefined): string {
+  if (value === null || value === undefined || !Number.isFinite(value)) {
+    return "—";
+  }
   return getMmtGradeOption(value).label;
+}
+
+export function formatNullableMmtGrade(
+  value: number | null | undefined,
+  lang: Language
+): string {
+  if (value === null || value === undefined || !Number.isFinite(value)) {
+    return lang === "th" ? "ไม่ได้บันทึก" : "Not recorded";
+  }
+  return `${getMmtGradeOption(value).label}/5`;
+}
+
+export function formatMovementType(
+  movement: MovementType | string,
+  lang: Language
+): string {
+  if (movement === "isolated") {
+    return lang === "th" ? "แยกกล้ามเนื้อ (Isolated)" : "Isolated";
+  }
+  return lang === "th" ? "หลายข้อต่อ (Compound)" : "Compound";
+}
+
+export function formatKineticChain(
+  chain: KineticChain | string,
+  lang: Language
+): string {
+  switch (chain) {
+    case "isometric":
+      return lang === "th" ? "เกร็งกล้ามเนื้อค้าง" : "Isometric";
+    case "okc":
+      return lang === "th" ? "ไม่ลงน้ำหนัก (OKC)" : "Open Chain (OKC)";
+    case "ckc":
+      return lang === "th" ? "ลงน้ำหนัก (CKC)" : "Closed Chain (CKC)";
+    default:
+      return String(chain);
+  }
+}
+
+export function formatTargetMuscle(
+  muscle: ExerciseTargetMuscle | string,
+  lang: Language
+): string {
+  const MAP: Record<string, { th: string; en: string }> = {
+    quadriceps: { th: "ต้นขาด้านหน้า", en: "Quadriceps" },
+    hamstrings: { th: "ต้นขาด้านหลัง", en: "Hamstrings" },
+    hip_abductors: { th: "กางสะโพก", en: "Hip Abductors" },
+    hip_extensors: { th: "ก้น/เหยียดสะโพก", en: "Glutes / Hip Extensors" },
+    calves: { th: "น่องและข้อเท้า", en: "Calves / Ankle" },
+    mobility: { th: "ความยืดหยุ่น/มุมข้อเข่า", en: "Mobility / ROM" },
+    balance: { th: "ทรงตัว/การรับรู้ข้อต่อ", en: "Balance / Stability" },
+  };
+  const entry = MAP[muscle];
+  if (!entry) return String(muscle);
+  return lang === "th" ? entry.th : entry.en;
+}
+
+export function formatAssessmentPriority(
+  priority: AssessmentPriority | null | undefined,
+  lang: Language
+): string {
+  if (!priority) return lang === "th" ? "ไม่ได้กำหนด" : "Not set";
+  const MAP: Record<AssessmentPriority, { th: string; en: string }> = {
+    pain_relief: { th: "ลดปวดและลดการอักเสบ", en: "Pain Relief" },
+    rom_mobility: { th: "เพิ่มมุมการงอ-เหยียดข้อเข่า", en: "ROM & Mobility" },
+    quad_strength: { th: "เสริมกำลังต้นขาด้านหน้า", en: "Quad Strength" },
+    hip_hamstring_strength: {
+      th: "เสริมกำลังสะโพกและต้นขาด้านหลัง",
+      en: "Hip & Hamstrings",
+    },
+    functional_ckc: { th: "ฝึกใช้งานจริงแบบลงน้ำหนัก", en: "Functional CKC" },
+    balance_stability: {
+      th: "ฝึกการทรงตัวและความมั่นคงข้อเข่า",
+      en: "Balance & Stability",
+    },
+  };
+  return lang === "th" ? MAP[priority].th : MAP[priority].en;
+}
+
+export function formatDeformity(
+  deformity: DeformityType | null | undefined,
+  lang: Language
+): string {
+  if (!deformity) return lang === "th" ? "ไม่ได้บันทึก" : "Not recorded";
+  const MAP: Record<DeformityType, { th: string; en: string }> = {
+    none: { th: "ไม่มีความผิดรูปชัดเจน", en: "None" },
+    varus: { th: "เข่าโก่งเข้าด้านใน (Varus)", en: "Varus" },
+    valgus: { th: "เข่าฉิ่งออกด้านนอก (Valgus)", en: "Valgus" },
+    flexion_contracture: {
+      th: "ข้อเข่ายึดงอ (Flexion Contracture)",
+      en: "Flexion Contracture",
+    },
+    recurvatum: { th: "ข้อเข่าแอ่น (Recurvatum)", en: "Recurvatum" },
+  };
+  return lang === "th" ? MAP[deformity].th : MAP[deformity].en;
+}
+
+export function formatLldType(
+  lldType: LldType | null | undefined,
+  lang: Language
+): string {
+  if (!lldType) return lang === "th" ? "ไม่ได้บันทึก" : "Not recorded";
+  const MAP: Record<LldType, { th: string; en: string }> = {
+    none: { th: "ขาสองข้างเท่ากัน", en: "Equal leg length" },
+    true_structural: { th: "สั้นยาวไม่เท่ากันจริง (True LLD)", en: "True LLD" },
+    apparent_functional: {
+      th: "ต่างกันจากการเอียง/กล้ามเนื้อ (Apparent)",
+      en: "Apparent LLD",
+    },
+  };
+  return lang === "th" ? MAP[lldType].th : MAP[lldType].en;
+}
+
+export function formatSurgicalProcedure(
+  proc: SurgicalProcedure | null | undefined,
+  lang: Language
+): string {
+  if (!proc) return lang === "th" ? "ไม่ได้บันทึก" : "Not recorded";
+  const MAP: Record<SurgicalProcedure, { th: string; en: string }> = {
+    none: { th: "ไม่มีประวัติผ่าตัด", en: "No surgery" },
+    tka: { th: "เปลี่ยนข้อเข่าเทียมทั้งข้อ (TKA)", en: "TKA" },
+    uka: { th: "เปลี่ยนข้อเข่าเทียมบางส่วน (UKA)", en: "UKA" },
+    arthroscopy: { th: "ส่องกล้องข้อเข่า", en: "Arthroscopy" },
+    hto: { th: "จัดแนวกระดูกหน้าแข้ง (HTO)", en: "HTO" },
+    acl_ligament: { th: "ซ่อมเอ็นไขว้ข้อเข่า", en: "ACL / Ligament" },
+    other: { th: "ผ่าตัดข้อเข่าอื่น ๆ", en: "Other knee surgery" },
+  };
+  return lang === "th" ? MAP[proc].th : MAP[proc].en;
+}
+
+export function formatPostOpPhase(
+  phase: PostOpPhase | null | undefined,
+  lang: Language
+): string {
+  if (!phase) return lang === "th" ? "ไม่ระบุระยะ" : "Not specified";
+  const MAP: Record<PostOpPhase, { th: string; en: string }> = {
+    acute_early: { th: "หลังผ่าตัดระยะแรก", en: "Acute Post-Op" },
+    subacute: { th: "หลังผ่าตัดระยะกลาง", en: "Subacute Post-Op" },
+    chronic_healed: { th: "ฟื้นตัวสมบูรณ์แล้ว", en: "Chronic / Healed" },
+  };
+  return lang === "th" ? MAP[phase].th : MAP[phase].en;
+}
+
+export function formatMovementRestriction(
+  restriction: MovementRestriction | null | undefined,
+  lang: Language
+): string {
+  if (!restriction || restriction === "none") {
+    return lang === "th" ? "ไม่จำกัดรูปแบบเพิ่ม" : "No extra restriction";
+  }
+  const MAP: Record<Exclude<MovementRestriction, "none">, { th: string; en: string }> = {
+    isolated_only: {
+      th: "เฉพาะท่าแยกกล้ามเนื้อ",
+      en: "Isolated Only",
+    },
+    non_weight_bearing: {
+      th: "งดท่าลงน้ำหนักทั้งหมด",
+      en: "Non-Weight-Bearing",
+    },
+    compound_only: {
+      th: "เฉพาะท่าหลายข้อต่อ",
+      en: "Compound Only",
+    },
+  };
+  return lang === "th" ? MAP[restriction].th : MAP[restriction].en;
+}
+
+export function formatVitalStatusLabel(
+  status: VitalSignsEvaluation["status"],
+  lang: Language
+): string {
+  switch (status) {
+    case "normal":
+      return lang === "th" ? "สัญญาณชีพปกติ" : "Normal Vitals";
+    case "caution":
+      return lang === "th" ? "เฝ้าระวังสัญญาณชีพ" : "Vital Caution";
+    case "danger":
+      return lang === "th" ? "สัญญาณชีพอันตราย" : "Vital Danger";
+    default:
+      return lang === "th" ? "ไม่ได้บันทึก" : "Not recorded";
+  }
+}
+
+export function formatUnmeasuredFieldLabel(
+  field: string,
+  lang: Language
+): string {
+  const MAP: Record<string, { th: string; en: string }> = {
+    affected_side: { th: "ข้างที่มีอาการ", en: "Affected Side" },
+    pt_mmt_quad: { th: "กำลังกล้ามเนื้อต้นขาด้านหน้า", en: "Quadriceps MMT" },
+    pt_mmt_hamstring: { th: "กำลังกล้ามเนื้อต้นขาด้านหลัง", en: "Hamstrings MMT" },
+    pt_mmt_hip_abd: { th: "กำลังกล้ามเนื้อกางสะโพก", en: "Hip Abductors MMT" },
+    pt_mmt_hip_ext: { th: "กำลังกล้ามเนื้อเหยียดสะโพก", en: "Hip Extensors MMT" },
+    pt_mmt_calf: { th: "กำลังกล้ามเนื้อน่องและข้อเท้า", en: "Calf / Ankle MMT" },
+    pt_arom_flex: { th: "มุมงอเข่าทำเอง (AROM)", en: "Active Flexion ROM" },
+    pt_prom_flex: { th: "มุมงอเข่าผู้ตรวจช่วย (PROM)", en: "Passive Flexion ROM" },
+    pt_muscle_tight: { th: "ความตึงตัวของกล้ามเนื้อ", en: "Muscle Tightness" },
+    pt_func_pain_stairs: { th: "ความปวดขณะขึ้นลงบันได", en: "Stair-Climbing Pain" },
+    max_allowed_tier: { th: "เพดานระดับความหนัก", en: "Safety Ceiling Tier" },
+    pt_deformity: { th: "แนวโครงสร้างข้อเข่า", en: "Knee Alignment / Deformity" },
+    pt_lld: { th: "ความยาวขา", en: "Leg Length Discrepancy" },
+    pt_surgical_history: { th: "ประวัติผ่าตัดข้อเข่า", en: "Surgical History" },
+    pt_vital_signs: { th: "สัญญาณชีพ", en: "Vital Signs" },
+    pt_primary_priority: { th: "เป้าหมายหลักในการฟื้นฟู", en: "Primary Priority" },
+  };
+  const entry = MAP[field];
+  if (!entry) return lang === "th" ? "ข้อมูลการประเมิน" : "Assessment field";
+  return lang === "th" ? entry.th : entry.en;
+}
+
+const FEATURE_HUMAN_LABELS: Record<string, { th: string; en: string; unit?: string; kind?: "mmt" | "rom" | "nprs" | "bool" }> = {
+  pt_nprs: { th: "ระดับความปวดวันนี้", en: "Today's Pain Level", unit: "/10", kind: "nprs" },
+  pt_mmt_quad: { th: "กำลังต้นขาด้านหน้า", en: "Quadriceps Strength", kind: "mmt" },
+  pt_mmt_hamstring: { th: "กำลังต้นขาด้านหลัง", en: "Hamstrings Strength", kind: "mmt" },
+  pt_mmt_hip_abd: { th: "กำลังกล้ามเนื้อกางสะโพก", en: "Hip Abductor Strength", kind: "mmt" },
+  pt_mmt_hip_ext: { th: "กำลังกล้ามเนื้อเหยียดสะโพก", en: "Hip Extensor Strength", kind: "mmt" },
+  pt_mmt_calf: { th: "กำลังกล้ามเนื้อน่อง", en: "Calf Strength", kind: "mmt" },
+  pt_arom_flex: { th: "มุมงอเข่าทำเอง", en: "Active Knee Flexion", unit: "°", kind: "rom" },
+  pt_prom_flex: { th: "มุมงอเข่าผู้ตรวจช่วย", en: "Passive Knee Flexion", unit: "°", kind: "rom" },
+  pt_muscle_tight: { th: "ความตึงตัวของกล้ามเนื้อ", en: "Muscle Tightness", kind: "bool" },
+  pt_func_pain_stairs: { th: "อาการปวดเวลาขึ้นลงบันได", en: "Pain on Stairs", kind: "bool" },
+  pat_feel_sharp: { th: "ลักษณะปวดแปลบ", en: "Sharp Pain Quality", kind: "bool" },
+  pat_feel_dull: { th: "ลักษณะปวดตื้อ", en: "Dull Aching Quality", kind: "bool" },
+  pat_feel_tight: { th: "ความรู้สึกตึงรั้งในข้อเข่า", en: "Joint Stiffness / Tightness", kind: "bool" },
+  pt_pain_area_anterior: { th: "ปวดด้านหน้าข้อเข่า", en: "Anterior Knee Pain", kind: "bool" },
+  pt_pain_area_medial: { th: "ปวดด้านในข้อเข่า", en: "Medial Knee Pain", kind: "bool" },
+  pt_pain_area_lateral: { th: "ปวดด้านนอกข้อเข่า", en: "Lateral Knee Pain", kind: "bool" },
+  pt_pain_area_posterior: { th: "ปวดด้านหลังข้อเข่า", en: "Posterior Knee Pain", kind: "bool" },
+  pt_pain_area_diffuse: { th: "ปวดกระจายทั่วข้อเข่า", en: "Diffuse Knee Pain", kind: "bool" },
+  pt_deformity_varus_valgus: { th: "แนวเข่าโก่งหรือเข่าฉิ่ง", en: "Varus or Valgus Alignment", kind: "bool" },
+  pt_deformity_flex_contracture: { th: "ข้อเข่ายึดงอเหยียดไม่สุด", en: "Knee Flexion Contracture", kind: "bool" },
+  pt_deformity_recurvatum: { th: "ข้อเข่าแอ่นเกินปกติ", en: "Genu Recurvatum", kind: "bool" },
+  pt_lld_significant: { th: "ความยาวขาต่างกันชัดเจน", en: "Significant Leg Length Discrepancy", kind: "bool" },
+  pt_post_op_recent: { th: "อยู่ช่วงพักฟื้นหลังผ่าตัด", en: "Recent Post-Op Rehabilitation", kind: "bool" },
+  pt_priority_pain_relief: { th: "เป้าหมายเน้นลดปวด", en: "Priority: Pain Relief", kind: "bool" },
+  pt_priority_rom_mobility: { th: "เป้าหมายเพิ่มมุมข้อเข่า", en: "Priority: ROM & Mobility", kind: "bool" },
+  pt_priority_quad_strength: { th: "เป้าหมายเสริมต้นขาด้านหน้า", en: "Priority: Quad Strength", kind: "bool" },
+  pt_priority_hip_hamstring: { th: "เป้าหมายเสริมสะโพก/แฮมสตริง", en: "Priority: Hip & Hamstrings", kind: "bool" },
+  pt_priority_functional_ckc: { th: "เป้าหมายฝึกใช้งานลงน้ำหนัก", en: "Priority: Functional CKC", kind: "bool" },
+  pt_priority_balance: { th: "เป้าหมายฝึกการทรงตัว", en: "Priority: Balance & Stability", kind: "bool" },
+};
+
+export function formatDecisionStepHuman(
+  step: DecisionPathStep,
+  lang: Language
+): {
+  title: string;
+  observed: string;
+  rationale: string;
+} {
+  const meta = FEATURE_HUMAN_LABELS[step.feature];
+  const title = meta
+    ? lang === "th"
+      ? meta.th
+      : meta.en
+    : lang === "th"
+      ? step.feature_label_th
+      : step.feature_label_en;
+
+  let observed: string;
+  if (step.was_missing || step.actual_value === null || step.actual_value === undefined) {
+    observed =
+      lang === "th"
+        ? "ยังไม่ได้ตรวจวัด — ใช้เส้นทางปลอดภัย"
+        : "Not measured — safe clinical branch";
+  } else if (meta?.kind === "mmt") {
+    observed = `${formatMmtGrade(step.actual_value)}/5`;
+  } else if (meta?.kind === "rom") {
+    observed = `${Math.round(step.actual_value)}°`;
+  } else if (meta?.kind === "nprs") {
+    observed = `${Math.round(step.actual_value)}/10`;
+  } else if (meta?.kind === "bool") {
+    observed =
+      step.actual_value > 0
+        ? lang === "th"
+          ? "พบอาการ / เลือกข้อนี้"
+          : "Present / Selected"
+        : lang === "th"
+          ? "ไม่พบ / ไม่ได้เลือก"
+          : "Absent / Not selected";
+  } else {
+    observed = String(step.actual_value);
+  }
+
+  const rawRationale =
+    lang === "th" ? step.rationale_th : step.rationale_en;
+  const sanitizedRationale = rawRationale
+    .replace(/<=/g, "ไม่เกิน")
+    .replace(/>=/g, "ตั้งแต่")
+    .replace(/===/g, "เท่ากับ")
+    .replace(/==/g, "เท่ากับ");
+
+  return {
+    title,
+    observed,
+    rationale: sanitizedRationale,
+  };
 }
 
 /**
@@ -455,6 +764,16 @@ export function formatDecisionStepForClinician(
     : language === "th"
       ? step.feature_label_th
       : step.feature_label_en;
+
+  if (step.was_missing || step.actual_value === null || step.actual_value === undefined) {
+    return {
+      findingLine: `${label}: ${language === "th" ? "ไม่ได้บันทึก" : "Not recorded"}`,
+      interpretationLine:
+        language === "th"
+          ? step.rationale_th
+          : step.rationale_en,
+    };
+  }
 
   if (step.feature === "pt_mmt_quad") {
     const grade = formatMmtGrade(step.actual_value);

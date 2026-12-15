@@ -307,4 +307,84 @@ describe("SupabaseDataRepository (Production Adapter)", () => {
     expect(after).toHaveLength(2);
     expect(after.some((p) => p.patient_id === "pat_wichai_03")).toBe(false);
   });
+
+  it("packs and unpacks extended clinical v2 fields cleanly inside pt_exam_extra.__clinical_v2", async () => {
+    const mock = createMockSupabaseClient();
+    const repo = createSupabaseDataRepository({
+      supabaseUrl: "https://demo.supabase.co",
+      supabaseAnonKey: "anon-key",
+      client: mock.client,
+    });
+
+    await repo.savePTBaseline({
+      patient_id: "pat_somchai_01",
+      condition_id: "knee_oa",
+      affected_side: "right",
+      pt_mmt_quad: 4,
+      pt_mmt_hamstring: 4,
+      pt_mmt_hip_abd: 3.7,
+      pt_mmt_hip_ext: 4,
+      pt_mmt_calf: 4.5,
+      pt_arom_flex: 120,
+      pt_prom_flex: 125,
+      pt_deformity: "varus",
+      pt_deformity_severity: "mild",
+      pt_deformity_note: "Mild medial compartment wear",
+      pt_lld: {
+        type: "true_structural",
+        right_cm: 84.5,
+        left_cm: 86.0,
+        diff_cm: 1.5,
+        shorter_side: "right",
+      },
+      pt_surgical_history: {
+        procedure: "arthroscopy",
+        post_op_phase: "chronic_healed",
+        months_post_op: 8,
+        wound_or_dvt_flag: false,
+      },
+      pt_vital_signs: {
+        bp_systolic: 124,
+        bp_diastolic: 78,
+        heart_rate_bpm: 72,
+        temp_c: 36.6,
+        spo2_pct: 98,
+        resp_rate_bpm: 16,
+      },
+      pt_primary_priority: "quad_strength",
+      pt_secondary_priority: "hip_hamstring_strength",
+      pt_movement_preference: "isolated",
+      pt_absolute: {
+        movement_restriction: "isolated_only",
+        pinned_exercise_ids: ["ex_knee_iso_quad"],
+        excluded_exercise_ids: ["ex_ckc_split_squat_assisted"],
+        custom_dosage_by_exercise: {
+          ex_knee_iso_quad: {
+            reps: "12 ครั้ง",
+            sets: "3 เซต",
+            precaution_note: "ไม่กลั้นหายใจ",
+          },
+        },
+      },
+      pt_exam_extra: { custom_clinician_tag: "ortho_clinic" },
+      max_allowed_tier: 3,
+    });
+
+    const loaded = await repo.getPTBaseline("pat_somchai_01");
+    expect(loaded).not.toBeNull();
+    expect(loaded?.pt_mmt_hip_abd).toBe(3.7);
+    expect(loaded?.pt_deformity).toBe("varus");
+    expect(loaded?.pt_lld?.diff_cm).toBe(1.5);
+    expect(loaded?.pt_surgical_history?.procedure).toBe("arthroscopy");
+    expect(loaded?.pt_vital_signs?.bp_systolic).toBe(124);
+    expect(loaded?.pt_primary_priority).toBe("quad_strength");
+    expect(loaded?.pt_movement_preference).toBe("isolated");
+    expect(loaded?.pt_absolute?.pinned_exercise_ids).toEqual([
+      "ex_knee_iso_quad",
+    ]);
+    expect(loaded?.pt_exam_extra).toEqual({
+      custom_clinician_tag: "ortho_clinic",
+    });
+  });
 });
+

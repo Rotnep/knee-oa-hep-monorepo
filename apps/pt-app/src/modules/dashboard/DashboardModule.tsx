@@ -26,6 +26,7 @@ import {
 import { PatientSearchCombobox } from "../../components/PatientSearchCombobox";
 import {
   AcuteSwellingBadge,
+  ClinicalBaselineBadges,
   StatusBadge,
   TierBadge,
 } from "../../components/StatusBadge";
@@ -542,6 +543,10 @@ export function DashboardModule({
                     <div className="flex flex-wrap items-center gap-2">
                       <TierBadge
                         tier={baseline?.max_allowed_tier}
+                        language={language}
+                      />
+                      <ClinicalBaselineBadges
+                        baseline={baseline}
                         language={language}
                       />
                       <StatusBadge

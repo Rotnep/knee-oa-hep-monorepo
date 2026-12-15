@@ -6,14 +6,20 @@ import {
   ClipboardCheck,
   GitBranch,
   Save,
+  ShieldAlert,
   UserX,
 } from "lucide-react";
 import {
+  evaluateVitalSigns,
   resolveBaselineWithDefaults,
   type AffectedSide,
+  type AssessmentPriority,
   type ClinicalZoneFinding,
+  type DeformityType,
   type ExerciseTier,
+  type FindingSeverity,
   type MuscleTightnessLevel,
+  type PTAbsoluteOrders,
   type PTBaselineAssessment,
 } from "@knee-oa/core-engine";
 import { getConditionPlugin } from "@knee-oa/body-chart";
@@ -22,30 +28,64 @@ import {
   type PatientOverview,
   type SavePTBaselineInput,
 } from "@knee-oa/shared-storage";
+import { formatDisplayDate, t, type Language } from "@knee-oa/ui-tokens";
 import {
-  STATUS_LABELS,
-  formatDisplayDate,
-  t,
-  type Language,
-} from "@knee-oa/ui-tokens";
+  ClinicalBaselineBadges,
+  StatusBadge,
+} from "../../components/StatusBadge";
 import type { PTModuleProps } from "../../types";
+import {
+  AssessmentPrioritySection,
+  type MovementPreference,
+} from "./AssessmentPrioritySection";
 import { FindingsSummaryList } from "./FindingsSummaryList";
+import { PTAbsoluteControlSection } from "./PTAbsoluteControlSection";
 import {
   PhysicalExamSection,
+  type MmtFieldKey,
   type PhysicalExamValidationErrors,
 } from "./PhysicalExamSection";
 import {
   SafetyCeilingSection,
   type ExamExtraDraft,
 } from "./SafetyCeilingSection";
+import {
+  EMPTY_LLD_DRAFT,
+  EMPTY_SURGICAL_DRAFT,
+  StructuralSurgicalSection,
+  lldDraftToValue,
+  lldValueToDraft,
+  surgicalDraftToValue,
+  surgicalValueToDraft,
+  validateStructuralSurgicalDraft,
+  type LldDraft,
+  type SurgicalDraft,
+} from "./StructuralSurgicalSection";
+import {
+  EMPTY_VITAL_SIGNS_DRAFT,
+  VitalSignsSection,
+  validateVitalSignsDraft,
+  vitalSignsDraftToValue,
+  vitalSignsValueToDraft,
+  type VitalSignsDraft,
+} from "./VitalSignsSection";
 
 const MANAGED_EXTRA_KEYS = new Set([
+  "__clinical_v2",
   "effusion_grade",
   "joint_effusion",
   "crepitus",
   "gait_pattern",
   "special_tests",
 ]);
+
+const EMPTY_MMT_STATE: Record<MmtFieldKey, number | null> = {
+  pt_mmt_quad: null,
+  pt_mmt_hamstring: null,
+  pt_mmt_hip_abd: null,
+  pt_mmt_hip_ext: null,
+  pt_mmt_calf: null,
+};
 
 function normalizeMuscleTightness(
   raw: MuscleTightnessLevel | null | undefined
@@ -89,10 +129,16 @@ function extractExamExtra(
 
   return {
     draft: {
-      effusion_grade: typeof effusionVal === "string" ? effusionVal : String(effusionVal || ""),
-      crepitus: typeof crepitusVal === "string" ? crepitusVal : String(crepitusVal || ""),
-      gait_pattern: typeof gaitVal === "string" ? gaitVal : String(gaitVal || ""),
-      special_tests: typeof specialVal === "string" ? specialVal : String(specialVal || ""),
+      effusion_grade:
+        typeof effusionVal === "string"
+          ? effusionVal
+          : String(effusionVal || ""),
+      crepitus:
+        typeof crepitusVal === "string" ? crepitusVal : String(crepitusVal || ""),
+      gait_pattern:
+        typeof gaitVal === "string" ? gaitVal : String(gaitVal || ""),
+      special_tests:
+        typeof specialVal === "string" ? specialVal : String(specialVal || ""),
     },
     preservedEntries,
   };
@@ -121,6 +167,37 @@ function parseOptionalBoundedNumber(
   return { value: num };
 }
 
+function cleanPtAbsoluteForSave(
+  abs: PTAbsoluteOrders
+): PTAbsoluteOrders | undefined {
+  const out: PTAbsoluteOrders = {};
+  if (abs.clinical_hold) {
+    out.clinical_hold = true;
+    if (abs.clinical_hold_reason?.trim()) {
+      out.clinical_hold_reason = abs.clinical_hold_reason.trim();
+    }
+  }
+  if (abs.movement_restriction && abs.movement_restriction !== "none") {
+    out.movement_restriction = abs.movement_restriction;
+  }
+  if (abs.pinned_exercise_ids && abs.pinned_exercise_ids.length > 0) {
+    out.pinned_exercise_ids = [...abs.pinned_exercise_ids];
+  }
+  if (abs.excluded_exercise_ids && abs.excluded_exercise_ids.length > 0) {
+    out.excluded_exercise_ids = [...abs.excluded_exercise_ids];
+  }
+  if (abs.use_pinned_only) {
+    out.use_pinned_only = true;
+  }
+  if (
+    abs.custom_dosage_by_exercise &&
+    Object.keys(abs.custom_dosage_by_exercise).length > 0
+  ) {
+    out.custom_dosage_by_exercise = abs.custom_dosage_by_exercise;
+  }
+  return Object.keys(out).length > 0 ? out : undefined;
+}
+
 export function AssessmentModule({
   activePatientId,
   onNavigate,
@@ -133,11 +210,15 @@ export function AssessmentModule({
   const [isLoading, setIsLoading] = React.useState<boolean>(true);
   const [loadError, setLoadError] = React.useState<string | null>(null);
 
-  // Form state synced with loaded baseline
-  const [affectedSide, setAffectedSide] = React.useState<AffectedSide>("right");
+  // Form state synced with loaded baseline (unmeasured fields remain null/blank)
+  const [affectedSide, setAffectedSide] =
+    React.useState<AffectedSide | null>(null);
   const [findings, setFindings] = React.useState<ClinicalZoneFinding[]>([]);
   const [symptomSummary, setSymptomSummary] = React.useState<string>("");
-  const [mmtQuad, setMmtQuad] = React.useState<number | null>(null);
+
+  const [mmtValues, setMmtValues] = React.useState<
+    Record<MmtFieldKey, number | null>
+  >({ ...EMPTY_MMT_STATE });
   const [aromFlexInput, setAromFlexInput] = React.useState<string>("");
   const [promFlexInput, setPromFlexInput] = React.useState<string>("");
   const [muscleTight, setMuscleTight] = React.useState<
@@ -146,7 +227,30 @@ export function AssessmentModule({
   const [funcPainStairs, setFuncPainStairs] = React.useState<number | null>(
     null
   );
-  const [maxAllowedTier, setMaxAllowedTier] = React.useState<ExerciseTier>(1);
+
+  // Extended clinical v2 fields
+  const [vitalSignsDraft, setVitalSignsDraft] =
+    React.useState<VitalSignsDraft>({ ...EMPTY_VITAL_SIGNS_DRAFT });
+  const [deformity, setDeformity] = React.useState<DeformityType | null>(null);
+  const [deformitySeverity, setDeformitySeverity] =
+    React.useState<FindingSeverity | null>(null);
+  const [deformityNote, setDeformityNote] = React.useState<string>("");
+  const [lldDraft, setLldDraft] = React.useState<LldDraft>({
+    ...EMPTY_LLD_DRAFT,
+  });
+  const [surgicalDraft, setSurgicalDraft] = React.useState<SurgicalDraft>({
+    ...EMPTY_SURGICAL_DRAFT,
+  });
+  const [primaryPriority, setPrimaryPriority] =
+    React.useState<AssessmentPriority | null>(null);
+  const [secondaryPriority, setSecondaryPriority] =
+    React.useState<AssessmentPriority | null>(null);
+  const [movementPreference, setMovementPreference] =
+    React.useState<MovementPreference | null>(null);
+  const [ptAbsolute, setPtAbsolute] = React.useState<PTAbsoluteOrders>({});
+
+  const [maxAllowedTier, setMaxAllowedTier] =
+    React.useState<ExerciseTier | null>(null);
   const [tierRationale, setTierRationale] = React.useState<string>("");
   const [clinicalNotes, setClinicalNotes] = React.useState<string>("");
   const [examExtra, setExamExtra] = React.useState<ExamExtraDraft>({
@@ -158,285 +262,345 @@ export function AssessmentModule({
   const [preservedExtraEntries, setPreservedExtraEntries] = React.useState<
     Array<[string, unknown]>
   >([]);
-  const [lastAssessedAt, setLastAssessedAt] = React.useState<string | null>(
-    null
-  );
 
-  // Save state
   const [isSaving, setIsSaving] = React.useState<boolean>(false);
   const [saveError, setSaveError] = React.useState<string | null>(null);
-  const [savedBannerInfo, setSavedBannerInfo] = React.useState<{
-    savedAt: string;
-    tier: ExerciseTier;
-    defaultsCount: number;
+  const [saveSuccessInfo, setSaveSuccessInfo] = React.useState<{
+    assessedAt: string;
+    tier: ExerciseTier | null;
+    unmeasuredCount: number;
+    vitalStatus: string;
+    ptHoldActive: boolean;
   } | null>(null);
-
-  const prevPatientIdRef = React.useRef<string | null>(null);
-  const lastBaselineJsonRef = React.useRef<string | null>(null);
-
-  const hydrateFormFromBaseline = React.useCallback(
-    (baseline: PTBaselineAssessment | null) => {
-      setAffectedSide(baseline?.affected_side ?? "right");
-      setFindings(
-        Array.isArray(baseline?.pt_body_chart_findings)
-          ? baseline.pt_body_chart_findings.map((f) => ({ ...f }))
-          : []
-      );
-      setSymptomSummary(baseline?.pt_symptom_summary ?? "");
-      setMmtQuad(
-        typeof baseline?.pt_mmt_quad === "number" &&
-          Number.isFinite(baseline.pt_mmt_quad)
-          ? baseline.pt_mmt_quad
-          : null
-      );
-      setAromFlexInput(
-        typeof baseline?.pt_arom_flex === "number" &&
-          Number.isFinite(baseline.pt_arom_flex)
-          ? String(baseline.pt_arom_flex)
-          : ""
-      );
-      setPromFlexInput(
-        typeof baseline?.pt_prom_flex === "number" &&
-          Number.isFinite(baseline.pt_prom_flex)
-          ? String(baseline.pt_prom_flex)
-          : ""
-      );
-      setMuscleTight(normalizeMuscleTightness(baseline?.pt_muscle_tight));
-      setFuncPainStairs(normalizeStairsPain(baseline?.pt_func_pain_stairs));
-      setMaxAllowedTier(baseline?.max_allowed_tier ?? 1);
-      setTierRationale(baseline?.tier_rationale ?? "");
-      setClinicalNotes(baseline?.clinical_notes ?? "");
-
-      const extracted = extractExamExtra(baseline?.pt_exam_extra);
-      setExamExtra(extracted.draft);
-      setPreservedExtraEntries(extracted.preservedEntries);
-      setLastAssessedAt(baseline?.assessed_at ?? null);
-    },
-    []
-  );
 
   React.useEffect(() => {
     let cancelled = false;
-
-    const loadPatientData = async (): Promise<void> => {
-      if (!activePatientId) {
-        setOverview(null);
-        setIsLoading(false);
-        return;
-      }
-
-      const isPatientSwitch = prevPatientIdRef.current !== activePatientId;
-      if (isPatientSwitch) {
-        setIsLoading(true);
-        setSavedBannerInfo(null);
-        setSaveError(null);
-      }
+    async function loadPatientAssessment(): Promise<void> {
+      setIsLoading(true);
       setLoadError(null);
+      setSaveSuccessInfo(null);
+      setSaveError(null);
 
       try {
-        const [loadedOverview, loadedBaseline] = await Promise.all([
+        if (!activePatientId) {
+          if (!cancelled) {
+            setOverview(null);
+            setIsLoading(false);
+          }
+          return;
+        }
+
+        const [ov, baseline] = await Promise.all([
           getPatientOverview(activePatientId),
           getPTBaseline(activePatientId),
         ]);
+
         if (cancelled) return;
 
-        setOverview(loadedOverview);
-        const serializedBaseline = JSON.stringify(loadedBaseline ?? null);
+        setOverview(ov);
 
-        if (
-          isPatientSwitch ||
-          lastBaselineJsonRef.current !== serializedBaseline
-        ) {
-          hydrateFormFromBaseline(loadedBaseline);
-          lastBaselineJsonRef.current = serializedBaseline;
+        if (ov) {
+          setAffectedSide(baseline?.affected_side ?? null);
+          setFindings(baseline?.pt_body_chart_findings ?? []);
+          setSymptomSummary(baseline?.pt_symptom_summary ?? "");
+
+          setMmtValues({
+            pt_mmt_quad:
+              baseline?.pt_mmt_quad !== undefined &&
+              baseline?.pt_mmt_quad !== null
+                ? baseline.pt_mmt_quad
+                : null,
+            pt_mmt_hamstring:
+              baseline?.pt_mmt_hamstring !== undefined &&
+              baseline?.pt_mmt_hamstring !== null
+                ? baseline.pt_mmt_hamstring
+                : null,
+            pt_mmt_hip_abd:
+              baseline?.pt_mmt_hip_abd !== undefined &&
+              baseline?.pt_mmt_hip_abd !== null
+                ? baseline.pt_mmt_hip_abd
+                : null,
+            pt_mmt_hip_ext:
+              baseline?.pt_mmt_hip_ext !== undefined &&
+              baseline?.pt_mmt_hip_ext !== null
+                ? baseline.pt_mmt_hip_ext
+                : null,
+            pt_mmt_calf:
+              baseline?.pt_mmt_calf !== undefined &&
+              baseline?.pt_mmt_calf !== null
+                ? baseline.pt_mmt_calf
+                : null,
+          });
+
+          setAromFlexInput(
+            baseline?.pt_arom_flex !== undefined &&
+              baseline?.pt_arom_flex !== null
+              ? String(baseline.pt_arom_flex)
+              : ""
+          );
+          setPromFlexInput(
+            baseline?.pt_prom_flex !== undefined &&
+              baseline?.pt_prom_flex !== null
+              ? String(baseline.pt_prom_flex)
+              : ""
+          );
+          setMuscleTight(normalizeMuscleTightness(baseline?.pt_muscle_tight));
+          setFuncPainStairs(normalizeStairsPain(baseline?.pt_func_pain_stairs));
+
+          setVitalSignsDraft(vitalSignsValueToDraft(baseline?.pt_vital_signs));
+          setDeformity(baseline?.pt_deformity ?? null);
+          setDeformitySeverity(baseline?.pt_deformity_severity ?? null);
+          setDeformityNote(baseline?.pt_deformity_note ?? "");
+          setLldDraft(lldValueToDraft(baseline?.pt_lld));
+          setSurgicalDraft(surgicalValueToDraft(baseline?.pt_surgical_history));
+          setPrimaryPriority(baseline?.pt_primary_priority ?? null);
+          setSecondaryPriority(baseline?.pt_secondary_priority ?? null);
+          setMovementPreference(baseline?.pt_movement_preference ?? null);
+          setPtAbsolute(baseline?.pt_absolute ?? {});
+
+          setMaxAllowedTier(baseline?.max_allowed_tier ?? null);
+          setTierRationale(baseline?.tier_rationale ?? "");
+          setClinicalNotes(baseline?.clinical_notes ?? "");
+
+          const extracted = extractExamExtra(baseline?.pt_exam_extra);
+          setExamExtra(extracted.draft);
+          setPreservedExtraEntries(extracted.preservedEntries);
         }
-        prevPatientIdRef.current = activePatientId;
       } catch (err) {
-        if (cancelled) return;
-        setLoadError(
-          err instanceof Error ? err.message : "Failed to load patient data."
-        );
+        if (!cancelled) {
+          setLoadError(
+            err instanceof Error
+              ? err.message
+              : "Failed to load patient assessment."
+          );
+        }
       } finally {
         if (!cancelled) {
           setIsLoading(false);
         }
       }
-    };
+    }
 
-    void loadPatientData();
-
+    void loadPatientAssessment();
     return () => {
       cancelled = true;
     };
-  }, [
-    activePatientId,
-    revision,
-    getPatientOverview,
-    getPTBaseline,
-    hydrateFormFromBaseline,
-  ]);
-
-  const conditionId = overview?.patient.condition_id || "knee_oa";
-
-  const plugin = React.useMemo(() => {
-    try {
-      return getConditionPlugin(conditionId);
-    } catch {
-      return getConditionPlugin("knee_oa");
-    }
-  }, [conditionId]);
+  }, [activePatientId, getPatientOverview, getPTBaseline, revision]);
 
   const aromParsed = React.useMemo(
     () => parseOptionalBoundedNumber(aromFlexInput, 0, 145, language),
     [aromFlexInput, language]
   );
-
   const promParsed = React.useMemo(
     () => parseOptionalBoundedNumber(promFlexInput, 0, 150, language),
     [promFlexInput, language]
   );
 
-  const validationErrors: PhysicalExamValidationErrors = React.useMemo(
+  const examErrors: PhysicalExamValidationErrors = React.useMemo(
     () => ({
-      ...(aromParsed.error ? { pt_arom_flex: aromParsed.error } : {}),
-      ...(promParsed.error ? { pt_prom_flex: promParsed.error } : {}),
+      arom: aromParsed.error,
+      prom: promParsed.error,
     }),
     [aromParsed.error, promParsed.error]
   );
 
-  const hasValidationErrors = Boolean(
-    validationErrors.pt_arom_flex || validationErrors.pt_prom_flex
+  const vitalErrors = React.useMemo(
+    () => validateVitalSignsDraft(vitalSignsDraft, language),
+    [vitalSignsDraft, language]
   );
 
-  const builtExamExtra = React.useMemo(() => {
-    const out: Record<string, unknown> = {};
-    for (const [k, v] of preservedExtraEntries) {
-      out[k] = v;
-    }
-    if (examExtra.effusion_grade.trim()) {
-      out.effusion_grade = examExtra.effusion_grade.trim();
-    }
-    if (examExtra.crepitus.trim()) {
-      out.crepitus = examExtra.crepitus.trim();
-    }
-    if (examExtra.gait_pattern.trim()) {
-      out.gait_pattern = examExtra.gait_pattern.trim();
-    }
-    if (examExtra.special_tests.trim()) {
-      out.special_tests = examExtra.special_tests.trim();
-    }
-    return out;
-  }, [examExtra, preservedExtraEntries]);
+  const structuralError = React.useMemo(
+    () => validateStructuralSurgicalDraft(lldDraft, surgicalDraft, language),
+    [lldDraft, surgicalDraft, language]
+  );
 
-  const draftBaseline = React.useMemo<PTBaselineAssessment>(() => {
-    const draft: PTBaselineAssessment = {
-      patient_id: activePatientId || "draft_patient",
-      condition_id: conditionId,
+  const hasValidationErrors = Boolean(
+    examErrors.arom ||
+      examErrors.prom ||
+      Object.keys(vitalErrors).length > 0 ||
+      structuralError
+  );
+
+  const vitalSignsValue = React.useMemo(
+    () => vitalSignsDraftToValue(vitalSignsDraft),
+    [vitalSignsDraft]
+  );
+  const vitalSignsEval = React.useMemo(
+    () => evaluateVitalSigns(vitalSignsValue ?? null),
+    [vitalSignsValue]
+  );
+
+  const draftBaselineForPreview: Partial<PTBaselineAssessment> = React.useMemo(
+    () => ({
+      patient_id: activePatientId || "draft",
+      condition_id: overview?.patient.condition_id ?? "knee_oa",
       affected_side: affectedSide,
+      pt_mmt_quad: mmtValues.pt_mmt_quad,
+      pt_mmt_hamstring: mmtValues.pt_mmt_hamstring,
+      pt_mmt_hip_abd: mmtValues.pt_mmt_hip_abd,
+      pt_mmt_hip_ext: mmtValues.pt_mmt_hip_ext,
+      pt_mmt_calf: mmtValues.pt_mmt_calf,
+      pt_arom_flex: aromParsed.error ? null : (aromParsed.value ?? null),
+      pt_prom_flex: promParsed.error ? null : (promParsed.value ?? null),
+      pt_muscle_tight: muscleTight,
+      pt_func_pain_stairs: funcPainStairs,
+      pt_deformity: deformity,
+      pt_deformity_severity: deformitySeverity,
+      pt_lld: lldDraftToValue(lldDraft) ?? null,
+      pt_surgical_history: surgicalDraftToValue(surgicalDraft) ?? null,
+      pt_vital_signs: vitalSignsValue ?? null,
+      pt_primary_priority: primaryPriority,
+      pt_secondary_priority: secondaryPriority,
+      pt_movement_preference: movementPreference,
+      pt_absolute: cleanPtAbsoluteForSave(ptAbsolute) ?? null,
       max_allowed_tier: maxAllowedTier,
       pt_body_chart_findings: findings,
-      pt_symptom_summary: symptomSummary.trim(),
-      tier_rationale: tierRationale.trim(),
-      clinical_notes: clinicalNotes.trim(),
-      pt_exam_extra: builtExamExtra,
-    };
-
-    if (mmtQuad !== null) {
-      draft.pt_mmt_quad = mmtQuad;
-    }
-    if (aromParsed.value !== undefined) {
-      draft.pt_arom_flex = aromParsed.value;
-    }
-    if (promParsed.value !== undefined) {
-      draft.pt_prom_flex = promParsed.value;
-    }
-    if (muscleTight !== null) {
-      draft.pt_muscle_tight = muscleTight;
-    }
-    if (funcPainStairs !== null) {
-      draft.pt_func_pain_stairs = funcPainStairs;
-    }
-
-    return draft;
-  }, [
-    activePatientId,
-    conditionId,
-    affectedSide,
-    maxAllowedTier,
-    findings,
-    symptomSummary,
-    tierRationale,
-    clinicalNotes,
-    builtExamExtra,
-    mmtQuad,
-    aromParsed.value,
-    promParsed.value,
-    muscleTight,
-    funcPainStairs,
-  ]);
-
-  const resolvedPreview = React.useMemo(
-    () => resolveBaselineWithDefaults(draftBaseline),
-    [draftBaseline]
+      pt_symptom_summary: symptomSummary,
+    }),
+    [
+      activePatientId,
+      overview?.patient.condition_id,
+      affectedSide,
+      mmtValues,
+      aromParsed,
+      promParsed,
+      muscleTight,
+      funcPainStairs,
+      deformity,
+      deformitySeverity,
+      lldDraft,
+      surgicalDraft,
+      vitalSignsValue,
+      primaryPriority,
+      secondaryPriority,
+      movementPreference,
+      ptAbsolute,
+      maxAllowedTier,
+      findings,
+      symptomSummary,
+    ]
   );
 
-  const handleSaveBaseline = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!overview || hasValidationErrors) {
-      setSaveError(
-        language === "th"
-          ? "กรุณาตรวจสอบค่าที่กรอกให้ถูกต้องก่อนบันทึก"
-          : "Please fix validation errors before saving."
-      );
-      return;
+  const resolvedPreview = React.useMemo(
+    () => resolveBaselineWithDefaults(draftBaselineForPreview),
+    [draftBaselineForPreview]
+  );
+
+  const buildSavePayload = (): SavePTBaselineInput => {
+    const nextExtra: Record<string, unknown> = Object.fromEntries(
+      preservedExtraEntries
+    );
+    if (examExtra.effusion_grade.trim()) {
+      nextExtra.effusion_grade = examExtra.effusion_grade.trim();
     }
+    if (examExtra.crepitus.trim()) {
+      nextExtra.crepitus = examExtra.crepitus.trim();
+    }
+    if (examExtra.gait_pattern.trim()) {
+      nextExtra.gait_pattern = examExtra.gait_pattern.trim();
+    }
+    if (examExtra.special_tests.trim()) {
+      nextExtra.special_tests = examExtra.special_tests.trim();
+    }
+
+    const payload: SavePTBaselineInput = {
+      patient_id: activePatientId,
+      condition_id: overview?.patient.condition_id ?? "knee_oa",
+      pt_body_chart_findings: findings,
+      pt_symptom_summary: symptomSummary.trim(),
+      pt_exam_extra: nextExtra,
+      tier_rationale: tierRationale.trim(),
+      clinical_notes: clinicalNotes.trim(),
+    };
+
+    if (affectedSide !== null) payload.affected_side = affectedSide;
+    if (maxAllowedTier !== null) payload.max_allowed_tier = maxAllowedTier;
+    if (mmtValues.pt_mmt_quad !== null) {
+      payload.pt_mmt_quad = mmtValues.pt_mmt_quad;
+    }
+    if (mmtValues.pt_mmt_hamstring !== null) {
+      payload.pt_mmt_hamstring = mmtValues.pt_mmt_hamstring;
+    }
+    if (mmtValues.pt_mmt_hip_abd !== null) {
+      payload.pt_mmt_hip_abd = mmtValues.pt_mmt_hip_abd;
+    }
+    if (mmtValues.pt_mmt_hip_ext !== null) {
+      payload.pt_mmt_hip_ext = mmtValues.pt_mmt_hip_ext;
+    }
+    if (mmtValues.pt_mmt_calf !== null) {
+      payload.pt_mmt_calf = mmtValues.pt_mmt_calf;
+    }
+    if (aromParsed.value !== undefined) {
+      payload.pt_arom_flex = aromParsed.value;
+    }
+    if (promParsed.value !== undefined) {
+      payload.pt_prom_flex = promParsed.value;
+    }
+    if (muscleTight !== null) {
+      payload.pt_muscle_tight = muscleTight;
+    }
+    if (funcPainStairs !== null) {
+      payload.pt_func_pain_stairs = funcPainStairs;
+    }
+    if (deformity !== null) {
+      payload.pt_deformity = deformity;
+    }
+    if (deformitySeverity !== null && deformity !== null && deformity !== "none") {
+      payload.pt_deformity_severity = deformitySeverity;
+    }
+    if (deformityNote.trim()) {
+      payload.pt_deformity_note = deformityNote.trim();
+    }
+
+    const cleanedLld = lldDraftToValue(lldDraft);
+    if (cleanedLld) payload.pt_lld = cleanedLld;
+
+    const cleanedSurgical = surgicalDraftToValue(surgicalDraft);
+    if (cleanedSurgical) payload.pt_surgical_history = cleanedSurgical;
+
+    if (vitalSignsValue) payload.pt_vital_signs = vitalSignsValue;
+
+    if (primaryPriority !== null) {
+      payload.pt_primary_priority = primaryPriority;
+    }
+    if (secondaryPriority !== null) {
+      payload.pt_secondary_priority = secondaryPriority;
+    }
+    if (movementPreference !== null) {
+      payload.pt_movement_preference = movementPreference;
+    }
+
+    const cleanedAbs = cleanPtAbsoluteForSave(ptAbsolute);
+    if (cleanedAbs) payload.pt_absolute = cleanedAbs;
+
+    return payload;
+  };
+
+  const handleSave = async (e: React.FormEvent): Promise<void> => {
+    e.preventDefault();
+    if (!overview || hasValidationErrors) return;
 
     setIsSaving(true);
     setSaveError(null);
-    setSavedBannerInfo(null);
+    setSaveSuccessInfo(null);
 
     try {
-      // Omit blank optional fields so core-engine defaults.ts resolves them cleanly
-      const payload: SavePTBaselineInput = {
-        patient_id: overview.patient.patient_id,
-        condition_id: conditionId,
-        assessed_at: new Date().toISOString(),
-        affected_side: affectedSide,
-        max_allowed_tier: maxAllowedTier,
-        pt_body_chart_findings: findings,
-        pt_symptom_summary: symptomSummary.trim(),
-        tier_rationale: tierRationale.trim(),
-        clinical_notes: clinicalNotes.trim(),
-        pt_exam_extra: builtExamExtra,
-      };
-
-      if (mmtQuad !== null) {
-        payload.pt_mmt_quad = mmtQuad;
-      }
-      if (aromParsed.value !== undefined) {
-        payload.pt_arom_flex = aromParsed.value;
-      }
-      if (promParsed.value !== undefined) {
-        payload.pt_prom_flex = promParsed.value;
-      }
-      if (muscleTight !== null) {
-        payload.pt_muscle_tight = muscleTight;
-      }
-      if (funcPainStairs !== null) {
-        payload.pt_func_pain_stairs = funcPainStairs;
-      }
-
+      const payload = buildSavePayload();
       const saved = await savePTBaseline(payload);
-      lastBaselineJsonRef.current = JSON.stringify(saved);
-      setLastAssessedAt(saved.assessed_at ?? new Date().toISOString());
-      setSavedBannerInfo({
-        savedAt: saved.assessed_at ?? new Date().toISOString(),
-        tier: saved.max_allowed_tier ?? maxAllowedTier,
-        defaultsCount: resolvedPreview.applied_defaults.length,
+      setSaveSuccessInfo({
+        assessedAt: saved.assessed_at ?? new Date().toISOString(),
+        tier: saved.max_allowed_tier ?? null,
+        unmeasuredCount: resolvedPreview.unmeasured_fields.length,
+        vitalStatus: vitalSignsEval.status,
+        ptHoldActive: Boolean(saved.pt_absolute?.clinical_hold),
       });
     } catch (err) {
       setSaveError(
-        err instanceof Error ? err.message : "Failed to save PT baseline."
+        err instanceof Error
+          ? err.message
+          : language === "th"
+            ? "เกิดข้อผิดพลาดในการบันทึกผลประเมิน"
+            : "Failed to save assessment."
       );
     } finally {
       setIsSaving(false);
@@ -445,348 +609,387 @@ export function AssessmentModule({
 
   if (isLoading) {
     return (
-      <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-600">
-        {t(language, "common.loading")}
+      <div className="mx-auto max-w-6xl rounded-xl border border-[#E2E8F0] bg-white p-8 text-center text-sm text-[#475569]">
+        {language === "th"
+          ? "กำลังโหลดข้อมูลตรวจประเมินผู้ป่วย..."
+          : "Loading patient assessment..."}
       </div>
     );
   }
 
   if (loadError) {
     return (
-      <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-sm text-red-800">
-        <div className="font-semibold">{loadError}</div>
+      <div className="mx-auto max-w-4xl rounded-xl border border-rose-200 bg-rose-50 p-6 text-sm text-rose-800">
+        {loadError}
       </div>
     );
   }
 
   if (!overview) {
     return (
-      <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center">
-        <UserX size={32} className="mx-auto text-slate-400" />
-        <h2 className="mt-3 text-base font-bold text-slate-900">
+      <div className="mx-auto max-w-4xl rounded-xl border border-[#E2E8F0] bg-white p-8 text-center space-y-3">
+        <UserX className="mx-auto h-10 w-10 text-slate-400" />
+        <h2 className="text-base font-bold text-[#0F172A]">
           {language === "th"
             ? "ไม่พบข้อมูลผู้ป่วยที่เลือก"
-            : "No Active Patient Selected"}
+            : "Selected Patient Not Found"}
         </h2>
-        <p className="mt-1 text-sm text-slate-600">
-          {language === "th"
-            ? "กรุณาเลือกผู้ป่วยจากหน้าคิวคัดกรองก่อนเริ่มประเมินทางกายภาพบำบัด"
-            : "Please select or register a patient from the Triage Queue to start clinical assessment."}
-        </p>
         <button
           type="button"
           onClick={() => onNavigate("dashboard")}
-          className="mt-4 inline-flex items-center gap-2 rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700"
+          className="inline-flex items-center gap-2 rounded-lg bg-[#0D9488] px-4 py-2 text-xs font-semibold text-white cursor-pointer"
         >
-          <span>{t(language, "pt.nav.dashboard")}</span>
-          <ArrowRight size={15} />
+          <span>
+            {language === "th"
+              ? "กลับหน้ารายชื่อผู้ป่วย"
+              : "Back to Patient Overview"}
+          </span>
         </button>
       </div>
     );
   }
 
-  const BodyChartComponent = plugin.PTBodyChart;
-  const conditionLabel =
-    language === "th" ? plugin.name_th : plugin.name_en;
-  const statusMeta = STATUS_LABELS[overview.latestStatus];
+  const plugin = getConditionPlugin(overview.patient.condition_id ?? "knee_oa");
+  const PTBodyChartComponent = plugin?.PTBodyChart;
+  const displaySide: AffectedSide = affectedSide ?? "right";
+
+  const hasSafetyHaltingAlert =
+    vitalSignsEval.status === "danger" ||
+    ptAbsolute.clinical_hold === true ||
+    surgicalDraft.wound_or_dvt_flag === true;
 
   return (
     <form
-      onSubmit={handleSaveBaseline}
-      noValidate
-      className="flex flex-col gap-6"
+      onSubmit={(e) => void handleSave(e)}
       data-testid="pt-assessment-module"
+      className="mx-auto max-w-7xl space-y-5 pb-10"
     >
-      {/* Module Header Strip */}
-      <div className="flex flex-wrap items-start justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs">
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <ClipboardCheck size={20} className="text-teal-600" />
-            <h1 className="text-lg font-bold text-slate-900">
-              {t(language, "pt.assess.title")}
-            </h1>
-            <span className="rounded-full border border-teal-200 bg-teal-50 px-2.5 py-0.5 text-xs font-semibold text-teal-800">
-              {conditionLabel}
-            </span>
-          </div>
-          <p className="mt-1 text-sm text-slate-600">
-            {t(language, "pt.assess.subtitle")}
+      {/* Top Patient & Condition Header Card */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E2E8F0] bg-white px-4 py-3.5 shadow-xs">
+        <div className="min-w-0">
+          <h1 className="text-base font-bold text-[#0F172A] truncate">
+            {language === "th"
+              ? overview.patient.full_name_th
+              : overview.patient.full_name_en}
+          </h1>
+          <p className="text-xs font-medium text-[#475569]">
+            {plugin
+              ? language === "th"
+                ? plugin.name_th
+                : plugin.name_en
+              : overview.patient.condition_id}
           </p>
         </div>
-
-        <div className="flex flex-wrap items-center gap-2.5">
-          {lastAssessedAt ? (
-            <span className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs text-slate-600">
-              {language === "th" ? "ประเมินล่าสุด: " : "Last assessed: "}
-              <strong className="text-slate-900">
-                {formatDisplayDate(lastAssessedAt, language, {
-                  style: "short",
-                })}
-              </strong>
-            </span>
-          ) : (
-            <span className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-800">
-              {language === "th"
-                ? "ยังไม่มี Baseline — ใช้ค่าเริ่มต้นเชิงปลอดภัย"
-                : "New Baseline — Conservative Defaults Ready"}
-            </span>
-          )}
-
-          <span
-            className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold"
-            style={{
-              backgroundColor: statusMeta.bg,
-              color: statusMeta.text,
-              border: `1px solid ${statusMeta.border}`,
-            }}
-          >
-            {language === "th" ? statusMeta.label_th : statusMeta.label_en}
-          </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <StatusBadge
+            status={overview.latestStatus}
+            language={language}
+            size="md"
+          />
+          <ClinicalBaselineBadges
+            baseline={overview.baseline}
+            language={language}
+          />
         </div>
       </div>
 
-      {/* Safety Alert Context Banner if Latest Check-In has Alert */}
-      {overview.latestStatus === "LOCK_HEP" ||
-      overview.latestStatus === "REFER_PT_REASSESS" ? (
-        <div
-          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm"
-          style={{
-            backgroundColor: statusMeta.bg,
-            borderColor: statusMeta.border,
-            color: statusMeta.text,
-          }}
-        >
-          <div className="flex items-center gap-2.5">
-            <AlertTriangle size={18} className="shrink-0" />
-            <div>
-              <span className="font-bold">
-                {language === "th" ? statusMeta.label_th : statusMeta.label_en}:{" "}
-              </span>
-              <span>
-                {language === "th"
-                  ? overview.latestLog?.inference.safety_gate.triggers_th.join(
-                      " • "
-                    ) || statusMeta.description_th
-                  : overview.latestLog?.inference.safety_gate.triggers_en.join(
-                      " • "
-                    ) || statusMeta.description_en}
-              </span>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() =>
-              onNavigate("decision-audit", overview.patient.patient_id)
-            }
-            className="inline-flex items-center gap-1 rounded-lg bg-white/90 px-3 py-1 text-xs font-bold shadow-2xs hover:bg-white"
-            style={{ color: statusMeta.text }}
-          >
-            <GitBranch size={13} />
-            <span>{t(language, "pt.nav.audit")}</span>
-          </button>
-        </div>
-      ) : null}
-
-      {/* Saved Confirmation Banner */}
-      {savedBannerInfo ? (
-        <div
-          data-testid="save-confirmation-banner"
-          role="status"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-emerald-900"
-        >
-          <div className="flex items-center gap-2.5">
-            <CheckCircle2 size={19} className="shrink-0 text-emerald-700" />
-            <div>
-              <div className="text-sm font-bold">
-                {t(language, "pt.assess.savedToast")}
-              </div>
-              <div className="text-xs text-emerald-800">
-                {language === "th"
-                  ? `ระดับความหนักสูงสุดที่อนุญาต: ระดับ ${savedBannerInfo.tier} · ช่องที่เว้นว่างใช้ค่าปลอดภัยเบื้องต้น ${savedBannerInfo.defaultsCount} รายการ`
-                  : `Active Intensity Ceiling: Tier ${savedBannerInfo.tier} · ${savedBannerInfo.defaultsCount} blank item(s) using safe preliminary values`}
-              </div>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              id="btn-open-decision-audit"
-              type="button"
-              onClick={() =>
-                onNavigate("decision-audit", overview.patient.patient_id)
-              }
-              className="inline-flex items-center gap-1.5 rounded-lg bg-teal-700 px-3.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-teal-800"
-            >
-              <GitBranch size={14} />
-              <span>
-                {language === "th"
-                  ? "ดูรายงานสรุปโปรแกรมฝึก"
-                  : "Open Prescription Report"}
-              </span>
-            </button>
-          </div>
-        </div>
-      ) : null}
-
-      {saveError ? (
+      {/* Active Safety Hold / Red Flag Banner */}
+      {hasSafetyHaltingAlert && (
         <div
           role="alert"
-          className="flex items-center gap-2 rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm font-medium text-red-800"
+          data-testid="assessment-halting-alert-banner"
+          className="rounded-xl border border-rose-300 bg-rose-50 p-4 text-xs text-rose-900 space-y-1 shadow-xs"
         >
-          <AlertTriangle size={16} className="shrink-0" />
+          <div className="flex items-center gap-2 text-sm font-bold text-rose-900">
+            <ShieldAlert className="h-5 w-5 shrink-0 text-rose-700" />
+            <span>
+              {language === "th"
+                ? "คำเตือนความปลอดภัย: สถานะปัจจุบันจะระงับท่าออกกำลังกายที่บ้านชั่วคราว"
+                : "Clinical Safety Alert: Current findings will place the Home Exercise Program on temporary hold."}
+            </span>
+          </div>
+          <ul className="list-disc pl-6 space-y-0.5">
+            {ptAbsolute.clinical_hold && (
+              <li>
+                {language === "th"
+                  ? "นักกายภาพบำบัดเปิดคำสั่งพักการออกกำลังกายชั่วคราว"
+                  : "PT Absolute Clinical Hold is enabled"}
+                {ptAbsolute.clinical_hold_reason
+                  ? ` — ${ptAbsolute.clinical_hold_reason}`
+                  : ""}
+              </li>
+            )}
+            {vitalSignsEval.status === "danger" && (
+              <li>
+                {language === "th"
+                  ? "สัญญาณชีพอยู่ในเกณฑ์อันตราย"
+                  : "Vital signs exceed safe danger thresholds"}
+              </li>
+            )}
+            {surgicalDraft.wound_or_dvt_flag && (
+              <li>
+                {language === "th"
+                  ? "พบอาการเตือนแผลผ่าตัดติดเชื้อหรือสงสัยลิ่มเลือดอุดตัน"
+                  : "Post-op wound infection or DVT suspicion flagged"}
+              </li>
+            )}
+          </ul>
+        </div>
+      )}
+
+      {/* Save Confirmation / Error Banners */}
+      {saveSuccessInfo && (
+        <div
+          role="status"
+          data-testid="save-confirmation-banner"
+          className="flex flex-col gap-3 rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-xs text-emerald-900 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div className="flex items-start gap-2.5">
+            <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-700 mt-0.5" />
+            <div className="space-y-0.5">
+              <div className="text-sm font-bold">
+                {language === "th"
+                  ? "บันทึกผลการประเมินและอัปเดตแผนฝึกวันนี้เรียบร้อยแล้ว"
+                  : "Assessment saved and today's exercise plan re-evaluated."}
+              </div>
+              <div>
+                {language === "th"
+                  ? `เวลาบันทึก: ${formatDisplayDate(saveSuccessInfo.assessedAt, language)} · เพดาน: ${
+                      saveSuccessInfo.tier !== null
+                        ? `ระดับ ${saveSuccessInfo.tier}`
+                        : "ไม่ได้กำหนด (ตั้งต้นปลอดภัยระดับ 1)"
+                    } · รายการที่เว้นว่าง: ${saveSuccessInfo.unmeasuredCount} รายการ`
+                  : `Saved: ${formatDisplayDate(saveSuccessInfo.assessedAt, language)} · Ceiling: ${
+                      saveSuccessInfo.tier !== null
+                        ? `Tier ${saveSuccessInfo.tier}`
+                        : "Not set (Safe default Tier 1)"
+                    } · Unmeasured blank fields: ${saveSuccessInfo.unmeasuredCount}`}
+              </div>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            id="btn-open-decision-audit"
+            onClick={() => onNavigate("decision-audit", activePatientId)}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-emerald-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-800 cursor-pointer"
+          >
+            <GitBranch className="h-3.5 w-3.5" />
+            <span>
+              {language === "th"
+                ? "ดูสรุปผลคัดกรองและท่าฝึก"
+                : "Open Prescription Report"}
+            </span>
+            <ArrowRight className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
+
+      {saveError && (
+        <div
+          role="alert"
+          className="flex items-center gap-2 rounded-xl border border-rose-300 bg-rose-50 p-3.5 text-xs font-semibold text-rose-800"
+        >
+          <AlertTriangle className="h-4 w-4 shrink-0 text-rose-700" />
           <span>{saveError}</span>
         </div>
-      ) : null}
+      )}
 
-      {/* Vertical-First Single-Column Clinical Assessment Workflow */}
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-12 xl:items-start">
-        {/* Section 1: Dynamic Body Chart + Findings + Symptom Summary */}
-        <section className="flex flex-col gap-5 xl:col-span-5">
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-2xs">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-              <h2 className="text-base font-bold text-slate-900">
-                {t(language, "pt.assess.colLeftTitle")}
-              </h2>
+      {/* Responsive 2-Pane Assessment Grid */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+        {/* Left Column: Vital Signs, Body Chart, Structural/Surgical, Physical Exam */}
+        <div className="space-y-5 lg:col-span-7">
+          <VitalSignsSection
+            draft={vitalSignsDraft}
+            errors={vitalErrors}
+            language={language}
+            onChange={setVitalSignsDraft}
+          />
 
-              {/* Left / Right / Bilateral Side Toggle synced with PTBodyChart */}
-              <div
-                className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5"
-                role="group"
-                aria-label={t(language, "pt.assess.affectedSide")}
-              >
-                {(["left", "right", "bilateral"] as AffectedSide[]).map(
-                  (side) => {
-                    const active = affectedSide === side;
-                    return (
-                      <button
-                        key={side}
-                        id={`assess-side-${side}`}
-                        type="button"
-                        aria-pressed={active}
-                        onClick={() => setAffectedSide(side)}
-                        className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
-                          active
-                            ? "bg-teal-600 text-white shadow-2xs"
-                            : "text-slate-600 hover:bg-white hover:text-slate-900"
-                        }`}
-                      >
-                        {t(language, `pt.assess.side.${side}`)}
-                      </button>
-                    );
-                  }
-                )}
+          {/* Body Chart & Clinical Findings */}
+          <section className="rounded-xl border border-[#E2E8F0] bg-white p-4 sm:p-5 shadow-xs space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <ClipboardCheck className="h-4.5 w-4.5 text-[#0F766E]" />
+                <h2 className="text-base font-bold text-[#0F172A]">
+                  {language === "th"
+                    ? "แผนภาพจุดปวดข้อเข่าและอาการตรวจพบ"
+                    : "Knee Pain Body Diagram & Findings"}
+                </h2>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                {(["right", "left", "bilateral"] as const).map((side) => {
+                  const selected = affectedSide === side;
+                  const label =
+                    side === "right"
+                      ? language === "th"
+                        ? "เข่าขวา"
+                        : "Right"
+                      : side === "left"
+                        ? language === "th"
+                          ? "เข่าซ้าย"
+                          : "Left"
+                        : language === "th"
+                          ? "ทั้งสองข้าง"
+                          : "Bilateral";
+                  return (
+                    <button
+                      key={side}
+                      type="button"
+                      id={`assess-side-${side}`}
+                      aria-pressed={selected}
+                      onClick={() =>
+                        setAffectedSide(selected ? null : side)
+                      }
+                      className={`rounded-lg border px-2.5 py-1 text-xs font-semibold cursor-pointer ${
+                        selected
+                          ? "border-[#0D9488] bg-[#0D9488] text-white"
+                          : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
-            {/* Dynamic Condition Plugin Body Chart */}
-            <BodyChartComponent
-              affectedSide={affectedSide}
-              onAffectedSideChange={setAffectedSide}
+            {PTBodyChartComponent && (
+              <PTBodyChartComponent
+                affectedSide={displaySide}
+                onAffectedSideChange={(nextSide) => setAffectedSide(nextSide)}
+                findings={findings}
+                onChange={setFindings}
+                language={language}
+              />
+            )}
+
+            <FindingsSummaryList
               findings={findings}
+              affectedSide={displaySide}
+              zones={plugin?.zones ?? []}
               onChange={setFindings}
               language={language}
             />
 
-            {/* Structured Findings Summary List with Quick Edit & Delete */}
-            <div className="mt-4">
-              <FindingsSummaryList
-                findings={findings}
-                affectedSide={affectedSide}
-                zones={plugin.zones}
-                onChange={setFindings}
-                language={language}
-              />
-            </div>
-
-            {/* Chief Complaint & Symptom Summary */}
-            <div className="mt-4">
+            <div>
               <label
                 htmlFor="pt-symptom-summary"
-                className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-700"
+                className="mb-1 block text-xs font-semibold text-[#334155]"
               >
-                {t(language, "pt.assess.symptomSummary")}
+                {language === "th"
+                  ? "สรุปลักษณะอาการโดยรวม"
+                  : "Symptom Presentation Summary"}
               </label>
               <textarea
                 id="pt-symptom-summary"
-                rows={3}
+                rows={2}
                 value={symptomSummary}
                 onChange={(e) => setSymptomSummary(e.target.value)}
-                placeholder={t(language, "pt.assess.symptomSummaryPlaceholder")}
-                className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-teal-600 focus:bg-white focus:outline-none"
+                placeholder={
+                  language === "th"
+                    ? "เช่น ปวดเข่าด้านในเวลาขึ้นบันได ข้อฝืดตอนเช้า..."
+                    : "Brief summary of pain location, irritability, and functional limitations..."
+                }
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs text-[#0F172A] focus:border-[#0D9488] focus:outline-none"
               />
             </div>
-          </div>
-        </section>
+          </section>
 
-        {/* Section 2: Physical Exam + Live Defaults + Safety Ceiling + Save */}
-        <section className="flex flex-col gap-5 xl:col-span-7">
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-2xs">
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-              <h2 className="text-base font-bold text-slate-900">
-                {t(language, "pt.assess.colRightTitle")}
-              </h2>
-              <span className="text-xs text-slate-500">
-                {language === "th"
-                  ? "ช่องที่ยังไม่วัดจะใช้ค่าปลอดภัยเบื้องต้นให้อัตโนมัติ"
-                  : "Blank items automatically use safe preliminary values"}
+          <StructuralSurgicalSection
+            deformity={deformity}
+            deformitySeverity={deformitySeverity}
+            deformityNote={deformityNote}
+            lldDraft={lldDraft}
+            surgicalDraft={surgicalDraft}
+            validationError={structuralError}
+            language={language}
+            onChangeDeformity={setDeformity}
+            onChangeDeformitySeverity={setDeformitySeverity}
+            onChangeDeformityNote={setDeformityNote}
+            onChangeLld={setLldDraft}
+            onChangeSurgical={setSurgicalDraft}
+          />
+
+          <PhysicalExamSection
+            mmtValues={mmtValues}
+            aromFlexInput={aromFlexInput}
+            promFlexInput={promFlexInput}
+            muscleTight={muscleTight}
+            funcPainStairs={funcPainStairs}
+            maxAllowedTier={maxAllowedTier}
+            errors={examErrors}
+            resolvedPreview={resolvedPreview}
+            language={language}
+            onChangeMmt={(field, val) =>
+              setMmtValues((prev) => ({ ...prev, [field]: val }))
+            }
+            onChangeAromFlex={setAromFlexInput}
+            onChangePromFlex={setPromFlexInput}
+            onChangeMuscleTight={setMuscleTight}
+            onChangeFuncPainStairs={setFuncPainStairs}
+          />
+        </div>
+
+        {/* Right Column: Assessment Priority, Safety Ceiling, PT Absolute Controls, Save Bar */}
+        <div className="space-y-5 lg:col-span-5">
+          <AssessmentPrioritySection
+            primaryPriority={primaryPriority}
+            secondaryPriority={secondaryPriority}
+            movementPreference={movementPreference}
+            language={language}
+            onChangePrimary={setPrimaryPriority}
+            onChangeSecondary={setSecondaryPriority}
+            onChangeMovementPreference={setMovementPreference}
+          />
+
+          <SafetyCeilingSection
+            maxAllowedTier={maxAllowedTier}
+            tierRationale={tierRationale}
+            clinicalNotes={clinicalNotes}
+            examExtra={examExtra}
+            language={language}
+            onChangeTier={setMaxAllowedTier}
+            onChangeTierRationale={setTierRationale}
+            onChangeClinicalNotes={setClinicalNotes}
+            onChangeExamExtra={setExamExtra}
+          />
+
+          <PTAbsoluteControlSection
+            ptAbsolute={ptAbsolute}
+            language={language}
+            onChange={setPtAbsolute}
+          />
+
+          {/* Sticky / Action Save Card */}
+          <div className="rounded-xl border border-[#E2E8F0] bg-white p-4 shadow-xs space-y-3">
+            <button
+              type="submit"
+              id="btn-save-baseline"
+              disabled={isSaving || hasValidationErrors}
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#0D9488] px-5 py-3 text-sm font-bold text-white shadow-xs transition-colors hover:bg-[#0F766E] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+            >
+              <Save className="h-4 w-4 shrink-0" />
+              <span>
+                {isSaving
+                  ? language === "th"
+                    ? "กำลังบันทึก..."
+                    : "Saving..."
+                  : language === "th"
+                    ? "บันทึกผลการประเมินและคำนวณท่าฝึก"
+                    : "Save Clinical Assessment & Update Plan"}
               </span>
-            </div>
-
-            <div className="flex flex-col gap-5">
-              <PhysicalExamSection
-                mmtQuad={mmtQuad}
-                onMmtQuadChange={setMmtQuad}
-                aromFlexInput={aromFlexInput}
-                onAromFlexInputChange={setAromFlexInput}
-                promFlexInput={promFlexInput}
-                onPromFlexInputChange={setPromFlexInput}
-                muscleTight={muscleTight}
-                onMuscleTightChange={setMuscleTight}
-                funcPainStairs={funcPainStairs}
-                onFuncPainStairsChange={setFuncPainStairs}
-                validationErrors={validationErrors}
-                resolvedPreview={resolvedPreview}
-                language={language}
-              />
-
-              <SafetyCeilingSection
-                maxAllowedTier={maxAllowedTier}
-                onMaxAllowedTierChange={setMaxAllowedTier}
-                tierRationale={tierRationale}
-                onTierRationaleChange={setTierRationale}
-                clinicalNotes={clinicalNotes}
-                onClinicalNotesChange={setClinicalNotes}
-                examExtra={examExtra}
-                onExamExtraChange={setExamExtra}
-                preservedExtraEntries={preservedExtraEntries}
-                language={language}
-              />
-
-              {/* Primary Save CTA Bar */}
-              <div className="flex flex-col gap-3 border-t border-slate-200 pt-4 sm:flex-row sm:items-center sm:justify-between">
-                <div className="text-xs text-slate-600">
-                  {language === "th"
-                    ? `เมื่อบันทึก ระบบจะปรับโปรแกรมท่าฝึกวันนี้ให้ไม่เกินระดับ ${maxAllowedTier} ทันที`
-                    : `Saving updates today's patient prescription under Tier ${maxAllowedTier} immediately.`}
-                </div>
-
-                <button
-                  id="btn-save-baseline"
-                  type="submit"
-                  disabled={isSaving || hasValidationErrors}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-teal-600 px-5 py-3 text-sm font-bold text-white shadow-sm transition-colors hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
-                >
-                  <Save size={16} />
-                  <span>
-                    {isSaving
-                      ? t(language, "common.loading")
-                      : t(language, "pt.assess.saveButton")}
-                  </span>
-                </button>
-              </div>
-            </div>
+            </button>
+            {hasValidationErrors && (
+              <p className="text-center text-xs font-semibold text-rose-700">
+                {language === "th"
+                  ? "กรุณาแก้ไขค่าที่เกินช่วงมาตรฐานก่อนบันทึก"
+                  : "Please fix out-of-range inputs before saving."}
+              </p>
+            )}
           </div>
-        </section>
+        </div>
       </div>
     </form>
   );

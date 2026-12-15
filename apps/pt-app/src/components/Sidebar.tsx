@@ -2,6 +2,7 @@ import * as React from "react";
 import {
   Activity,
   ClipboardCheck,
+  Dumbbell,
   ExternalLink,
   GitBranch,
   Languages,
@@ -35,6 +36,7 @@ const MODULE_ICONS: Record<
   ClipboardCheck,
   Activity,
   GitBranch,
+  Dumbbell,
 };
 
 export function Sidebar({

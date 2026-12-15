@@ -17,3 +17,7 @@ export type {
   SafetyCeilingSectionProps,
   ExamExtraDraft,
 } from "./SafetyCeilingSection";
+export { VitalSignsSection } from "./VitalSignsSection";
+export { StructuralSurgicalSection } from "./StructuralSurgicalSection";
+export { AssessmentPrioritySection } from "./AssessmentPrioritySection";
+export { PTAbsoluteControlSection } from "./PTAbsoluteControlSection";
