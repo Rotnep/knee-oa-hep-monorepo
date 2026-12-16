@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   FINDING_TYPE_LABELS,
+  FONT_SCALE_STORAGE_KEY,
+  LANG_STORAGE_KEY,
   STATUS_LABELS,
   SYMPTOM_QUALITY_LABELS,
   THEME_MODES,
@@ -11,10 +13,14 @@ import {
   formatDisplayDate,
   getClientBodyFontSizePx,
   getPainLevelMeta,
+  getStoredFontScale,
+  getStoredLanguage,
   getStoredThemeMode,
   getSystemPrefersDark,
   normalizeThemeMode,
   resolveThemeMode,
+  setStoredFontScale,
+  setStoredLanguage,
   setStoredThemeMode,
   subscribeToSystemThemeChange,
   t,
@@ -243,7 +249,7 @@ describe("@knee-oa/ui-tokens i18n helpers", () => {
     expect(t("th", "client.wizard.submit")).toBe(
       "บันทึกและรับท่าออกกำลังกายวันนี้",
     );
-    expect(t("th", "client.hep.markDone")).toBe("ทำเสร็จแล้ว ✓");
+    expect(t("th", "client.hep.markDone")).toBe("แตะเมื่อทำเสร็จ");
 
     // Verify zero raw programming code/enum tokens appear inside visible translation values
     const forbiddenCodeRegex =
@@ -372,5 +378,26 @@ describe("@knee-oa/ui-tokens theme helpers", () => {
 
     unsub();
     expect(removeEventListener).toHaveBeenCalledTimes(1);
+  });
+
+  it("persists language and fontScale safely in localStorage", () => {
+    expect(getStoredLanguage()).toBeNull();
+    expect(getStoredFontScale()).toBeNull();
+
+    const store: Record<string, string> = {};
+    vi.stubGlobal("window", {
+      localStorage: {
+        getItem: (k: string) => store[k] ?? null,
+        setItem: (k: string, v: string) => {
+          store[k] = v;
+        },
+      },
+    });
+
+    setStoredLanguage("en", LANG_STORAGE_KEY);
+    expect(getStoredLanguage(LANG_STORAGE_KEY)).toBe("en");
+
+    setStoredFontScale("xlarge", FONT_SCALE_STORAGE_KEY);
+    expect(getStoredFontScale(FONT_SCALE_STORAGE_KEY)).toBe("xlarge");
   });
 });

@@ -359,58 +359,114 @@ export function PTAbsoluteControlSection({
                   </button>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <div>
+                    <label
+                      htmlFor={`custom-dosage-reps-${exId}`}
+                      className="mb-1 block text-[11px] font-semibold text-[#334155]"
+                    >
+                      {language === "th" ? "จำนวนครั้ง (ครั้ง)" : "Reps (count)"}
+                    </label>
+                    <input
+                      id={`custom-dosage-reps-${exId}`}
+                      type="text"
+                      value={dosage.reps ?? ""}
+                      onChange={(e) =>
+                        updateDosageField(exId, "reps", e.target.value)
+                      }
+                      placeholder={
+                        language === "th" ? "เช่น 10 ครั้ง" : "e.g. 10 reps"
+                      }
+                      className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor={`custom-dosage-sets-${exId}`}
+                      className="mb-1 block text-[11px] font-semibold text-[#334155]"
+                    >
+                      {language === "th" ? "จำนวนเซต (เซต)" : "Sets"}
+                    </label>
+                    <input
+                      id={`custom-dosage-sets-${exId}`}
+                      type="text"
+                      value={dosage.sets ?? ""}
+                      onChange={(e) =>
+                        updateDosageField(exId, "sets", e.target.value)
+                      }
+                      placeholder={
+                        language === "th" ? "เช่น 2–3 เซต" : "e.g. 2–3 sets"
+                      }
+                      className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor={`custom-dosage-hold-${exId}`}
+                      className="mb-1 block text-[11px] font-semibold text-[#334155]"
+                    >
+                      {language === "th" ? "ค้างท่า (วินาที)" : "Hold (sec)"}
+                    </label>
+                    <input
+                      id={`custom-dosage-hold-${exId}`}
+                      type="text"
+                      value={dosage.hold ?? ""}
+                      onChange={(e) =>
+                        updateDosageField(exId, "hold", e.target.value)
+                      }
+                      placeholder={
+                        language === "th" ? "เช่น 5–10 วินาที" : "e.g. 5–10 sec"
+                      }
+                      className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor={`custom-dosage-freq-${exId}`}
+                      className="mb-1 block text-[11px] font-semibold text-[#334155]"
+                    >
+                      {language === "th"
+                        ? "ความถี่ (ต่อวัน/สัปดาห์)"
+                        : "Frequency"}
+                    </label>
+                    <input
+                      id={`custom-dosage-freq-${exId}`}
+                      type="text"
+                      value={dosage.freq ?? ""}
+                      onChange={(e) =>
+                        updateDosageField(exId, "freq", e.target.value)
+                      }
+                      placeholder={
+                        language === "th" ? "เช่น วันละ 2 รอบ" : "e.g. 2x/day"
+                      }
+                      className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label
+                    htmlFor={`custom-dosage-precaution-${exId}`}
+                    className="mb-1 block text-[11px] font-semibold text-[#334155]"
+                  >
+                    {language === "th"
+                      ? "ข้อควรระวังเพิ่มเติม"
+                      : "Extra Precaution Note"}
+                  </label>
                   <input
-                    id={`custom-dosage-reps-${exId}`}
+                    id={`custom-dosage-precaution-${exId}`}
                     type="text"
-                    value={dosage.reps ?? ""}
+                    value={dosage.precaution_note ?? ""}
                     onChange={(e) =>
-                      updateDosageField(exId, "reps", e.target.value)
+                      updateDosageField(exId, "precaution_note", e.target.value)
                     }
-                    placeholder={t(language, "pt.absolute.dosage.reps")}
-                    className="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
-                  />
-                  <input
-                    id={`custom-dosage-sets-${exId}`}
-                    type="text"
-                    value={dosage.sets ?? ""}
-                    onChange={(e) =>
-                      updateDosageField(exId, "sets", e.target.value)
+                    placeholder={
+                      language === "th"
+                        ? "เช่น หยุดหากปวดเข่า > 4/10"
+                        : "e.g. Stop if pain > 4/10"
                     }
-                    placeholder={t(language, "pt.absolute.dosage.sets")}
-                    className="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
-                  />
-                  <input
-                    id={`custom-dosage-hold-${exId}`}
-                    type="text"
-                    value={dosage.hold ?? ""}
-                    onChange={(e) =>
-                      updateDosageField(exId, "hold", e.target.value)
-                    }
-                    placeholder={t(language, "pt.absolute.dosage.hold")}
-                    className="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
-                  />
-                  <input
-                    id={`custom-dosage-freq-${exId}`}
-                    type="text"
-                    value={dosage.freq ?? ""}
-                    onChange={(e) =>
-                      updateDosageField(exId, "freq", e.target.value)
-                    }
-                    placeholder={t(language, "pt.absolute.dosage.freq")}
-                    className="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                    className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
                   />
                 </div>
-                <input
-                  id={`custom-dosage-precaution-${exId}`}
-                  type="text"
-                  value={dosage.precaution_note ?? ""}
-                  onChange={(e) =>
-                    updateDosageField(exId, "precaution_note", e.target.value)
-                  }
-                  placeholder={t(language, "pt.absolute.dosage.precaution")}
-                  className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
-                />
               </div>
             );
           })}

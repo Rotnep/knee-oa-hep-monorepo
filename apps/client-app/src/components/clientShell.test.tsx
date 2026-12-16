@@ -13,6 +13,10 @@ import {
   getLocalDateString,
   useDataRepository,
 } from "@knee-oa/shared-storage";
+import {
+  FONT_SCALE_STORAGE_KEY,
+  LANG_STORAGE_KEY,
+} from "@knee-oa/ui-tokens";
 import { App } from "../App";
 import {
   CLIENT_APP_MODULES,
@@ -26,6 +30,8 @@ afterEach(() => {
   cleanup();
   if (typeof window !== "undefined") {
     window.history.replaceState(null, "", "/");
+    window.localStorage.removeItem(LANG_STORAGE_KEY);
+    window.localStorage.removeItem(FONT_SCALE_STORAGE_KEY);
   }
   if (typeof document !== "undefined") {
     document.documentElement.style.fontSize = "";
@@ -289,7 +295,10 @@ describe("HomeModule daily flow & live revision sync", () => {
       screen.getByTestId("home-primary-card").getAttribute("data-status")
     ).toBe("CLEARED");
     expect(screen.getByTestId("home-pain-summary").textContent).toContain(
-      "ระดับความปวดวันนี้: 3/10"
+      "ระดับความปวดวันนี้"
+    );
+    expect(screen.getByTestId("home-pain-summary").textContent).toContain(
+      "3 / 10"
     );
     expect(screen.getByTestId("home-exercise-summary").textContent).toContain(
       "ทำแล้ว 0 จาก 2 ท่า"
@@ -583,6 +592,56 @@ describe("Full Client App shell integration", () => {
 
     document.documentElement.classList.remove("dark");
     window.localStorage.removeItem("knee_oa_hep_theme_v1");
+    repo.dispose();
+  });
+
+  it("persists language & fontScale in localStorage, syncs document.title, rewrites invalid ?patient= URLs, renders 404 for unknown routes, and shows desktop nav with lg:hidden BottomNav", async () => {
+    window.localStorage.setItem(LANG_STORAGE_KEY, "en");
+    window.localStorage.setItem(FONT_SCALE_STORAGE_KEY, "xlarge");
+    window.history.replaceState(null, "", "/?patient=does_not_exist_999");
+
+    const repo = createLocalDataRepository({
+      storageKey: `test_client_prefs_${Date.now()}`,
+      channelName: `test_client_prefs_ch_${Date.now()}`,
+      enableDevBridge: false,
+    });
+
+    const { container } = render(
+      <DataRepositoryProvider repository={repo}>
+        <App />
+      </DataRepositoryProvider>
+    );
+
+    await waitFor(() => {
+      expect(document.documentElement.lang).toBe("en");
+      expect(document.title).toBe("Knee OA Home Exercise Program");
+      expect(document.documentElement.style.fontSize).toBe("22px");
+      expect(window.location.search).toContain("patient=pat_somchai_01");
+      expect(screen.getByTestId("invalid-patient-notice")).toBeTruthy();
+    });
+
+    expect(
+      document.getElementById("client-patient-select")?.getAttribute("aria-label")
+    ).toBe("Select patient");
+    expect(container.querySelector("nav.lg\\:hidden")).toBeTruthy();
+    expect(document.getElementById("desktop-nav-tab-home")).toBeTruthy();
+
+    cleanup();
+
+    window.history.replaceState(null, "", "/non-existent-client-subroute");
+    render(
+      <DataRepositoryProvider repository={repo}>
+        <App />
+      </DataRepositoryProvider>
+    );
+
+    expect(await screen.findByTestId("client-404-view")).toBeTruthy();
+    fireEvent.click(document.getElementById("btn-client-404-home")!);
+    await waitFor(() => {
+      expect(window.location.pathname).toBe("/");
+      expect(screen.queryByTestId("client-404-view")).toBeNull();
+    });
+
     repo.dispose();
   });
 });

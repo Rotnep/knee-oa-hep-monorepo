@@ -272,3 +272,36 @@ html.dark .svg-anatomy-frame {
   border-radius: 0.75rem;
 }
 
+@media print {
+  aside,
+  header,
+  .no-print,
+  [data-testid="pt-assessment-save-toast"],
+  [data-testid="audit-dosage-save-toast"],
+  [role="dialog"] {
+    display: none !important;
+  }
+
+  html,
+  html.dark,
+  body,
+  html.dark body {
+    background-color: #FFFFFF !important;
+    color: #0F172A !important;
+  }
+
+  main {
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  section,
+  article {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    box-shadow: none !important;
+  }
+}
+
+

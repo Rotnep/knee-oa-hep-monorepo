@@ -18,7 +18,10 @@ import type {
   SavePTBaselineInput,
   StoredDatabase,
   SubmitDailyCheckInInput,
+  UpdatePatientInput,
 } from "./repository";
+import { computeAdherence7dPct } from "./adherence";
+import { buildMergedAssessmentHistory } from "./history";
 import {
   createLocalDataRepository,
   decodeUtf8Base64Url,
@@ -29,8 +32,6 @@ import {
 import {
   createSeedBundles,
   getLocalDateString,
-  getRelativeLocalDateString,
-  parseLocalDateString,
 } from "./seedData";
 import type { SupabaseAdapterConfig } from "./supabaseAdapter.stub";
 
@@ -92,33 +93,6 @@ function runConditionInference(
   }
 }
 
-function computeAdherence7dPct(
-  logs: DailyLogRecord[],
-  referenceDate: string
-): number {
-  const startDate = getRelativeLocalDateString(
-    -6,
-    parseLocalDateString(referenceDate) ?? undefined
-  );
-  const windowLogs = logs.filter(
-    (log) => log.checkin.date >= startDate && log.checkin.date <= referenceDate
-  );
-
-  let totalRecommended = 0;
-  let totalCompleted = 0;
-  for (const log of windowLogs) {
-    if (log.inference.status !== "CLEARED") continue;
-    const recIds = new Set(log.inference.recommended_exercises.map((e) => e.id));
-    if (recIds.size === 0) continue;
-    totalRecommended += recIds.size;
-    for (const doneId of log.checkin.completed_exercise_ids ?? []) {
-      if (recIds.has(doneId)) totalCompleted += 1;
-    }
-  }
-  if (totalRecommended === 0) return 0;
-  return Math.round((totalCompleted / totalRecommended) * 100);
-}
-
 function mapPatientRow(row: PatientRow): PatientProfile {
   return {
     patient_id: row.patient_id,
@@ -150,6 +124,7 @@ const CLINICAL_V2_FIELDS = [
   "pt_secondary_priority",
   "pt_movement_preference",
   "pt_absolute",
+  "assessment_history",
 ] as const;
 
 function packClinicalV2IntoExamExtra(
@@ -260,6 +235,9 @@ export class SupabaseDataRepository implements DataRepository {
   private readonly listeners = new Set<() => void>();
   private realtimeChannel: ReturnType<SupabaseClient["channel"]> | null = null;
   private seedChecked = false;
+  private readonly cacheTtlMs = 15_000;
+  private readonly readCache = new Map<string, { expiresAt: number; value: unknown }>();
+  private readonly inFlight = new Map<string, Promise<unknown>>();
 
   constructor(config: SupabaseAdapterConfig) {
     this.clinicId = config.clinicId?.trim() || "default_clinic";
@@ -270,7 +248,42 @@ export class SupabaseDataRepository implements DataRepository {
         });
   }
 
+  private invalidateCache(): void {
+    this.readCache.clear();
+    this.inFlight.clear();
+  }
+
+  private async cachedRead<T>(key: string, loader: () => Promise<T>): Promise<T> {
+    const now = Date.now();
+    const cached = this.readCache.get(key);
+    if (cached && cached.expiresAt > now) {
+      return cached.value as T;
+    }
+
+    const existingPromise = this.inFlight.get(key);
+    if (existingPromise) {
+      return (await existingPromise) as T;
+    }
+
+    const promise = (async () => {
+      try {
+        const result = await loader();
+        this.readCache.set(key, {
+          expiresAt: Date.now() + this.cacheTtlMs,
+          value: result,
+        });
+        return result;
+      } finally {
+        this.inFlight.delete(key);
+      }
+    })();
+
+    this.inFlight.set(key, promise);
+    return await promise;
+  }
+
   private notifyListeners(): void {
+    this.invalidateCache();
     for (const listener of this.listeners) {
       try {
         listener();
@@ -409,40 +422,52 @@ export class SupabaseDataRepository implements DataRepository {
   }
 
   async listPatients(): Promise<PatientProfile[]> {
-    await this.ensureSeededIfEmpty();
-    const { data, error } = await this.client
-      .from("patients")
-      .select("*")
-      .eq("clinic_id", this.clinicId)
-      .order("created_at", { ascending: true });
+    return this.cachedRead("patients:all", async () => {
+      await this.ensureSeededIfEmpty();
+      const { data, error } = await this.client
+        .from("patients")
+        .select("*")
+        .eq("clinic_id", this.clinicId)
+        .order("created_at", { ascending: true });
 
-    if (error) throw new Error(`listPatients failed: ${error.message}`);
-    return ((data ?? []) as PatientRow[]).map(mapPatientRow);
+      if (error) throw new Error(`listPatients failed: ${error.message}`);
+      return ((data ?? []) as PatientRow[]).map(mapPatientRow);
+    });
   }
 
   async getPatient(patientId: string): Promise<PatientProfile | null> {
-    await this.ensureSeededIfEmpty();
-    const { data, error } = await this.client
-      .from("patients")
-      .select("*")
-      .eq("patient_id", patientId)
-      .eq("clinic_id", this.clinicId)
-      .maybeSingle();
+    return this.cachedRead(`patient:${patientId}`, async () => {
+      await this.ensureSeededIfEmpty();
+      const { data, error } = await this.client
+        .from("patients")
+        .select("*")
+        .eq("patient_id", patientId)
+        .eq("clinic_id", this.clinicId)
+        .maybeSingle();
 
-    if (error) throw new Error(`getPatient failed: ${error.message}`);
-    return data ? mapPatientRow(data as PatientRow) : null;
+      if (error) throw new Error(`getPatient failed: ${error.message}`);
+      return data ? mapPatientRow(data as PatientRow) : null;
+    });
   }
 
   async createPatient(input: CreatePatientInput): Promise<PatientProfile> {
     await this.ensureSeededIfEmpty();
     const now = new Date().toISOString();
-    const patientId = input.patient_id?.trim() || generateId("pat");
+    const customId = input.patient_id?.trim();
+    const patientId = customId || generateId("pat");
+
+    if (customId) {
+      const existing = await this.getPatient(patientId);
+      if (existing) {
+        throw new Error(`Patient with ID "${patientId}" already exists.`);
+      }
+    }
 
     const row: PatientRow = {
       patient_id: patientId,
       clinic_id: this.clinicId,
       full_name_th: input.full_name_th.trim(),
-      full_name_en: (input.full_name_en?.trim() || input.full_name_th.trim()),
+      full_name_en: input.full_name_en?.trim() || input.full_name_th.trim(),
       age: Number(input.age),
       sex: input.sex ?? null,
       phone: input.phone?.trim() || null,
@@ -462,6 +487,79 @@ export class SupabaseDataRepository implements DataRepository {
     return mapPatientRow(data as PatientRow);
   }
 
+  async updatePatient(
+    patientId: string,
+    patch: UpdatePatientInput
+  ): Promise<PatientProfile> {
+    await this.ensureSeededIfEmpty();
+    const existing = await this.getPatient(patientId);
+    if (!existing) {
+      throw new Error(`Patient not found: "${patientId}".`);
+    }
+
+    const nextNameTh =
+      patch.full_name_th !== undefined
+        ? patch.full_name_th.trim()
+        : existing.full_name_th;
+    if (!nextNameTh) {
+      throw new Error("full_name_th is required.");
+    }
+
+    const nextNameEn =
+      patch.full_name_en !== undefined
+        ? patch.full_name_en.trim() || nextNameTh
+        : existing.full_name_en;
+
+    const nextAge =
+      patch.age !== undefined ? Math.round(patch.age) : existing.age;
+    if (!Number.isFinite(nextAge) || nextAge <= 0) {
+      throw new Error("age must be a positive number.");
+    }
+
+    const nextSex =
+      patch.sex === null
+        ? null
+        : patch.sex !== undefined
+          ? patch.sex
+          : existing.sex ?? null;
+
+    const nextPhone =
+      patch.phone === null
+        ? null
+        : patch.phone !== undefined
+          ? patch.phone.trim() || null
+          : existing.phone ?? null;
+
+    const nextConditionId =
+      patch.condition_id !== undefined && patch.condition_id.trim()
+        ? patch.condition_id.trim()
+        : existing.condition_id;
+
+    const now = new Date().toISOString();
+    const row: PatientRow = {
+      patient_id: patientId,
+      clinic_id: this.clinicId,
+      full_name_th: nextNameTh,
+      full_name_en: nextNameEn,
+      age: nextAge,
+      sex: nextSex,
+      phone: nextPhone,
+      condition_id: nextConditionId,
+      created_at: existing.created_at,
+      updated_at: now,
+    };
+
+    const { data, error } = await this.client
+      .from("patients")
+      .upsert(row, { onConflict: "patient_id" })
+      .select("*")
+      .single();
+
+    if (error) throw new Error(`updatePatient failed: ${error.message}`);
+    this.notifyListeners();
+    return mapPatientRow(data as PatientRow);
+  }
+
   async deletePatient(patientId: string): Promise<void> {
     await this.ensureSeededIfEmpty();
     const { error } = await this.client
@@ -475,16 +573,18 @@ export class SupabaseDataRepository implements DataRepository {
   }
 
   async getPTBaseline(patientId: string): Promise<PTBaselineAssessment | null> {
-    await this.ensureSeededIfEmpty();
-    const { data, error } = await this.client
-      .from("pt_baselines")
-      .select("*")
-      .eq("patient_id", patientId)
-      .eq("clinic_id", this.clinicId)
-      .maybeSingle();
+    return this.cachedRead(`baseline:${patientId}`, async () => {
+      await this.ensureSeededIfEmpty();
+      const { data, error } = await this.client
+        .from("pt_baselines")
+        .select("*")
+        .eq("patient_id", patientId)
+        .eq("clinic_id", this.clinicId)
+        .maybeSingle();
 
-    if (error) throw new Error(`getPTBaseline failed: ${error.message}`);
-    return data ? mapBaselineRow(data as BaselineRow) : null;
+      if (error) throw new Error(`getPTBaseline failed: ${error.message}`);
+      return data ? mapBaselineRow(data as BaselineRow) : null;
+    });
   }
 
   async savePTBaseline(
@@ -492,14 +592,29 @@ export class SupabaseDataRepository implements DataRepository {
   ): Promise<PTBaselineAssessment> {
     await this.ensureSeededIfEmpty();
     const now = new Date().toISOString();
-    const patient = await this.getPatient(baseline.patient_id);
+    const [patient, prevBaseline] = await Promise.all([
+      this.getPatient(baseline.patient_id),
+      this.getPTBaseline(baseline.patient_id),
+    ]);
     const conditionId =
       baseline.condition_id || patient?.condition_id || "knee_oa";
+
+    const assessedAt = baseline.assessed_at || now;
+    const candidateBaseline: PTBaselineAssessment = {
+      ...baseline,
+      patient_id: baseline.patient_id,
+      assessed_at: assessedAt,
+      condition_id: conditionId,
+    };
+    candidateBaseline.assessment_history = buildMergedAssessmentHistory(
+      prevBaseline,
+      candidateBaseline
+    );
 
     const row: BaselineRow = {
       patient_id: baseline.patient_id,
       clinic_id: this.clinicId,
-      assessed_at: baseline.assessed_at || now,
+      assessed_at: assessedAt,
       condition_id: conditionId,
       affected_side: baseline.affected_side ?? null,
       pt_mmt_quad: baseline.pt_mmt_quad ?? null,
@@ -510,7 +625,7 @@ export class SupabaseDataRepository implements DataRepository {
       max_allowed_tier: baseline.max_allowed_tier ?? null,
       pt_body_chart_findings: baseline.pt_body_chart_findings ?? [],
       pt_symptom_summary: baseline.pt_symptom_summary ?? "",
-      pt_exam_extra: packClinicalV2IntoExamExtra(baseline),
+      pt_exam_extra: packClinicalV2IntoExamExtra(candidateBaseline),
       clinical_notes: baseline.clinical_notes ?? "",
       tier_rationale: baseline.tier_rationale ?? "",
     };
@@ -680,120 +795,133 @@ export class SupabaseDataRepository implements DataRepository {
     patientId: string,
     options?: { limit?: number }
   ): Promise<DailyLogRecord[]> {
-    await this.ensureSeededIfEmpty();
-    let query = this.client
-      .from("daily_logs")
-      .select("log_id, patient_id, date, checkin, inference")
-      .eq("patient_id", patientId)
-      .eq("clinic_id", this.clinicId)
-      .order("date", { ascending: false });
+    const cacheKey = `logs:${patientId}:${options?.limit ?? "all"}`;
+    return this.cachedRead(cacheKey, async () => {
+      await this.ensureSeededIfEmpty();
+      let query = this.client
+        .from("daily_logs")
+        .select("log_id, patient_id, date, checkin, inference")
+        .eq("patient_id", patientId)
+        .eq("clinic_id", this.clinicId)
+        .order("date", { ascending: false });
 
-    if (options?.limit && options.limit > 0) {
-      query = query.limit(options.limit);
-    }
+      if (options?.limit && options.limit > 0) {
+        query = query.limit(options.limit);
+      }
 
-    const { data, error } = await query;
-    if (error) throw new Error(`listDailyLogs failed: ${error.message}`);
-    return ((data ?? []) as DailyLogRow[]).map(mapDailyLogRow);
+      const { data, error } = await query;
+      if (error) throw new Error(`listDailyLogs failed: ${error.message}`);
+      return ((data ?? []) as DailyLogRow[]).map(mapDailyLogRow);
+    });
   }
 
   async getTodayLog(
     patientId: string,
     date?: string
   ): Promise<DailyLogRecord | null> {
-    await this.ensureSeededIfEmpty();
     const targetDate = date || getLocalDateString();
-    const { data, error } = await this.client
-      .from("daily_logs")
-      .select("log_id, patient_id, date, checkin, inference")
-      .eq("patient_id", patientId)
-      .eq("clinic_id", this.clinicId)
-      .eq("date", targetDate)
-      .maybeSingle();
+    return this.cachedRead(`today:${patientId}:${targetDate}`, async () => {
+      await this.ensureSeededIfEmpty();
+      const { data, error } = await this.client
+        .from("daily_logs")
+        .select("log_id, patient_id, date, checkin, inference")
+        .eq("patient_id", patientId)
+        .eq("clinic_id", this.clinicId)
+        .eq("date", targetDate)
+        .maybeSingle();
 
-    if (error) throw new Error(`getTodayLog failed: ${error.message}`);
-    return data ? mapDailyLogRow(data as DailyLogRow) : null;
+      if (error) throw new Error(`getTodayLog failed: ${error.message}`);
+      return data ? mapDailyLogRow(data as DailyLogRow) : null;
+    });
   }
 
   async getPatientOverview(
     patientId: string,
     referenceDate?: string
   ): Promise<PatientOverview | null> {
-    const patient = await this.getPatient(patientId);
-    if (!patient) return null;
-    const [baseline, logs] = await Promise.all([
-      this.getPTBaseline(patientId),
-      this.listDailyLogs(patientId, { limit: 30 }),
-    ]);
-
     const refDate = referenceDate || getLocalDateString();
-    const latestLog = logs[0] ?? null;
-    return {
-      patient,
-      baseline,
-      latestLog,
-      recentLogs: logs.slice(0, 7),
-      adherence7dPct: computeAdherence7dPct(logs, refDate),
-      latestStatus: latestLog ? latestLog.inference.status : "PENDING_CHECKIN",
-    };
-  }
+    return this.cachedRead(`overview:${patientId}:${refDate}`, async () => {
+      const patient = await this.getPatient(patientId);
+      if (!patient) return null;
+      const [baseline, logs] = await Promise.all([
+        this.getPTBaseline(patientId),
+        this.listDailyLogs(patientId, { limit: 30 }),
+      ]);
 
-  async listPatientOverviews(referenceDate?: string): Promise<PatientOverview[]> {
-    await this.ensureSeededIfEmpty();
-    const refDate = referenceDate || getLocalDateString();
-
-    const [patientsRes, baselinesRes, logsRes] = await Promise.all([
-      this.client
-        .from("patients")
-        .select("*")
-        .eq("clinic_id", this.clinicId)
-        .order("created_at", { ascending: true }),
-      this.client
-        .from("pt_baselines")
-        .select("*")
-        .eq("clinic_id", this.clinicId),
-      this.client
-        .from("daily_logs")
-        .select("log_id, patient_id, date, checkin, inference")
-        .eq("clinic_id", this.clinicId)
-        .order("date", { ascending: false }),
-    ]);
-
-    if (patientsRes.error) {
-      throw new Error(`listPatientOverviews patients: ${patientsRes.error.message}`);
-    }
-    if (baselinesRes.error) {
-      throw new Error(`listPatientOverviews baselines: ${baselinesRes.error.message}`);
-    }
-    if (logsRes.error) {
-      throw new Error(`listPatientOverviews logs: ${logsRes.error.message}`);
-    }
-
-    const baselineByPatient = new Map<string, PTBaselineAssessment>();
-    for (const row of (baselinesRes.data ?? []) as BaselineRow[]) {
-      baselineByPatient.set(row.patient_id, mapBaselineRow(row));
-    }
-
-    const logsByPatient = new Map<string, DailyLogRecord[]>();
-    for (const row of (logsRes.data ?? []) as DailyLogRow[]) {
-      const list = logsByPatient.get(row.patient_id) ?? [];
-      list.push(mapDailyLogRow(row));
-      logsByPatient.set(row.patient_id, list);
-    }
-
-    return ((patientsRes.data ?? []) as PatientRow[]).map((pRow) => {
-      const patient = mapPatientRow(pRow);
-      const baseline = baselineByPatient.get(patient.patient_id) ?? null;
-      const logs = logsByPatient.get(patient.patient_id) ?? [];
       const latestLog = logs[0] ?? null;
       return {
         patient,
         baseline,
         latestLog,
         recentLogs: logs.slice(0, 7),
-        adherence7dPct: computeAdherence7dPct(logs, refDate),
+        adherence7dPct: computeAdherence7dPct(logs, refDate, patient.created_at),
         latestStatus: latestLog ? latestLog.inference.status : "PENDING_CHECKIN",
       };
+    });
+  }
+
+  async listPatientOverviews(referenceDate?: string): Promise<PatientOverview[]> {
+    const refDate = referenceDate || getLocalDateString();
+    return this.cachedRead(`overviews:all:${refDate}`, async () => {
+      await this.ensureSeededIfEmpty();
+
+      const [patientsRes, baselinesRes, logsRes] = await Promise.all([
+        this.client
+          .from("patients")
+          .select("*")
+          .eq("clinic_id", this.clinicId)
+          .order("created_at", { ascending: true }),
+        this.client
+          .from("pt_baselines")
+          .select("*")
+          .eq("clinic_id", this.clinicId),
+        this.client
+          .from("daily_logs")
+          .select("log_id, patient_id, date, checkin, inference")
+          .eq("clinic_id", this.clinicId)
+          .order("date", { ascending: false }),
+      ]);
+
+      if (patientsRes.error) {
+        throw new Error(
+          `listPatientOverviews patients: ${patientsRes.error.message}`
+        );
+      }
+      if (baselinesRes.error) {
+        throw new Error(
+          `listPatientOverviews baselines: ${baselinesRes.error.message}`
+        );
+      }
+      if (logsRes.error) {
+        throw new Error(`listPatientOverviews logs: ${logsRes.error.message}`);
+      }
+
+      const baselineByPatient = new Map<string, PTBaselineAssessment>();
+      for (const row of (baselinesRes.data ?? []) as BaselineRow[]) {
+        baselineByPatient.set(row.patient_id, mapBaselineRow(row));
+      }
+
+      const logsByPatient = new Map<string, DailyLogRecord[]>();
+      for (const row of (logsRes.data ?? []) as DailyLogRow[]) {
+        const list = logsByPatient.get(row.patient_id) ?? [];
+        list.push(mapDailyLogRow(row));
+        logsByPatient.set(row.patient_id, list);
+      }
+
+      return ((patientsRes.data ?? []) as PatientRow[]).map((pRow) => {
+        const patient = mapPatientRow(pRow);
+        const baseline = baselineByPatient.get(patient.patient_id) ?? null;
+        const logs = logsByPatient.get(patient.patient_id) ?? [];
+        const latestLog = logs[0] ?? null;
+        return {
+          patient,
+          baseline,
+          latestLog,
+          recentLogs: logs.slice(0, 7),
+          adherence7dPct: computeAdherence7dPct(logs, refDate, patient.created_at),
+          latestStatus: latestLog ? latestLog.inference.status : "PENDING_CHECKIN",
+        };
+      });
     });
   }
 

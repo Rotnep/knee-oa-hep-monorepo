@@ -1,23 +1,29 @@
 import * as React from "react";
 import {
   Calendar,
+  CheckCircle2,
   ClipboardCheck,
   FlaskConical,
+  Printer,
+  Share2,
   UserCheck,
   UserX,
+  X,
 } from "lucide-react";
 import {
   evaluateKneeOAHEP,
   type ClientDailyCheckIn,
   type ExerciseTier,
   type PTBaselineAssessment,
+  type PTExerciseDosageOverride,
 } from "@knee-oa/core-engine";
 import {
   useDataRepository,
   type DailyLogRecord,
   type PatientOverview,
 } from "@knee-oa/shared-storage";
-import { formatDisplayDate, STATUS_LABELS } from "@knee-oa/ui-tokens";
+import { formatDisplayDate, STATUS_LABELS, t } from "@knee-oa/ui-tokens";
+import { SharePlanModal } from "../../components/SharePlanModal";
 import type { PTModuleProps } from "../../types";
 import {
   formatNullableMmtGrade,
@@ -66,23 +72,35 @@ export function DecisionAuditModule({
   onNavigate,
   language,
 }: PTModuleProps): React.ReactElement {
-  const { getPatientOverview, listDailyLogs, revision } = useDataRepository();
+  const { getPatientOverview, listDailyLogs, savePTBaseline, revision } =
+    useDataRepository();
 
   const [overview, setOverview] = React.useState<PatientOverview | null>(null);
   const [logs, setLogs] = React.useState<DailyLogRecord[]>([]);
   const [selectedDate, setSelectedDate] = React.useState<string>("");
   const [simulatorOpen, setSimulatorOpen] = React.useState<boolean>(false);
+  const [shareOpen, setShareOpen] = React.useState<boolean>(false);
+  const [dosageToastMsg, setDosageToastMsg] = React.useState<string | null>(
+    null
+  );
   const [simState, setSimState] = React.useState<SimulatorState>(() =>
     buildInitialSimState(null, null)
   );
   const [loading, setLoading] = React.useState<boolean>(true);
   const [loadError, setLoadError] = React.useState<string | null>(null);
+  const loadedPatientRef = React.useRef<string | null>(null);
 
   React.useEffect(() => {
     let cancelled = false;
     async function loadData(): Promise<void> {
-      setLoading(true);
+      const isPatientSwitch = loadedPatientRef.current !== activePatientId;
+      if (isPatientSwitch) {
+        setLoading(true);
+        setDosageToastMsg(null);
+      }
       setLoadError(null);
+      loadedPatientRef.current = activePatientId;
+
       try {
         if (!activePatientId) {
           if (!cancelled) {
@@ -147,6 +165,46 @@ export function DecisionAuditModule({
     setSimState(buildInitialSimState(overview, found));
   };
 
+  const handleSaveInlineDosage = async (
+    exerciseId: string,
+    override: PTExerciseDosageOverride | null
+  ): Promise<void> => {
+    if (!overview) return;
+    const base = overview.baseline ?? {
+      patient_id: activePatientId,
+      condition_id: overview.patient.condition_id ?? "knee_oa",
+    };
+    const existingAbs = { ...(base.pt_absolute ?? {}) };
+    const existingDosage = { ...(existingAbs.custom_dosage_by_exercise ?? {}) };
+
+    if (override) {
+      existingDosage[exerciseId] = override;
+    } else {
+      delete existingDosage[exerciseId];
+    }
+
+    const nextAbs = { ...existingAbs };
+    if (Object.keys(existingDosage).length > 0) {
+      nextAbs.custom_dosage_by_exercise = existingDosage;
+    } else {
+      delete nextAbs.custom_dosage_by_exercise;
+    }
+
+    await savePTBaseline({
+      ...base,
+      patient_id: activePatientId,
+      condition_id:
+        base.condition_id ?? overview.patient.condition_id ?? "knee_oa",
+      pt_absolute: Object.keys(nextAbs).length > 0 ? nextAbs : null,
+    });
+
+    setDosageToastMsg(
+      language === "th"
+        ? "อัปเดตขนาดท่าฝึกสำหรับแผนวันนี้เรียบร้อยแล้ว"
+        : "Updated exercise dosage for today's prescription."
+    );
+  };
+
   const simulatedBaseline: Partial<PTBaselineAssessment> = React.useMemo(() => {
     const base = overview?.baseline;
     const baseAbs = base?.pt_absolute ?? {};
@@ -205,10 +263,16 @@ export function DecisionAuditModule({
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-6xl rounded-xl border border-[#E2E8F0] bg-white p-8 text-center text-sm text-[#475569]">
-        {language === "th"
-          ? "กำลังโหลดรายงานผลคัดกรองและท่าออกกำลังกาย..."
-          : "Loading prescription & reasoning report..."}
+      <div
+        role="status"
+        aria-busy="true"
+        aria-label={t(language, "common.loading")}
+        data-testid="pt-audit-skeleton"
+        className="mx-auto max-w-6xl space-y-5"
+      >
+        <div className="h-36 animate-pulse rounded-xl border border-[#E2E8F0] bg-white p-5" />
+        <div className="h-48 animate-pulse rounded-xl border border-[#E2E8F0] bg-white p-5" />
+        <div className="h-56 animate-pulse rounded-xl border border-[#E2E8F0] bg-white p-5" />
       </div>
     );
   }
@@ -244,18 +308,10 @@ export function DecisionAuditModule({
     simulatorOpen && simulatedResult
       ? simulatedResult
       : storedInference ??
-        evaluateKneeOAHEP(overview.baseline ?? { patient_id: activePatientId }, {
-          log_id: "default_preview_log",
-          patient_id: activePatientId,
-          date: "2026-12-15",
-          pain_zones: [],
-          nprs: 0,
-          symptom_qualities: [],
-          red_flag_fever: false,
-          red_flag_severe_night_pain: false,
-          acute_swelling_warmth: false,
-          completed_exercise_ids: [],
-        });
+        evaluateKneeOAHEP(
+          overview.baseline ?? { patient_id: activePatientId },
+          null
+        );
 
   const activeCheckIn = simulatorOpen
     ? simulatedCheckIn
@@ -288,7 +344,7 @@ export function DecisionAuditModule({
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="no-print flex flex-wrap items-center gap-2">
             {logs.length > 0 && (
               <div className="flex items-center gap-1.5">
                 <Calendar className="h-4 w-4 text-slate-400" />
@@ -310,6 +366,28 @@ export function DecisionAuditModule({
                 </select>
               </div>
             )}
+
+            <button
+              type="button"
+              id="btn-audit-print"
+              onClick={() => window.print()}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-[#0F172A] hover:bg-slate-50 cursor-pointer"
+            >
+              <Printer className="h-3.5 w-3.5 text-slate-600" />
+              <span>{language === "th" ? "พิมพ์ / PDF" : "Print / PDF"}</span>
+            </button>
+
+            <button
+              type="button"
+              id="btn-audit-share"
+              onClick={() => setShareOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-[#0F172A] hover:bg-slate-50 cursor-pointer"
+            >
+              <Share2 className="h-3.5 w-3.5 text-[#0F766E]" />
+              <span>
+                {language === "th" ? "แชร์ลิงก์ / QR" : "Share QR / Link"}
+              </span>
+            </button>
 
             <button
               type="button"
@@ -421,7 +499,7 @@ export function DecisionAuditModule({
       {simulatorOpen && (
         <div
           data-testid="simulation-active-banner"
-          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-indigo-300 bg-indigo-50 px-4 py-3 text-xs font-semibold text-indigo-950"
+          className="no-print flex flex-wrap items-center justify-between gap-2 rounded-xl border border-indigo-300 bg-indigo-50 px-4 py-3 text-xs font-semibold text-indigo-950"
         >
           <div className="flex items-center gap-2">
             <UserCheck className="h-4 w-4 text-indigo-700" />
@@ -441,24 +519,27 @@ export function DecisionAuditModule({
 
       {/* Interactive Simulator Panel */}
       {simulatorOpen && (
-        <CheckInSimulatorPanel
-          simState={simState}
-          result={displayedResult}
-          onUpdate={(patch) =>
-            setSimState((prev) => ({ ...prev, ...patch }))
-          }
-          onReset={() => {
-            setSimState(buildInitialSimState(overview, selectedLog));
-            setSimulatorOpen(false);
-          }}
-          language={language}
-        />
+        <div className="no-print">
+          <CheckInSimulatorPanel
+            simState={simState}
+            result={displayedResult}
+            onUpdate={(patch) =>
+              setSimState((prev) => ({ ...prev, ...patch }))
+            }
+            onReset={() => {
+              setSimState(buildInitialSimState(overview, selectedLog));
+              setSimulatorOpen(false);
+            }}
+            language={language}
+          />
+        </div>
       )}
 
       {/* Stage 1 Safety Gate */}
       <SafetyGatePanel
         result={displayedResult}
         checkIn={activeCheckIn}
+        isSimulated={simulatorOpen}
         language={language}
       />
 
@@ -470,7 +551,43 @@ export function DecisionAuditModule({
       />
 
       {/* Stage 2 Reasoning & Stage 3 Exercises */}
-      <DecisionPathTrace result={displayedResult} language={language} />
+      <DecisionPathTrace
+        result={displayedResult}
+        language={language}
+        customDosageMap={
+          overview.baseline?.pt_absolute?.custom_dosage_by_exercise ?? {}
+        }
+        canEditDosage={!simulatorOpen}
+        onSaveDosage={handleSaveInlineDosage}
+      />
+
+      <SharePlanModal
+        open={shareOpen}
+        patientId={overview.patient.patient_id}
+        patientName={displayName}
+        language={language}
+        onClose={() => setShareOpen(false)}
+        onPrint={() => window.print()}
+      />
+
+      {dosageToastMsg && (
+        <div
+          role="status"
+          data-testid="audit-dosage-save-toast"
+          className="no-print fixed bottom-4 right-4 z-40 flex items-center gap-2.5 rounded-xl border border-emerald-300 bg-emerald-600 px-4 py-3 text-xs font-semibold text-white shadow-xl"
+        >
+          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-100" />
+          <span>{dosageToastMsg}</span>
+          <button
+            type="button"
+            onClick={() => setDosageToastMsg(null)}
+            aria-label={language === "th" ? "ปิดแจ้งเตือน" : "Dismiss"}
+            className="rounded p-1 text-emerald-100 hover:bg-emerald-700 cursor-pointer"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
     </div>
   );
 }

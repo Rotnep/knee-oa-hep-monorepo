@@ -134,7 +134,7 @@ export function AssessmentPrioritySection({
               ? "รูปแบบท่าออกกำลังกายที่ต้องการเน้น"
               : "Preferred Movement Pattern"}
           </span>
-          <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-3">
+          <div className="flex flex-wrap gap-1.5">
             {(["auto", "isolated", "compound"] as const).map((pref) => {
               const active = movementPreference === pref;
               return (
@@ -145,7 +145,7 @@ export function AssessmentPrioritySection({
                   onClick={() =>
                     onChangeMovementPreference(active ? null : pref)
                   }
-                  className={`rounded-lg border px-2 py-2 text-center text-[11px] font-semibold cursor-pointer ${
+                  className={`flex-1 min-w-[96px] rounded-lg border px-2.5 py-2 text-center text-xs leading-snug font-semibold whitespace-normal break-words cursor-pointer ${
                     active
                       ? "border-[#0F172A] bg-[#0F172A] text-white"
                       : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"

@@ -6,9 +6,15 @@ import type {
   PTBaselineAssessment,
 } from "./schemas";
 
+export type PendingOrPartialCheckIn = Partial<
+  Omit<ClientDailyCheckIn, "nprs">
+> & {
+  nprs?: number | null;
+};
+
 export function evaluateKneeOAHEP(
   baseline: Partial<PTBaselineAssessment> | null | undefined,
-  checkIn: ClientDailyCheckIn
+  checkIn?: PendingOrPartialCheckIn | null
 ): InferenceResult;
 
 export function getAllExercises(): Exercise[];

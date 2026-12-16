@@ -4,11 +4,16 @@ import {
   Dumbbell,
   GitBranch,
   Layers,
+  Pencil,
   Pin,
   ShieldAlert,
   SlidersHorizontal,
 } from "lucide-react";
-import { getExerciseById, type InferenceResult } from "@knee-oa/core-engine";
+import {
+  getExerciseById,
+  type InferenceResult,
+  type PTExerciseDosageOverride,
+} from "@knee-oa/core-engine";
 import { TIER_DESCRIPTIONS, type Language } from "@knee-oa/ui-tokens";
 import {
   formatDecisionStepHuman,
@@ -20,12 +25,30 @@ import {
 export interface DecisionPathTraceProps {
   result: InferenceResult;
   language: Language;
+  customDosageMap?: Record<string, PTExerciseDosageOverride>;
+  canEditDosage?: boolean;
+  onSaveDosage?: (
+    exerciseId: string,
+    override: PTExerciseDosageOverride | null
+  ) => Promise<void>;
 }
 
 export function DecisionPathTrace({
   result,
   language,
+  customDosageMap,
+  canEditDosage = false,
+  onSaveDosage,
 }: DecisionPathTraceProps): React.ReactElement {
+  const [editingId, setEditingId] = React.useState<string | null>(null);
+  const [draft, setDraft] = React.useState<{
+    reps: string;
+    sets: string;
+    hold: string;
+    freq: string;
+  }>({ reps: "", sets: "", hold: "", freq: "" });
+  const [savingDosageId, setSavingDosageId] = React.useState<string | null>(null);
+
   if (!result.safety_gate.passed) {
     return (
       <section
@@ -64,6 +87,41 @@ export function DecisionPathTrace({
   const cappedOutExercises = result.capped_out_exercises ?? [];
   const decisionSteps = result.decision_path ?? [];
   const recommendedList = result.recommended_exercises ?? [];
+
+  const handleOpenInlineEdit = (exId: string): void => {
+    if (editingId === exId) {
+      setEditingId(null);
+      return;
+    }
+    const existing = customDosageMap?.[exId];
+    setDraft({
+      reps: existing?.reps ?? "",
+      sets: existing?.sets ?? "",
+      hold: existing?.hold ?? "",
+      freq: existing?.freq ?? "",
+    });
+    setEditingId(exId);
+  };
+
+  const handleSaveInlineEdit = async (exId: string): Promise<void> => {
+    if (!onSaveDosage) return;
+    setSavingDosageId(exId);
+    try {
+      const existing = customDosageMap?.[exId];
+      const next: PTExerciseDosageOverride = {};
+      if (draft.reps.trim()) next.reps = draft.reps.trim();
+      if (draft.sets.trim()) next.sets = draft.sets.trim();
+      if (draft.hold.trim()) next.hold = draft.hold.trim();
+      if (draft.freq.trim()) next.freq = draft.freq.trim();
+      if (existing?.precaution_note?.trim()) {
+        next.precaution_note = existing.precaution_note.trim();
+      }
+      await onSaveDosage(exId, Object.keys(next).length > 0 ? next : null);
+      setEditingId(null);
+    } finally {
+      setSavingDosageId(null);
+    }
+  };
 
   return (
     <div data-testid="decision-path-trace" className="space-y-5">
@@ -291,46 +349,76 @@ export function DecisionPathTrace({
               language === "th"
                 ? (ex.precaution_th ?? catalogEx?.precaution_th ?? ex.precaution)
                 : (ex.precaution ?? catalogEx?.precaution ?? "");
+            const isEditing = editingId === ex.id;
+            const dosageText = badges
+              ? [
+                  language === "th" ? badges.reps_th : badges.reps_en,
+                  language === "th" ? badges.sets_th : badges.sets_en,
+                  language === "th" ? badges.hold_th : badges.hold_en,
+                  language === "th" ? badges.freq_th : badges.freq_en,
+                ]
+                  .map((s) => s?.trim())
+                  .filter(Boolean)
+                  .join(" · ")
+              : ex.dosage;
+
             return (
               <div
                 key={ex.id}
                 data-testid={`recommended-exercise-${ex.id}`}
-                className="flex flex-col justify-between rounded-xl border border-slate-200 bg-slate-50/50 p-3.5 text-xs space-y-2"
+                className="flex flex-col justify-between rounded-xl border border-slate-200 bg-slate-50/50 p-3.5 text-xs space-y-2.5"
               >
                 <div className="space-y-1.5">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="font-bold text-[#0F766E]">
-                      {language === "th" ? `ท่าที่ ${idx + 1}` : `#${idx + 1}`}
-                    </span>
-                    <span className="rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-700">
-                      {language === "th" ? tierMeta.short_th : tierMeta.short_en}
-                    </span>
-                    <span
-                      className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-semibold ${
-                        movementType === "isolated"
-                          ? "border-sky-200 bg-sky-50 text-sky-900"
-                          : "border-violet-200 bg-violet-50 text-violet-900"
-                      }`}
-                    >
-                      <Layers className="h-3 w-3" />
-                      <span>{formatMovementType(movementType, language)}</span>
-                    </span>
-                    {ex.pt_pinned && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-teal-600 px-2 py-0.5 text-[10px] font-bold text-white">
-                        <Pin className="h-2.5 w-2.5" />
-                        <span>
-                          {language === "th" ? "ปักหมุดโดย PT" : "PT Pinned"}
-                        </span>
+                  <div className="flex flex-wrap items-center justify-between gap-1.5">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="font-bold text-[#0F766E]">
+                        {language === "th" ? `ท่าที่ ${idx + 1}` : `#${idx + 1}`}
                       </span>
-                    )}
-                    {ex.pt_custom_dosage_applied && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-indigo-600 px-2 py-0.5 text-[10px] font-bold text-white">
-                        <span>
-                          {language === "th"
-                            ? "ปรับขนาดฝึกโดย PT"
-                            : "Custom Dosage"}
-                        </span>
+                      <span className="rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-700">
+                        {language === "th" ? tierMeta.short_th : tierMeta.short_en}
                       </span>
+                      <span
+                        className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-semibold ${
+                          movementType === "isolated"
+                            ? "border-sky-200 bg-sky-50 text-sky-900"
+                            : "border-violet-200 bg-violet-50 text-violet-900"
+                        }`}
+                      >
+                        <Layers className="h-3 w-3" />
+                        <span>{formatMovementType(movementType, language)}</span>
+                      </span>
+                      {ex.pt_pinned && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-teal-600 px-2 py-0.5 text-[10px] font-bold text-white">
+                          <Pin className="h-2.5 w-2.5" />
+                          <span>
+                            {language === "th" ? "ปักหมุดโดย PT" : "PT Pinned"}
+                          </span>
+                        </span>
+                      )}
+                      {ex.pt_custom_dosage_applied && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-indigo-600 px-2 py-0.5 text-[10px] font-bold text-white">
+                          <span>
+                            {language === "th"
+                              ? "ปรับขนาดฝึกโดย PT"
+                              : "Custom Dosage"}
+                          </span>
+                        </span>
+                      )}
+                    </div>
+
+                    {canEditDosage && onSaveDosage && (
+                      <button
+                        type="button"
+                        data-testid={`btn-edit-dosage-${ex.id}`}
+                        aria-expanded={isEditing}
+                        onClick={() => handleOpenInlineEdit(ex.id)}
+                        className="no-print inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2 py-1 text-[11px] font-semibold text-[#0F172A] hover:bg-slate-100 cursor-pointer"
+                      >
+                        <Pencil className="h-3 w-3 text-[#0F766E]" />
+                        <span>
+                          {language === "th" ? "ปรับขนาดท่าฝึก" : "Edit Dosage"}
+                        </span>
+                      </button>
                     )}
                   </div>
 
@@ -338,14 +426,124 @@ export function DecisionPathTrace({
                     {language === "th" ? ex.name_th : ex.name_en}
                   </div>
                   <div className="text-[11px] text-[#475569]">
-                    {formatKineticChain(kineticChain, language)} ·{" "}
-                    {badges
-                      ? language === "th"
-                        ? `${badges.reps_th} · ${badges.sets_th}`
-                        : `${badges.reps_en} · ${badges.sets_en}`
-                      : ex.dosage}
+                    {formatKineticChain(kineticChain, language)} · {dosageText}
                   </div>
                 </div>
+
+                {isEditing && (
+                  <div
+                    data-testid={`inline-dosage-form-${ex.id}`}
+                    className="no-print rounded-lg border border-teal-200 bg-white p-3 space-y-2.5"
+                  >
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                      <div>
+                        <label
+                          htmlFor={`inline-reps-${ex.id}`}
+                          className="mb-1 block text-[11px] font-semibold text-[#334155]"
+                        >
+                          {language === "th" ? "จำนวนครั้ง (ครั้ง)" : "Reps"}
+                        </label>
+                        <input
+                          id={`inline-reps-${ex.id}`}
+                          type="text"
+                          value={draft.reps}
+                          onChange={(e) =>
+                            setDraft((prev) => ({ ...prev, reps: e.target.value }))
+                          }
+                          placeholder={
+                            language === "th" ? "เช่น 15 ครั้ง" : "e.g. 15 reps"
+                          }
+                          className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-[#0F172A]"
+                        />
+                      </div>
+                      <div>
+                        <label
+                          htmlFor={`inline-sets-${ex.id}`}
+                          className="mb-1 block text-[11px] font-semibold text-[#334155]"
+                        >
+                          {language === "th" ? "จำนวนเซต (เซต)" : "Sets"}
+                        </label>
+                        <input
+                          id={`inline-sets-${ex.id}`}
+                          type="text"
+                          value={draft.sets}
+                          onChange={(e) =>
+                            setDraft((prev) => ({ ...prev, sets: e.target.value }))
+                          }
+                          placeholder={
+                            language === "th" ? "เช่น 3 เซต" : "e.g. 3 sets"
+                          }
+                          className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-[#0F172A]"
+                        />
+                      </div>
+                      <div>
+                        <label
+                          htmlFor={`inline-hold-${ex.id}`}
+                          className="mb-1 block text-[11px] font-semibold text-[#334155]"
+                        >
+                          {language === "th" ? "ค้างท่า (วินาที)" : "Hold (sec)"}
+                        </label>
+                        <input
+                          id={`inline-hold-${ex.id}`}
+                          type="text"
+                          value={draft.hold}
+                          onChange={(e) =>
+                            setDraft((prev) => ({ ...prev, hold: e.target.value }))
+                          }
+                          placeholder={
+                            language === "th" ? "เช่น 5 วินาที" : "e.g. 5 sec"
+                          }
+                          className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-[#0F172A]"
+                        />
+                      </div>
+                      <div>
+                        <label
+                          htmlFor={`inline-freq-${ex.id}`}
+                          className="mb-1 block text-[11px] font-semibold text-[#334155]"
+                        >
+                          {language === "th" ? "ความถี่ (ต่อวัน)" : "Frequency"}
+                        </label>
+                        <input
+                          id={`inline-freq-${ex.id}`}
+                          type="text"
+                          value={draft.freq}
+                          onChange={(e) =>
+                            setDraft((prev) => ({ ...prev, freq: e.target.value }))
+                          }
+                          placeholder={
+                            language === "th" ? "เช่น วันละ 2 รอบ" : "e.g. 2x/day"
+                          }
+                          className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-[#0F172A]"
+                        />
+                      </div>
+                    </div>
+                    <div className="flex items-center justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setEditingId(null)}
+                        disabled={savingDosageId === ex.id}
+                        className="rounded-md border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
+                      >
+                        {language === "th" ? "ยกเลิก" : "Cancel"}
+                      </button>
+                      <button
+                        type="button"
+                        data-testid={`btn-save-dosage-${ex.id}`}
+                        disabled={savingDosageId === ex.id}
+                        onClick={() => void handleSaveInlineEdit(ex.id)}
+                        className="rounded-md bg-[#0D9488] px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[#0F766E] disabled:opacity-60 cursor-pointer"
+                      >
+                        {savingDosageId === ex.id
+                          ? language === "th"
+                            ? "กำลังบันทึก..."
+                            : "Saving..."
+                          : language === "th"
+                            ? "บันทึก"
+                            : "Save"}
+                      </button>
+                    </div>
+                  </div>
+                )}
 
                 <div className="rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] text-[#475569]">
                   {precaution}

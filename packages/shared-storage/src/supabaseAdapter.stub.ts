@@ -8,6 +8,7 @@ import type {
   PatientProfile,
   SavePTBaselineInput,
   SubmitDailyCheckInInput,
+  UpdatePatientInput,
 } from "./repository";
 
 /**
@@ -119,6 +120,14 @@ export class SupabaseDataRepositoryStub implements DataRepository {
   async createPatient(_input: CreatePatientInput): Promise<PatientProfile> {
     // TODO: INSERT INTO public.patients (...) VALUES (...) RETURNING *;
     return this.notImplemented("createPatient");
+  }
+
+  async updatePatient(
+    _patientId: string,
+    _patch: UpdatePatientInput
+  ): Promise<PatientProfile> {
+    // TODO: UPDATE public.patients SET ... WHERE patient_id = $1 RETURNING *;
+    return this.notImplemented("updatePatient");
   }
 
   async deletePatient(_patientId: string): Promise<void> {

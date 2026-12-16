@@ -8,6 +8,7 @@ import {
   Save,
   ShieldAlert,
   UserX,
+  X,
 } from "lucide-react";
 import {
   evaluateVitalSigns,
@@ -34,6 +35,7 @@ import {
   StatusBadge,
 } from "../../components/StatusBadge";
 import type { PTModuleProps } from "../../types";
+import { AssessmentHistoryPanel } from "./AssessmentHistoryPanel";
 import {
   AssessmentPrioritySection,
   type MovementPreference,
@@ -273,13 +275,21 @@ export function AssessmentModule({
     ptHoldActive: boolean;
   } | null>(null);
 
+  const loadedPatientRef = React.useRef<string | null>(null);
+
   React.useEffect(() => {
     let cancelled = false;
     async function loadPatientAssessment(): Promise<void> {
-      setIsLoading(true);
+      const isPatientSwitch = loadedPatientRef.current !== activePatientId;
+      // Only blank the form on patient switch; revision bumps refresh in place
+      // so scroll position and the save toast survive saving.
+      if (isPatientSwitch) {
+        setIsLoading(true);
+        setSaveSuccessInfo(null);
+        setSaveError(null);
+      }
       setLoadError(null);
-      setSaveSuccessInfo(null);
-      setSaveError(null);
+      loadedPatientRef.current = activePatientId;
 
       try {
         if (!activePatientId) {
@@ -552,8 +562,7 @@ export function AssessmentModule({
       payload.pt_deformity_note = deformityNote.trim();
     }
 
-    const cleanedLld = lldDraftToValue(lldDraft);
-    if (cleanedLld) payload.pt_lld = cleanedLld;
+    payload.pt_lld = lldDraftToValue(lldDraft) ?? null;
 
     const cleanedSurgical = surgicalDraftToValue(surgicalDraft);
     if (cleanedSurgical) payload.pt_surgical_history = cleanedSurgical;
@@ -609,10 +618,21 @@ export function AssessmentModule({
 
   if (isLoading) {
     return (
-      <div className="mx-auto max-w-6xl rounded-xl border border-[#E2E8F0] bg-white p-8 text-center text-sm text-[#475569]">
-        {language === "th"
-          ? "กำลังโหลดข้อมูลตรวจประเมินผู้ป่วย..."
-          : "Loading patient assessment..."}
+      <div
+        role="status"
+        aria-busy="true"
+        aria-label={t(language, "common.loading")}
+        data-testid="pt-assessment-skeleton"
+        className="mx-auto max-w-7xl grid grid-cols-1 gap-5 lg:grid-cols-12"
+      >
+        <div className="space-y-4 lg:col-span-7">
+          <div className="h-32 animate-pulse rounded-xl border border-[#E2E8F0] bg-white p-4" />
+          <div className="h-64 animate-pulse rounded-xl border border-[#E2E8F0] bg-white p-4" />
+        </div>
+        <div className="space-y-4 lg:col-span-5">
+          <div className="h-44 animate-pulse rounded-xl border border-[#E2E8F0] bg-white p-4" />
+          <div className="h-44 animate-pulse rounded-xl border border-[#E2E8F0] bg-white p-4" />
+        </div>
       </div>
     );
   }
@@ -664,21 +684,21 @@ export function AssessmentModule({
       data-testid="pt-assessment-module"
       className="mx-auto max-w-7xl space-y-5 pb-10"
     >
-      {/* Top Patient & Condition Header Card */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E2E8F0] bg-white px-4 py-3.5 shadow-xs">
-        <div className="min-w-0">
-          <h1 className="text-base font-bold text-[#0F172A] truncate">
+      {/* Compact Module Heading & Clinical Status Strip (avoids repeating PatientContextHeader patient name) */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E2E8F0] bg-white px-4 py-3 shadow-xs">
+        <div className="flex flex-wrap items-center gap-2 min-w-0">
+          <h1 className="text-sm sm:text-base font-bold text-[#0F172A]">
             {language === "th"
-              ? overview.patient.full_name_th
-              : overview.patient.full_name_en}
+              ? "แบบตรวจร่างกายและวางแผนการฝึก"
+              : "Clinical Assessment & Care Plan"}
           </h1>
-          <p className="text-xs font-medium text-[#475569]">
+          <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-medium text-[#475569]">
             {plugin
               ? language === "th"
                 ? plugin.name_th
                 : plugin.name_en
               : overview.patient.condition_id}
-          </p>
+          </span>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <StatusBadge
@@ -808,51 +828,13 @@ export function AssessmentModule({
 
           {/* Body Chart & Clinical Findings */}
           <section className="rounded-xl border border-[#E2E8F0] bg-white p-4 sm:p-5 shadow-xs space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <ClipboardCheck className="h-4.5 w-4.5 text-[#0F766E]" />
-                <h2 className="text-base font-bold text-[#0F172A]">
-                  {language === "th"
-                    ? "แผนภาพจุดปวดข้อเข่าและอาการตรวจพบ"
-                    : "Knee Pain Body Diagram & Findings"}
-                </h2>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-1.5">
-                {(["right", "left", "bilateral"] as const).map((side) => {
-                  const selected = affectedSide === side;
-                  const label =
-                    side === "right"
-                      ? language === "th"
-                        ? "เข่าขวา"
-                        : "Right"
-                      : side === "left"
-                        ? language === "th"
-                          ? "เข่าซ้าย"
-                          : "Left"
-                        : language === "th"
-                          ? "ทั้งสองข้าง"
-                          : "Bilateral";
-                  return (
-                    <button
-                      key={side}
-                      type="button"
-                      id={`assess-side-${side}`}
-                      aria-pressed={selected}
-                      onClick={() =>
-                        setAffectedSide(selected ? null : side)
-                      }
-                      className={`rounded-lg border px-2.5 py-1 text-xs font-semibold cursor-pointer ${
-                        selected
-                          ? "border-[#0D9488] bg-[#0D9488] text-white"
-                          : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
-                      }`}
-                    >
-                      {label}
-                    </button>
-                  );
-                })}
-              </div>
+            <div className="flex items-center gap-2">
+              <ClipboardCheck className="h-4.5 w-4.5 text-[#0F766E]" />
+              <h2 className="text-base font-bold text-[#0F172A]">
+                {language === "th"
+                  ? "แผนภาพจุดปวดข้อเข่าและอาการตรวจพบ"
+                  : "Knee Pain Body Diagram & Findings"}
+              </h2>
             </div>
 
             {PTBodyChartComponent && (
@@ -862,6 +844,7 @@ export function AssessmentModule({
                 findings={findings}
                 onChange={setFindings}
                 language={language}
+                hideFindingsList={true}
               />
             )}
 
@@ -930,10 +913,16 @@ export function AssessmentModule({
             onChangeMuscleTight={setMuscleTight}
             onChangeFuncPainStairs={setFuncPainStairs}
           />
+
+          <AssessmentHistoryPanel
+            history={overview.baseline?.assessment_history}
+            currentAssessedAt={overview.baseline?.assessed_at}
+            language={language}
+          />
         </div>
 
         {/* Right Column: Assessment Priority, Safety Ceiling, PT Absolute Controls, Save Bar */}
-        <div className="space-y-5 lg:col-span-5">
+        <div className="space-y-5 lg:col-span-5 lg:sticky lg:top-24 lg:self-start">
           <AssessmentPrioritySection
             primaryPriority={primaryPriority}
             secondaryPriority={secondaryPriority}
@@ -991,6 +980,55 @@ export function AssessmentModule({
           </div>
         </div>
       </div>
+
+      {/* Floating Bottom-Right Save Confirmation Toast */}
+      {saveSuccessInfo && (
+        <div
+          role="status"
+          data-testid="pt-assessment-save-toast"
+          className="no-print fixed bottom-4 right-4 z-40 max-w-sm rounded-xl border border-emerald-300 bg-emerald-600 p-3.5 text-white shadow-xl"
+        >
+          <div className="flex items-start justify-between gap-2.5">
+            <div className="flex items-start gap-2 min-w-0">
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-100" />
+              <div className="space-y-1.5 text-xs">
+                <div className="font-bold">
+                  {language === "th"
+                    ? "บันทึกผลประเมินเรียบร้อยแล้ว"
+                    : "Clinical Assessment Saved"}
+                </div>
+                <p className="text-emerald-50">
+                  {language === "th"
+                    ? "อัปเดตแผนการฝึกวันนี้ของคนไข้แล้ว"
+                    : "Today's exercise prescription is updated."}
+                </p>
+                <button
+                  type="button"
+                  data-testid="btn-toast-open-audit"
+                  onClick={() => onNavigate("decision-audit", activePatientId)}
+                  className="inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1.5 text-[11px] font-bold text-emerald-800 hover:bg-emerald-50 cursor-pointer"
+                >
+                  <GitBranch className="h-3 w-3" />
+                  <span>
+                    {language === "th"
+                      ? "ไปหน้าสรุปท่าฝึก"
+                      : "Open Prescription Report"}
+                  </span>
+                  <ArrowRight className="h-3 w-3" />
+                </button>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setSaveSuccessInfo(null)}
+              aria-label={language === "th" ? "ปิดแจ้งเตือน" : "Dismiss toast"}
+              className="rounded p-1 text-emerald-100 hover:bg-emerald-700 cursor-pointer"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
     </form>
   );
 }

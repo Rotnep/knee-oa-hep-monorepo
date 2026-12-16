@@ -9,6 +9,7 @@ import {
   PinOff,
   RotateCcw,
   Search,
+  SlidersHorizontal,
   Sparkles,
 } from "lucide-react";
 import {
@@ -67,6 +68,8 @@ export function ExerciseLibraryModule({
     "all" | ExerciseTargetMuscle
   >("all");
   const [groupBy, setGroupBy] = React.useState<GroupByMode>("movement");
+  const [mobileFiltersOpen, setMobileFiltersOpen] =
+    React.useState<boolean>(false);
   const [expandedStepsIds, setExpandedStepsIds] = React.useState<
     Record<string, boolean>
   >({});
@@ -282,34 +285,34 @@ export function ExerciseLibraryModule({
       className="mx-auto max-w-7xl space-y-5"
     >
       {/* Top Header & Summary Strip */}
-      <section className="rounded-xl border border-[#E2E8F0] bg-white p-4 sm:p-5 shadow-xs space-y-4">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex items-start gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-[#0F766E] border border-teal-200">
-              <Dumbbell className="h-5 w-5" />
+      <section className="rounded-xl border border-[#E2E8F0] bg-white p-3.5 sm:p-5 shadow-xs space-y-3 sm:space-y-4">
+        <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex items-start gap-2.5 sm:gap-3">
+            <div className="flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-[#0F766E] border border-teal-200">
+              <Dumbbell className="h-4 w-4 sm:h-5 sm:w-5" />
             </div>
-            <div>
-              <h1 className="text-lg font-bold text-[#0F172A]">
+            <div className="min-w-0">
+              <h1 className="text-base sm:text-lg font-bold text-[#0F172A] leading-tight">
                 {t(language, "pt.exercises.title")}
               </h1>
-              <p className="text-sm text-[#475569]">
+              <p className="hidden sm:block text-sm text-[#475569]">
                 {t(language, "pt.exercises.subtitle")}
               </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-[#0F172A]">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+            <span className="inline-flex items-center rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] sm:text-xs font-semibold text-[#0F172A]">
               {language === "th"
                 ? `ทั้งหมด ${allExercises.length} ท่า`
                 : `${allExercises.length} Exercises`}
             </span>
-            <span className="inline-flex items-center rounded-lg border border-sky-200 bg-sky-50 px-3 py-1.5 text-xs font-semibold text-sky-900">
+            <span className="hidden sm:inline-flex items-center rounded-lg border border-sky-200 bg-sky-50 px-2.5 py-1 text-xs font-semibold text-sky-900">
               {language === "th"
                 ? `แยกกล้ามเนื้อ ${isolatedTotal} ท่า`
                 : `Isolated ${isolatedTotal}`}
             </span>
-            <span className="inline-flex items-center rounded-lg border border-violet-200 bg-violet-50 px-3 py-1.5 text-xs font-semibold text-violet-900">
+            <span className="hidden sm:inline-flex items-center rounded-lg border border-violet-200 bg-violet-50 px-2.5 py-1 text-xs font-semibold text-violet-900">
               {language === "th"
                 ? `หลายข้อต่อ ${compoundTotal} ท่า`
                 : `Compound ${compoundTotal}`}
@@ -318,10 +321,10 @@ export function ExerciseLibraryModule({
               <button
                 type="button"
                 onClick={() => onNavigate("assessment", patient.patient_id)}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#0D9488] bg-[#F0FDFA] px-3 py-1.5 text-xs font-semibold text-[#0F766E] hover:bg-teal-100 cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#0D9488] bg-[#F0FDFA] px-2.5 py-1 text-[11px] sm:text-xs font-semibold text-[#0F766E] hover:bg-teal-100 cursor-pointer"
               >
-                <Sparkles className="h-3.5 w-3.5" />
-                <span>
+                <Sparkles className="h-3.5 w-3.5 shrink-0" />
+                <span className="truncate max-w-[180px] sm:max-w-none">
                   {language === "th"
                     ? `${patient.full_name_th}: ปักหมุด ${pinnedIds.length} · งด ${excludedIds.length}`
                     : `${patient.full_name_en}: Pinned ${pinnedIds.length} · Excluded ${excludedIds.length}`}
@@ -332,26 +335,51 @@ export function ExerciseLibraryModule({
         </div>
 
         {/* Filter Controls */}
-        <div className="grid grid-cols-1 gap-3 border-t border-slate-100 pt-4 md:grid-cols-12">
-          {/* Search Input */}
-          <div className="relative md:col-span-4">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            <input
-              id="input-exercise-library-search"
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={
-                language === "th"
-                  ? "ค้นหาชื่อท่า (ไทย/อังกฤษ)..."
-                  : "Search exercises by name..."
-              }
-              className="w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 py-2 text-sm text-[#0F172A] focus:border-[#0D9488] focus:outline-none"
-            />
+        <div className="flex flex-col gap-2.5 border-t border-slate-100 pt-3 md:grid md:grid-cols-12 md:gap-3 md:pt-4">
+          {/* Search Input + Mobile Filters Toggle */}
+          <div className="flex items-center gap-2 md:col-span-4">
+            <div className="relative flex flex-1 items-center">
+              <Search
+                aria-hidden="true"
+                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+              />
+              <input
+                id="input-exercise-library-search"
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={
+                  language === "th"
+                    ? "ค้นหาชื่อท่า (ไทย/อังกฤษ)..."
+                    : "Search exercises by name..."
+                }
+                className="w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 py-2 text-sm text-[#0F172A] focus:border-[#0D9488] focus:outline-none"
+              />
+            </div>
+
+            <button
+              type="button"
+              data-testid="btn-toggle-library-filters"
+              aria-expanded={mobileFiltersOpen}
+              onClick={() => setMobileFiltersOpen((prev) => !prev)}
+              className={`md:hidden inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold cursor-pointer ${
+                mobileFiltersOpen ||
+                movementFilter !== "all" ||
+                tierFilter !== "all" ||
+                muscleFilter !== "all"
+                  ? "border-[#0D9488] bg-[#F0FDFA] text-[#0F766E]"
+                  : "border-slate-300 bg-white text-[#0F172A]"
+              }`}
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5" />
+              <span>{language === "th" ? "ตัวกรอง" : "Filters"}</span>
+            </button>
           </div>
 
           {/* Movement Type Filter Pills */}
-          <div className="flex flex-wrap items-center gap-1.5 md:col-span-4">
+          <div
+            className={`${mobileFiltersOpen ? "flex" : "hidden"} md:flex flex-wrap items-center gap-1.5 md:col-span-4`}
+          >
             {(["all", "isolated", "compound"] as const).map((mode) => {
               const active = movementFilter === mode;
               const label =
@@ -379,7 +407,9 @@ export function ExerciseLibraryModule({
           </div>
 
           {/* Target Muscle & Group Mode */}
-          <div className="flex flex-wrap items-center gap-2 md:col-span-4 md:justify-end">
+          <div
+            className={`${mobileFiltersOpen ? "flex" : "hidden"} md:flex flex-wrap items-center gap-2 md:col-span-4 md:justify-end`}
+          >
             <select
               id="select-library-muscle"
               aria-label={
@@ -419,7 +449,9 @@ export function ExerciseLibraryModule({
         </div>
 
         {/* Tier Filter Row */}
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div
+          className={`${mobileFiltersOpen ? "flex" : "hidden"} md:flex flex-wrap items-center gap-1.5`}
+        >
           <span className="text-xs font-semibold text-[#475569] mr-1">
             {language === "th" ? "ระดับความหนัก:" : "Tier Filter:"}
           </span>

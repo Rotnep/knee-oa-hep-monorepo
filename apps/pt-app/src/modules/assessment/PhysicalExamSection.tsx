@@ -405,39 +405,40 @@ export function PhysicalExamSection({
       {/* 5. Blank-Safe Clinical Summary Preview */}
       <div
         data-testid="resolved-baseline-preview"
-        className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-3.5 space-y-2"
+        className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-3.5 space-y-2.5"
       >
-        <div className="text-xs font-bold text-[#0F172A]">
-          {language === "th"
-            ? "สรุปค่าที่บันทึกจริง (รายการที่ไม่ได้ตรวจจะแสดงเป็น — )"
-            : "Recorded Assessment Summary (Unmeasured fields remain blank)"}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="text-xs font-bold text-[#0F172A]">
+            {language === "th"
+              ? "สรุปค่าที่บันทึกจริง (5 กลุ่มกล้ามเนื้อและการตรวจเข่า)"
+              : "Recorded Assessment Summary (5 Muscle Groups & Knee Exam)"}
+          </div>
+          <span className="text-[11px] font-medium text-[#64748B]">
+            {language === "th"
+              ? "— = ยังไม่ได้บันทึก"
+              : "— = Not recorded"}
+          </span>
         </div>
 
-        <div className="grid grid-cols-2 gap-2.5 text-xs sm:grid-cols-3">
-          <div>
-            <span className="text-[#64748B] block">
-              {t(language, "pt.mmt.quad")}
-            </span>
-            <span className="font-semibold text-[#0F172A]">
-              {formatNullableMmtGrade(resolvedPreview.resolved.pt_mmt_quad, language)}
-            </span>
-          </div>
-          <div>
-            <span className="text-[#64748B] block">
-              {t(language, "pt.mmt.hamstring")}
-            </span>
-            <span className="font-semibold text-[#0F172A]">
-              {formatNullableMmtGrade(resolvedPreview.resolved.pt_mmt_hamstring, language)}
-            </span>
-          </div>
-          <div>
-            <span className="text-[#64748B] block">
-              {t(language, "pt.mmt.hipAbd")}
-            </span>
-            <span className="font-semibold text-[#0F172A]">
-              {formatNullableMmtGrade(resolvedPreview.resolved.pt_mmt_hip_abd, language)}
-            </span>
-          </div>
+        <div className="grid grid-cols-2 gap-2.5 text-xs sm:grid-cols-3 lg:grid-cols-5">
+          {MUSCLE_GROUPS.map((group) => {
+            const mmtVal = resolvedPreview.resolved[group.field];
+            return (
+              <div key={group.field} data-testid={`summary-${group.field}`}>
+                <span className="text-[#64748B] block">
+                  {t(language, group.i18nKey)}
+                </span>
+                <span className="font-semibold text-[#0F172A]">
+                  {mmtVal !== null
+                    ? formatNullableMmtGrade(mmtVal, language)
+                    : "—"}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="grid grid-cols-2 gap-2.5 border-t border-slate-200 pt-2 text-xs sm:grid-cols-4">
           <div>
             <span className="text-[#64748B] block">
               {language === "th" ? "งอเข่าทำเอง (AROM)" : "AROM Flexion"}
@@ -445,7 +446,7 @@ export function PhysicalExamSection({
             <span className="font-semibold text-[#0F172A]">
               {resolvedPreview.resolved.pt_arom_flex !== null
                 ? `${resolvedPreview.resolved.pt_arom_flex}°`
-                : notRecordedLabel}
+                : "—"}
             </span>
           </div>
           <div>
@@ -455,15 +456,25 @@ export function PhysicalExamSection({
             <span className="font-semibold text-[#0F172A]">
               {resolvedPreview.resolved.pt_prom_flex !== null
                 ? `${resolvedPreview.resolved.pt_prom_flex}°`
-                : notRecordedLabel}
+                : "—"}
             </span>
           </div>
           <div>
             <span className="text-[#64748B] block">
-              {language === "th" ? "ความตึง / ปวดบันได" : "Tightness / Stairs"}
+              {language === "th" ? "ความตึงกล้ามเนื้อ" : "Muscle Tightness"}
             </span>
             <span className="font-semibold text-[#0F172A]">
-              {tightnessLabel} ·{" "}
+              {resolvedPreview.resolved.pt_muscle_tight !== null &&
+              resolvedPreview.resolved.pt_muscle_tight !== undefined
+                ? tightnessLabel
+                : "—"}
+            </span>
+          </div>
+          <div>
+            <span className="text-[#64748B] block">
+              {language === "th" ? "ปวดขึ้นลงบันได" : "Stair Pain"}
+            </span>
+            <span className="font-semibold text-[#0F172A]">
               {resolvedPreview.resolved.pt_func_pain_stairs_score !== null
                 ? `${resolvedPreview.resolved.pt_func_pain_stairs_score}/10`
                 : "—"}
@@ -478,7 +489,7 @@ export function PhysicalExamSection({
               ? language === "th"
                 ? `ระดับ ${maxAllowedTier}`
                 : `Tier ${maxAllowedTier}`
-              : notRecordedLabel}
+              : "—"}
           </span>
         </div>
       </div>

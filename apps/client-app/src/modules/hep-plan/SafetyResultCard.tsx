@@ -231,13 +231,17 @@ export function SafetyAlertCard({
         </div>
       )}
 
-      {safety_gate.precaution_acute_swelling && swellingMessage && (
+      {safety_gate.precaution_acute_swelling && (
         <div className="rounded-xl border-2 border-[#B45309] bg-[#FFFBEB] p-4 sm:p-5 space-y-1.5">
           <p className="font-bold text-[#78350F] text-[1em]">
             {t(language, "client.hep.swellingNoticeTitle")}
           </p>
           <p className="text-[#111827] text-[1em] leading-[1.6]">
-            {swellingMessage}
+            {safety_gate.status === "CLEARED"
+              ? swellingMessage
+              : language === "th"
+                ? "งดท่าออกกำลังกายทุกชนิดชั่วคราว แนะนำพักเข่า ยกขาสูง ประคบเย็น และติดต่อนักกายภาพบำบัดหรือแพทย์"
+                : "All exercises are paused today. Rest your knee, elevate the leg, apply a cold pack if advised, and contact your clinician."}
           </p>
         </div>
       )}

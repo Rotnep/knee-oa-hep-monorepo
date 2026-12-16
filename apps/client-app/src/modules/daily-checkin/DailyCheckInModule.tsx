@@ -70,11 +70,13 @@ export function DailyCheckInModule({
     React.useState<boolean>(false);
 
   // Form State
-  const [redFlagFever, setRedFlagFever] = React.useState<boolean>(false);
+  const [redFlagFever, setRedFlagFever] = React.useState<boolean | null>(null);
   const [redFlagSevereNightPain, setRedFlagSevereNightPain] =
-    React.useState<boolean>(false);
+    React.useState<boolean | null>(null);
   const [acuteSwellingWarmth, setAcuteSwellingWarmth] =
-    React.useState<boolean>(false);
+    React.useState<boolean | null>(null);
+  const [stepValidationError, setStepValidationError] =
+    React.useState<string | null>(null);
   const [vitalSignsDraft, setVitalSignsDraft] =
     React.useState<ClientVitalSignsDraft>({
       ...EMPTY_CLIENT_VITAL_SIGNS_DRAFT,
@@ -99,9 +101,10 @@ export function DailyCheckInModule({
     (log: DailyLogRecord | null) => {
       if (!log) {
         setIsEditingExisting(false);
-        setRedFlagFever(false);
-        setRedFlagSevereNightPain(false);
-        setAcuteSwellingWarmth(false);
+        setRedFlagFever(null);
+        setRedFlagSevereNightPain(null);
+        setAcuteSwellingWarmth(null);
+        setStepValidationError(null);
         setVitalSignsDraft({ ...EMPTY_CLIENT_VITAL_SIGNS_DRAFT });
         setVitalSignsErrors([]);
         setPainZones([]);
@@ -117,6 +120,7 @@ export function DailyCheckInModule({
       setRedFlagFever(Boolean(c.red_flag_fever));
       setRedFlagSevereNightPain(Boolean(c.red_flag_severe_night_pain));
       setAcuteSwellingWarmth(Boolean(c.acute_swelling_warmth));
+      setStepValidationError(null);
       setVitalSignsDraft(clientVitalSignsValueToDraft(c.vital_signs));
       setVitalSignsErrors([]);
       setPainZones([...c.pain_zones]);
@@ -149,6 +153,7 @@ export function DailyCheckInModule({
         lastLogJsonRef.current = null;
         setStep(1);
         setSubmitError(null);
+        setStepValidationError(null);
         setIsSubmitting(false);
         setIsLoading(true);
       }
@@ -200,6 +205,9 @@ export function DailyCheckInModule({
     isDirtyRef.current = true;
     if (submitError) {
       setSubmitError(null);
+    }
+    if (stepValidationError) {
+      setStepValidationError(null);
     }
   };
 
@@ -262,6 +270,7 @@ export function DailyCheckInModule({
   };
 
   const handlePrevStep = (): void => {
+    setStepValidationError(null);
     if (step === 1) {
       onNavigate("home");
       return;
@@ -272,13 +281,39 @@ export function DailyCheckInModule({
 
   const handleNextStep = (): void => {
     if (step === 1) {
+      if (
+        redFlagFever === null ||
+        redFlagSevereNightPain === null ||
+        acuteSwellingWarmth === null
+      ) {
+        setStepValidationError(
+          language === "th"
+            ? "กรุณาตอบคำถามคัดกรองความปลอดภัยให้ครบทั้ง 3 ข้อก่อนดำเนินการต่อ"
+            : "Please answer all 3 safety screening questions before continuing."
+        );
+        scrollPageToTop();
+        return;
+      }
       const errs = validateClientVitalSignsDraft(vitalSignsDraft, language);
       if (errs.length > 0) {
         setVitalSignsErrors(errs);
         return;
       }
       setVitalSignsErrors([]);
+      setStepValidationError(null);
+    } else if (step === 2) {
+      if (painZones.length === 0 && !noPainSelected) {
+        setStepValidationError(
+          language === "th"
+            ? "กรุณาเลือกตำแหน่งที่ปวดอย่างน้อย 1 ตำแหน่ง หรือกดปุ่ม 'วันนี้ไม่ปวด'"
+            : "Please select at least one pain area or tap 'No pain today'."
+        );
+        scrollPageToTop();
+        return;
+      }
+      setStepValidationError(null);
     }
+
     if (step < 4) {
       setStep((prev) => (prev < 4 ? ((prev + 1) as WizardStep) : 4));
       scrollPageToTop();
@@ -286,12 +321,27 @@ export function DailyCheckInModule({
   };
 
   const handleJumpToStep = (targetStep: 1 | 2 | 3): void => {
+    setStepValidationError(null);
     setStep(targetStep);
     scrollPageToTop();
   };
 
   const handleSubmitCheckIn = async (): Promise<void> => {
     if (!activePatientId || isSubmitting) return;
+    if (
+      redFlagFever === null ||
+      redFlagSevereNightPain === null ||
+      acuteSwellingWarmth === null
+    ) {
+      setStepValidationError(
+        language === "th"
+          ? "กรุณาตอบคำถามคัดกรองความปลอดภัยให้ครบทั้ง 3 ข้อก่อนส่งข้อมูล"
+          : "Please answer all 3 safety screening questions before submitting."
+      );
+      setStep(1);
+      scrollPageToTop();
+      return;
+    }
     const errs = validateClientVitalSignsDraft(vitalSignsDraft, language);
     if (errs.length > 0) {
       setVitalSignsErrors(errs);
@@ -445,6 +495,7 @@ export function DailyCheckInModule({
           acuteSwellingWarmth={acuteSwellingWarmth}
           vitalSignsDraft={vitalSignsDraft}
           vitalSignsErrors={vitalSignsErrors}
+          stepError={stepValidationError}
           onChangeFever={handleChangeFever}
           onChangeNightPain={handleChangeNightPain}
           onChangeSwelling={handleChangeSwelling}
@@ -459,6 +510,7 @@ export function DailyCheckInModule({
           plugin={plugin}
           selectedZones={painZones}
           noPainSelected={noPainSelected}
+          stepError={stepValidationError}
           onChangeZones={handleChangeZones}
           onSelectNoPain={handleSelectNoPain}
         />
@@ -480,9 +532,9 @@ export function DailyCheckInModule({
         <Step4ReviewSubmit
           language={language}
           plugin={plugin}
-          redFlagFever={redFlagFever}
-          redFlagSevereNightPain={redFlagSevereNightPain}
-          acuteSwellingWarmth={acuteSwellingWarmth}
+          redFlagFever={Boolean(redFlagFever)}
+          redFlagSevereNightPain={Boolean(redFlagSevereNightPain)}
+          acuteSwellingWarmth={Boolean(acuteSwellingWarmth)}
           vitalSigns={clientVitalSignsDraftToValue(vitalSignsDraft)}
           painZones={painZones}
           noPainSelected={noPainSelected}
@@ -512,7 +564,11 @@ export function DailyCheckInModule({
           className="min-h-[56px] w-full sm:w-auto sm:min-w-[180px] rounded-2xl border-2 border-[#111827] bg-white px-5 py-3.5 text-[1.05em] font-bold text-[#111827] hover:bg-[#F3F4F6] disabled:opacity-60 flex items-center justify-center gap-2.5 cursor-pointer"
           style={{ minHeight: "56px" }}
         >
-          <span>{t(language, "common.back")}</span>
+          <span>
+            {step === 1
+              ? t(language, "common.cancel")
+              : t(language, "common.back")}
+          </span>
         </button>
 
         {step < 4 ? (

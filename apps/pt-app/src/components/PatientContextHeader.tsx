@@ -1,5 +1,13 @@
 import * as React from "react";
-import { Calendar, Menu, Monitor, Moon, Sun, UserPlus } from "lucide-react";
+import {
+  Calendar,
+  Menu,
+  Monitor,
+  Moon,
+  Pencil,
+  Sun,
+  UserPlus,
+} from "lucide-react";
 import { getConditionPlugin } from "@knee-oa/body-chart";
 import type { PatientOverview } from "@knee-oa/shared-storage";
 import {
@@ -21,12 +29,14 @@ import {
 export interface PatientContextHeaderProps {
   activeOverview: PatientOverview | null;
   overviews?: PatientOverview[];
+  isLoadingOverviews?: boolean;
   activeModule: AppModuleConfig;
   language: Language;
   themeMode?: ThemeMode;
   onChangeThemeMode?: (mode: ThemeMode) => void;
   onSelectPatient?: (patientId: string) => void;
   onOpenNewPatient: () => void;
+  onEditPatient?: () => void;
   onOpenMobileMenu: () => void;
   onToggleLanguage?: () => void;
   onNavigate: (moduleId: PTModuleId, patientId?: string) => void;
@@ -54,12 +64,14 @@ function getPatientInitials(name: string): string {
 export function PatientContextHeader({
   activeOverview,
   overviews,
+  isLoadingOverviews: _isLoadingOverviews = false,
   activeModule,
   language,
   themeMode,
   onChangeThemeMode,
   onSelectPatient,
   onOpenNewPatient,
+  onEditPatient,
   onOpenMobileMenu,
   onToggleLanguage,
   onNavigate,
@@ -101,11 +113,16 @@ export function PatientContextHeader({
     : "";
 
   const hasAcuteSwelling = Boolean(latestLog?.checkin.acute_swelling_warmth);
+  const headerDateLabel = latestLog
+    ? `${language === "th" ? "เช็กอาการล่าสุด:" : "Last check-in:"} ${formatDisplayDate(latestLog.checkin.date, language)}`
+    : baseline?.assessed_at
+      ? `${language === "th" ? "ตรวจประเมินล่าสุด:" : "Last assessment:"} ${formatDisplayDate(baseline.assessed_at, language)}`
+      : null;
 
   return (
     <header className="sticky top-0 z-30 border-b border-[#E2E8F0] bg-white/95 backdrop-blur-xs">
       <div className="mx-auto flex w-full max-w-7xl flex-col gap-3 px-3.5 py-3 sm:px-6 lg:px-8">
-        {/* Top Row: Mobile Drawer Trigger + Searchable Patient Combobox + New Patient CTA */}
+        {/* Top Row: Mobile Drawer Trigger + Mobile/Tablet Patient Combobox + Actions */}
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex min-w-0 flex-1 items-center gap-2.5">
             <button
@@ -117,7 +134,7 @@ export function PatientContextHeader({
               <Menu className="h-4 w-4" />
             </button>
 
-            <div className="min-w-0 flex-1 sm:max-w-sm lg:max-w-md">
+            <div className="min-w-0 flex-1 sm:max-w-sm lg:hidden">
               <PatientSearchCombobox
                 overviews={comboboxOverviews}
                 activePatientId={patient?.patient_id ?? ""}
@@ -135,6 +152,20 @@ export function PatientContextHeader({
                     : "Search or select patient..."
                 }
               />
+            </div>
+
+            <div className="hidden lg:flex items-center gap-2 min-w-0">
+              <span className="text-sm font-semibold text-[#0F172A] truncate">
+                {language === "th"
+                  ? activeModule.label_th
+                  : activeModule.label_en}
+              </span>
+              <span className="text-xs text-[#64748B] truncate">
+                —{" "}
+                {language === "th"
+                  ? activeModule.description_th
+                  : activeModule.description_en}
+              </span>
             </div>
           </div>
 
@@ -226,6 +257,25 @@ export function PatientContextHeader({
                   <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-semibold text-[#475569]">
                     {formatPatientChartCode(patient.patient_id)}
                   </span>
+                  {onEditPatient && (
+                    <button
+                      id="pt-edit-patient-btn"
+                      data-testid="pt-edit-patient-btn"
+                      type="button"
+                      onClick={onEditPatient}
+                      aria-label={
+                        language === "th"
+                          ? "แก้ไขโปรไฟล์ผู้ป่วย"
+                          : "Edit patient profile"
+                      }
+                      className="inline-flex items-center gap-1 rounded-md border border-[#CBD5E1] bg-white px-2 py-0.5 text-[11px] font-semibold text-[#0F172A] hover:bg-slate-50 cursor-pointer"
+                    >
+                      <Pencil className="h-3 w-3 text-[#0D9488]" />
+                      <span>
+                        {language === "th" ? "แก้ไขโปรไฟล์" : "Edit Profile"}
+                      </span>
+                    </button>
+                  )}
                 </div>
                 <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs text-[#475569]">
                   <span>
@@ -238,14 +288,15 @@ export function PatientContextHeader({
                   >
                     {conditionName}
                   </span>
-                  {latestLog && (
+                  {headerDateLabel && (
                     <>
                       <span className="text-slate-300 hidden sm:inline">•</span>
-                      <span className="hidden sm:inline-flex items-center gap-1 text-[#475569]">
+                      <span
+                        data-testid="pt-header-date-label"
+                        className="hidden sm:inline-flex items-center gap-1 text-[#475569]"
+                      >
                         <Calendar className="h-3 w-3 text-slate-400" />
-                        <span>
-                          {formatDisplayDate(latestLog.checkin.date, language)}
-                        </span>
+                        <span>{headerDateLabel}</span>
                       </span>
                     </>
                   )}

@@ -184,6 +184,22 @@ export interface PTAbsoluteOrders {
   custom_dosage_by_exercise?: Record<string, PTExerciseDosageOverride>;
 }
 
+export interface AssessmentHistoryEntry {
+  assessed_at: string;
+  pt_mmt_quad?: number | null;
+  pt_mmt_hamstring?: number | null;
+  pt_mmt_hip_abd?: number | null;
+  pt_mmt_hip_ext?: number | null;
+  pt_mmt_calf?: number | null;
+  pt_arom_flex?: number | null;
+  pt_prom_flex?: number | null;
+  pt_func_pain_stairs?: number | boolean | null;
+  max_allowed_tier?: ExerciseTier | null;
+  pt_deformity?: DeformityType | null;
+  pt_lld_diff_cm?: number | null;
+  clinical_notes?: string;
+}
+
 export interface PTBaselineAssessment {
   patient_id: string;
   assessed_at?: string;
@@ -214,6 +230,7 @@ export interface PTBaselineAssessment {
   pt_symptom_summary?: string;
   pt_exam_extra?: Record<string, unknown>;
   clinical_notes?: string;
+  assessment_history?: AssessmentHistoryEntry[];
 }
 
 export interface ClientDailyCheckIn {

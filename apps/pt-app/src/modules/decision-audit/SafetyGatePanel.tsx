@@ -13,12 +13,14 @@ import { formatVitalStatusLabel } from "../../utils/clinicalFormatters";
 export interface SafetyGatePanelProps {
   result: InferenceResult;
   checkIn?: ClientDailyCheckIn | null;
+  isSimulated?: boolean;
   language: Language;
 }
 
 export function SafetyGatePanel({
   result,
   checkIn,
+  isSimulated = false,
   language,
 }: SafetyGatePanelProps): React.ReactElement {
   const { safety_gate } = result;
@@ -35,14 +37,43 @@ export function SafetyGatePanel({
     language === "th"
       ? (safety_gate?.guidance_th ?? "")
       : (safety_gate?.guidance_en ?? "");
-  const precautions =
+  const rawPrecautions =
     language === "th"
       ? (result.clinical_precautions_th ?? [])
       : (result.clinical_precautions_en ?? []);
+  const uniquePrecautions = Array.from(
+    new Set(rawPrecautions.map((s) => s.trim()).filter(Boolean))
+  );
+
+  const acuteMsg = (
+    language === "th"
+      ? safety_gate.precaution_message_th
+      : safety_gate.precaution_message_en
+  )?.trim();
+
+  const displayGuidance =
+    safety_gate.passed &&
+    safety_gate.precaution_acute_swelling &&
+    acuteMsg &&
+    guidance.trim() === acuteMsg
+      ? language === "th"
+        ? "ผ่านการคัดกรองเบื้องต้น แต่ต้องปฏิบัติตามคำแนะนำดูแลเข่าบวมด้านล่าง"
+        : "Cleared initial safety screen; follow the acute swelling precaution below."
+      : safety_gate.passed &&
+          uniquePrecautions.length > 0 &&
+          uniquePrecautions.some((p) => guidance.includes(p))
+        ? language === "th"
+          ? "ผ่านการคัดกรองเบื้องต้น สามารถฝึกได้ภายใต้ข้อควรระวังเพิ่มเติมด้านล่าง"
+          : "Cleared initial safety screen; follow the active clinical precautions listed below."
+        : guidance;
 
   const statusMeta = STATUS_LABELS[safety_gate.status];
   const badgeText =
     language === "th" ? statusMeta.label_th : statusMeta.label_en;
+
+  const hasNeuroFlag =
+    Boolean(checkIn?.symptom_qualities.includes("numb")) ||
+    Boolean(checkIn?.symptom_qualities.includes("radiating"));
 
   const checkItems: Array<{
     key: string;
@@ -111,9 +142,13 @@ export function SafetyGatePanel({
         ? language === "th"
           ? `ความปวด ${checkIn.nprs}/10`
           : `Pain ${checkIn.nprs}/10`
-        : language === "th"
-          ? "จำลองเกณฑ์"
-          : "Simulated",
+        : isSimulated
+          ? language === "th"
+            ? "จำลองเกณฑ์"
+            : "Simulated"
+          : language === "th"
+            ? "รอผู้ป่วยคัดกรอง"
+            : "Pending Check-In",
       severity: "danger",
     },
     {
@@ -122,12 +157,12 @@ export function SafetyGatePanel({
         language === "th"
           ? "อาการชาหรือปวดร้าวลงขา"
           : "Numbness or Radiating Pain",
-      flagged:
-        Boolean(checkIn?.symptom_qualities.includes("numb")) ||
-        Boolean(checkIn?.symptom_qualities.includes("radiating")),
-      valueText:
-        Boolean(checkIn?.symptom_qualities.includes("numb")) ||
-        Boolean(checkIn?.symptom_qualities.includes("radiating"))
+      flagged: hasNeuroFlag,
+      valueText: !checkIn && !isSimulated
+        ? language === "th"
+          ? "รอผู้ป่วยคัดกรอง"
+          : "Pending Check-In"
+        : hasNeuroFlag
           ? language === "th"
             ? "พบอาการทางระบบประสาท"
             : "Detected"
@@ -228,7 +263,7 @@ export function SafetyGatePanel({
         <span className="font-bold mr-1">
           {language === "th" ? "คำแนะนำทางคลินิก:" : "Clinical Guidance:"}
         </span>
-        <span>{guidance}</span>
+        <span>{displayGuidance}</span>
       </div>
 
       {/* Swelling Flag */}
@@ -247,7 +282,7 @@ export function SafetyGatePanel({
       )}
 
       {/* Additional Clinical Precautions (Vitals caution, Post-op, Deformity, LLD) */}
-      {precautions.length > 0 && (
+      {uniquePrecautions.length > 0 && (
         <div
           data-testid="safety-gate-clinical-precautions"
           className="rounded-lg border border-amber-200 bg-amber-50/60 p-3 text-xs text-amber-950 space-y-1"
@@ -261,7 +296,7 @@ export function SafetyGatePanel({
             </span>
           </div>
           <ul className="list-disc pl-5 space-y-0.5">
-            {precautions.map((msg, idx) => (
+            {uniquePrecautions.map((msg, idx) => (
               <li key={idx}>{msg}</li>
             ))}
           </ul>

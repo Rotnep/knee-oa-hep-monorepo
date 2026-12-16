@@ -119,3 +119,62 @@ export function subscribeToSystemThemeChange(
   }
   return () => {};
 }
+
+export const LANG_STORAGE_KEY = "knee_oa_hep_lang_v1";
+export const FONT_SCALE_STORAGE_KEY = "knee_oa_hep_font_scale_v1";
+
+export function getStoredLanguage(
+  storageKey: string = LANG_STORAGE_KEY,
+): "th" | "en" | null {
+  if (typeof window === "undefined") {
+    return null;
+  }
+  try {
+    const raw = window.localStorage.getItem(storageKey);
+    return raw === "th" || raw === "en" ? raw : null;
+  } catch {
+    return null;
+  }
+}
+
+export function setStoredLanguage(
+  lang: "th" | "en",
+  storageKey: string = LANG_STORAGE_KEY,
+): void {
+  if (typeof window === "undefined") {
+    return;
+  }
+  try {
+    window.localStorage.setItem(storageKey, lang === "en" ? "en" : "th");
+  } catch {
+    // Ignore storage quota or private-mode errors safely.
+  }
+}
+
+export function getStoredFontScale(
+  storageKey: string = FONT_SCALE_STORAGE_KEY,
+): "normal" | "xlarge" | null {
+  if (typeof window === "undefined") {
+    return null;
+  }
+  try {
+    const raw = window.localStorage.getItem(storageKey);
+    return raw === "normal" || raw === "xlarge" ? raw : null;
+  } catch {
+    return null;
+  }
+}
+
+export function setStoredFontScale(
+  scale: "normal" | "xlarge",
+  storageKey: string = FONT_SCALE_STORAGE_KEY,
+): void {
+  if (typeof window === "undefined") {
+    return;
+  }
+  try {
+    window.localStorage.setItem(storageKey, scale === "xlarge" ? "xlarge" : "normal");
+  } catch {
+    // Ignore storage quota or private-mode errors safely.
+  }
+}

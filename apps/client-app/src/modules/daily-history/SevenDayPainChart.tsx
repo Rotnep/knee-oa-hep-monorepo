@@ -101,18 +101,32 @@ export function SevenDayPainChart({
         <span>10 ({language === "th" ? "ปวดมากสุด" : "Worst"})</span>
       </div>
 
-      <div className="space-y-4">
+      <div
+        role="list"
+        aria-label={
+          language === "th"
+            ? "รายการระดับความปวด 7 วันย้อนหลัง"
+            : "7-day pain score list"
+        }
+        className="space-y-4"
+      >
         {dates.map((date) => {
           const log = logsByDate.get(date) ?? null;
           const shortDate = formatDisplayDate(date, language, { style: "short" });
+          const cleanAriaDate =
+            language === "en" ? shortDate.replace(/,/g, "") : shortDate;
           const isToday = date === todayDate;
 
           if (!log) {
             return (
               <div
                 key={date}
+                role="listitem"
                 data-testid={`pain-bar-${date}`}
                 data-nprs="none"
+                aria-label={`${cleanAriaDate}: ${
+                  language === "th" ? "ยังไม่มีบันทึก" : "No log"
+                }`}
                 className="space-y-2 rounded-xl border border-[#E5E7EB] bg-[#FAFBF9] p-3.5"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -142,9 +156,10 @@ export function SevenDayPainChart({
           return (
             <div
               key={date}
+              role="listitem"
               data-testid={`pain-bar-${date}`}
               data-nprs={nprs}
-              aria-label={`${shortDate}: ${
+              aria-label={`${cleanAriaDate}: ${
                 language === "th"
                   ? `ระดับความปวด ${nprs} จาก 10`
                   : `Pain ${nprs} of 10`

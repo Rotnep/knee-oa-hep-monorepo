@@ -1,6 +1,13 @@
 import * as React from "react";
-import { CalendarDays, ClipboardPlus, TrendingDown } from "lucide-react";
 import {
+  CalendarDays,
+  ClipboardPlus,
+  Minus,
+  TrendingDown,
+  TrendingUp,
+} from "lucide-react";
+import {
+  computeAdherenceSummary,
   getLocalDateString,
   getRelativeLocalDateString,
   parseLocalDateString,
@@ -121,6 +128,20 @@ export function DailyHistoryModule({
     [logs, todayDate]
   );
 
+  const adherenceSummary = React.useMemo(
+    () =>
+      computeAdherenceSummary(
+        logs,
+        7,
+        todayDate,
+        overview?.patient.created_at
+      ),
+    [logs, todayDate, overview?.patient.created_at]
+  );
+
+  const adherencePct =
+    overview && logs.length > 0 ? adherenceSummary.pct : overview?.adherence7dPct ?? 0;
+
   return (
     <div
       data-testid="daily-history-module"
@@ -154,11 +175,26 @@ export function DailyHistoryModule({
                 : "7-Day Exercise Consistency"}
             </div>
             <div className="flex items-center gap-2 font-bold text-[#111827] text-[1.35em]">
-              <TrendingDown
-                className="h-6 w-6 shrink-0 text-[#0F766E]"
-                aria-hidden="true"
-              />
-              <span>{overview.adherence7dPct}%</span>
+              {adherencePct >= 70 ? (
+                <TrendingUp
+                  data-testid="adherence-trend-up"
+                  className="h-6 w-6 shrink-0 text-[#047857]"
+                  aria-hidden="true"
+                />
+              ) : adherencePct >= 40 || adherenceSummary.expectedDays === 0 ? (
+                <Minus
+                  data-testid="adherence-trend-flat"
+                  className="h-6 w-6 shrink-0 text-[#0F766E]"
+                  aria-hidden="true"
+                />
+              ) : (
+                <TrendingDown
+                  data-testid="adherence-trend-down"
+                  className="h-6 w-6 shrink-0 text-[#B45309]"
+                  aria-hidden="true"
+                />
+              )}
+              <span>{adherencePct}%</span>
             </div>
           </div>
 
@@ -178,9 +214,11 @@ export function DailyHistoryModule({
       {isInitialLoading ? (
         <div
           data-testid="history-loading"
-          className="rounded-2xl border-2 border-[#D1D5DB] bg-white p-6 text-center font-semibold text-[#111827] text-[1.05em]"
+          aria-busy="true"
+          className="space-y-4"
         >
-          {t(language, "common.loading")}
+          <div className="h-24 animate-pulse rounded-2xl border-2 border-[#E5E7EB] bg-[#F1F5F9]" />
+          <div className="h-56 animate-pulse rounded-2xl border-2 border-[#E5E7EB] bg-[#F1F5F9]" />
         </div>
       ) : loadError ? (
         <div

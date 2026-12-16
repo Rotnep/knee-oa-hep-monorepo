@@ -82,18 +82,16 @@ describe("AssessmentModule", () => {
       expect(screen.getByTestId("pt-assessment-module")).toBeInTheDocument();
     });
 
-    // Existing findings from Somchai's seed baseline (2 findings: medial pain, anterior tightness)
-    expect(screen.getByTestId("finding-row-0")).toBeInTheDocument();
-    expect(screen.getByTestId("finding-row-1")).toBeInTheDocument();
+    // Existing findings from Somchai's seed baseline render once cleanly (2 findings)
+    expect(screen.getAllByTestId("finding-row-0")).toHaveLength(1);
+    expect(screen.getAllByTestId("finding-row-1")).toHaveLength(1);
 
-    // Affected side starts as "right" and syncs with PTBodyChart
-    const assessLeftBtn = document.getElementById("assess-side-left") as HTMLButtonElement;
+    // Affected side starts as "right" with single #pt-side-btn-* control (duplicate #assess-side-* removed)
+    expect(document.getElementById("assess-side-left")).toBeNull();
     const chartLeftBtn = document.getElementById("pt-side-btn-left") as HTMLButtonElement;
-    expect(assessLeftBtn).toHaveAttribute("aria-pressed", "false");
     expect(chartLeftBtn).toHaveAttribute("aria-pressed", "false");
 
-    fireEvent.click(assessLeftBtn);
-    expect(assessLeftBtn).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(chartLeftBtn);
     expect(chartLeftBtn).toHaveAttribute("aria-pressed", "true");
 
     // Quick severity & note edit on finding 0
@@ -552,4 +550,70 @@ describe("AssessmentModule", () => {
       "กระดูกสะบ้าเอียงออกด้านนอกเล็กน้อย"
     );
   });
+
+  it("keeps form mounted with persistent save toast & CTA, builds AssessmentHistoryPanel rows, displays all 5 MMT summary groups, and clears LLD properly", async () => {
+    const repo = createTestRepo();
+    const { onNavigate } = renderAssessment(repo, {
+      activePatientId: "pat_somchai_01",
+      language: "en",
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId("pt-assessment-module")).toBeInTheDocument();
+    });
+
+    // All 5 MMT groups render in summary preview and unmeasured values render as "—"
+    expect(screen.getByTestId("summary-pt_mmt_quad")).toBeInTheDocument();
+    expect(screen.getByTestId("summary-pt_mmt_hamstring")).toBeInTheDocument();
+    expect(screen.getByTestId("summary-pt_mmt_hip_abd")).toBeInTheDocument();
+    expect(screen.getByTestId("summary-pt_mmt_hip_ext")).toBeInTheDocument();
+    expect(screen.getByTestId("summary-pt_mmt_calf")).toBeInTheDocument();
+    fireEvent.click(document.getElementById("btn-clear-pt_mmt_hip_ext")!);
+    expect(screen.getByTestId("summary-pt_mmt_hip_ext")).toHaveTextContent("—");
+
+    // Pin an exercise and verify accessible <label> elements exist for Reps, Sets, Hold, Frequency
+    fireEvent.click(document.getElementById("abs-pin-ex_knee_iso_quad")!);
+    expect(screen.getByLabelText(/Reps \(count\)/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/^Sets$/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Hold \(sec\)/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Frequency/i)).toBeInTheDocument();
+
+    // Record LLD and check clear button shows "Clear" (NOT "Not recorded") + recorded badge appears
+    fireEvent.click(document.getElementById("lld-type-true_structural")!);
+    fireEvent.change(document.getElementById("input-lld-diff-cm")!, {
+      target: { value: "1.8" },
+    });
+    expect(screen.getByTestId("lld-recorded-badge")).toHaveTextContent(
+      "Recorded: 1.8 cm diff"
+    );
+    const clearLldBtn = document.getElementById("btn-clear-lld")!;
+    expect(clearLldBtn).toHaveTextContent("Clear");
+    expect(clearLldBtn).not.toHaveTextContent("Not recorded");
+
+    // Save assessment -> stays mounted (no skeleton flash), shows floating toast & populates history
+    fireEvent.click(document.getElementById("btn-save-baseline")!);
+    await waitFor(() => {
+      expect(screen.getByTestId("pt-assessment-save-toast")).toBeInTheDocument();
+    });
+    expect(screen.queryByTestId("pt-assessment-skeleton")).toBeNull();
+    expect(screen.getByTestId("assessment-history-panel")).toBeInTheDocument();
+
+    fireEvent.click(document.getElementById("btn-toggle-assessment-history")!);
+    expect(screen.getByTestId("history-row-0")).toHaveTextContent("1.8 cm");
+
+    // Clear LLD explicitly and re-save -> pt_lld becomes undefined/null in repository
+    fireEvent.click(document.getElementById("btn-clear-lld")!);
+    expect(screen.queryByTestId("lld-recorded-badge")).toBeNull();
+    fireEvent.click(document.getElementById("btn-save-baseline")!);
+
+    await waitFor(async () => {
+      const updated = await repo.getPTBaseline("pat_somchai_01");
+      expect(updated?.pt_lld).toBeFalsy();
+    });
+
+    // Toast CTA navigates cleanly to decision-audit
+    fireEvent.click(screen.getByTestId("btn-toast-open-audit"));
+    expect(onNavigate).toHaveBeenCalledWith("decision-audit", "pat_somchai_01");
+  });
 });
+

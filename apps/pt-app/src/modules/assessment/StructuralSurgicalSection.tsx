@@ -285,7 +285,7 @@ export function StructuralSurgicalSection({
               className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-slate-800 cursor-pointer"
             >
               <RotateCcw className="h-3 w-3" />
-              <span>{t(language, "pt.common.notRecorded")}</span>
+              <span>{language === "th" ? "ล้างค่า" : "Clear"}</span>
             </button>
           )}
         </div>
@@ -396,14 +396,28 @@ export function StructuralSurgicalSection({
 
       {/* 2. Leg Length Discrepancy (LLD) */}
       <div className="space-y-3 border-b border-slate-100 pb-4">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
             <Ruler className="h-4 w-4 text-[#0F766E]" />
             <span className="text-xs font-bold uppercase tracking-wide text-[#334155]">
               {language === "th"
                 ? "2. ความยาวขาไม่เท่ากัน (Leg Length Discrepancy)"
                 : "2. Leg Length Discrepancy (LLD)"}
             </span>
+            {(lldDraft.type !== null || lldDraft.diff_cm.trim() !== "") && (
+              <span
+                data-testid="lld-recorded-badge"
+                className="inline-flex items-center rounded-full border border-teal-200 bg-teal-50 px-2 py-0.5 text-[11px] font-semibold text-teal-800"
+              >
+                {lldDraft.diff_cm.trim() !== ""
+                  ? language === "th"
+                    ? `บันทึกแล้ว: ต่างกัน ${lldDraft.diff_cm} ซม.`
+                    : `Recorded: ${lldDraft.diff_cm} cm diff`
+                  : language === "th"
+                    ? "บันทึกแล้ว"
+                    : "Recorded"}
+              </span>
+            )}
           </div>
           {(lldDraft.type !== null || lldDraft.diff_cm !== "") && (
             <button
@@ -413,7 +427,7 @@ export function StructuralSurgicalSection({
               className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-slate-800 cursor-pointer"
             >
               <RotateCcw className="h-3 w-3" />
-              <span>{t(language, "pt.common.notRecorded")}</span>
+              <span>{language === "th" ? "ล้างค่า" : "Clear"}</span>
             </button>
           )}
         </div>
@@ -562,7 +576,7 @@ export function StructuralSurgicalSection({
               className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-slate-800 cursor-pointer"
             >
               <RotateCcw className="h-3 w-3" />
-              <span>{t(language, "pt.common.notRecorded")}</span>
+              <span>{language === "th" ? "ล้างค่า" : "Clear"}</span>
             </button>
           )}
         </div>

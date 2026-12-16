@@ -40,10 +40,16 @@ function formatPatientGreeting(
 
   if (language === "th") {
     const rawName = overview.patient.full_name_th.trim();
-    const cleanName = rawName.replace(/^คุณ\s*/, "");
-    return cleanName
-      ? `สวัสดีค่ะ/ครับ คุณ${cleanName}`
-      : "สวัสดีค่ะ/ครับ ยินดีต้อนรับ";
+    if (!rawName) {
+      return "สวัสดีค่ะ/ครับ ยินดีต้อนรับ";
+    }
+    if (/^(คุณ|นาย|นางสาว|นาง|ด\.ช\.|ด\.ญ\.|นพ\.|พญ\.|ภญ\.|กภ\.)/.test(rawName)) {
+      return `สวัสดีค่ะ/ครับ ${rawName}`;
+    }
+    if (/^[A-Za-z0-9]/.test(rawName)) {
+      return `สวัสดีค่ะ/ครับ คุณ ${rawName}`;
+    }
+    return `สวัสดีค่ะ/ครับ คุณ${rawName}`;
   }
 
   return overview.patient.full_name_en.trim()
@@ -123,11 +129,14 @@ export function HomeModule({
 
   if (isLoading && !overview) {
     return (
-      <section className="rounded-2xl border-2 border-[#D1D5DB] bg-white p-6 shadow-sm">
-        <p className="text-[1.125rem] font-bold text-[#111827]">
-          {t(language, "common.loading")}
-        </p>
-      </section>
+      <div
+        data-testid="home-loading"
+        aria-busy="true"
+        className="space-y-4"
+      >
+        <div className="h-32 animate-pulse rounded-2xl border-2 border-[#E5E7EB] bg-[#F1F5F9]" />
+        <div className="h-44 animate-pulse rounded-2xl border-2 border-[#E5E7EB] bg-[#F1F5F9]" />
+      </div>
     );
   }
 
@@ -135,7 +144,7 @@ export function HomeModule({
     style: "long",
   });
   const greetingText = formatPatientGreeting(overview, language);
-  const maxTier = overview?.baseline?.max_allowed_tier ?? 1;
+  const ptCeilingTier = overview?.baseline?.max_allowed_tier ?? 1;
   const affectedSideLabel = getAffectedSideLabel(
     overview?.baseline?.affected_side,
     language
@@ -151,6 +160,27 @@ export function HomeModule({
       : statusMeta.client_label_en;
 
   const recommendedExercises = todayLog?.inference.recommended_exercises ?? [];
+  const actualTodayTier =
+    recommendedExercises.length > 0
+      ? Math.max(...recommendedExercises.map((ex) => ex.tier))
+      : todayLog?.inference.effective_max_tier ?? ptCeilingTier;
+
+  const tierSummaryLabel = !todayLog
+    ? language === "th"
+      ? `เพดานท่าฝึกจากนักกายภาพฯ: ระดับ ${ptCeilingTier}`
+      : `PT Ceiling: Tier ${ptCeilingTier}`
+    : todayLog.inference.status === "CLEARED" && recommendedExercises.length > 0
+      ? actualTodayTier !== ptCeilingTier
+        ? language === "th"
+          ? `ระดับท่าฝึกวันนี้: ระดับ ${actualTodayTier} (เพดาน PT: ระดับ ${ptCeilingTier})`
+          : `Today's Exercises: Tier ${actualTodayTier} (PT Ceiling: Tier ${ptCeilingTier})`
+        : language === "th"
+          ? `ระดับท่าฝึกวันนี้: ระดับ ${actualTodayTier}`
+          : `Today's Exercise Tier: Tier ${actualTodayTier}`
+      : language === "th"
+        ? `เพดานท่าฝึกจากนักกายภาพฯ: ระดับ ${ptCeilingTier}`
+        : `PT Ceiling: Tier ${ptCeilingTier}`;
+
   const recommendedIdSet = new Set(recommendedExercises.map((ex) => ex.id));
   const completedCount = todayLog
     ? todayLog.checkin.completed_exercise_ids.filter((id) =>
@@ -185,11 +215,7 @@ export function HomeModule({
         <div className="hidden flex-wrap items-center gap-3 pt-1 sm:flex">
           <span className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[#9CA3AF] bg-[#FAFBF9] px-3.5 py-1.5 text-[1rem] font-semibold text-[#111827]">
             <ShieldCheck className="h-5 w-5 shrink-0 text-[#115E59]" aria-hidden="true" />
-            <span>
-              {language === "th"
-                ? `ระดับท่าฝึกที่นักกายภาพบำบัดแนะนำ: ระดับ ${maxTier}`
-                : `PT-Recommended Intensity: Tier ${maxTier}`}
-            </span>
+            <span>{tierSummaryLabel}</span>
           </span>
 
           {affectedSideLabel && (
@@ -398,9 +424,7 @@ export function HomeModule({
                   }}
                   className="inline-flex items-center rounded-xl border-2 px-3.5 py-1.5 text-[1.1rem] font-bold text-[#111827] pastel-badge-ink"
                 >
-                  {language === "th"
-                    ? `ระดับความปวดวันนี้: ${todayLog.checkin.nprs}/10`
-                    : `Pain: ${todayLog.checkin.nprs}/10`}
+                  {`${todayLog.checkin.nprs} / 10`}
                 </span>
                 <span className="text-[1rem] font-bold text-[#111827]">
                   ({getPainBandLabel(todayLog.checkin.nprs, language)})

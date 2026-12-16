@@ -19,12 +19,13 @@ import type {
   SavePTBaselineInput,
   StoredDatabase,
   SubmitDailyCheckInInput,
+  UpdatePatientInput,
 } from "./repository";
+import { computeAdherence7dPct } from "./adherence";
+import { buildMergedAssessmentHistory } from "./history";
 import {
   createSeedBundles,
   getLocalDateString,
-  getRelativeLocalDateString,
-  parseLocalDateString,
 } from "./seedData";
 
 export const DEFAULT_STORAGE_KEY = "knee_oa_hep_db_v1";
@@ -227,49 +228,6 @@ function runConditionEngine(
   return evaluateKneeOAHEP(baseline, checkIn);
 }
 
-function computeAdherence7dPct(
-  logs: DailyLogRecord[],
-  referenceDateStr: string
-): number {
-  const refDate = parseLocalDateString(referenceDateStr) ?? new Date();
-  const windowStart = getRelativeLocalDateString(-6, refDate);
-  const windowEnd = getLocalDateString(refDate);
-
-  const windowLogs = logs.filter(
-    (log) => log.checkin.date >= windowStart && log.checkin.date <= windowEnd
-  );
-
-  let totalRecommended = 0;
-  let totalCompleted = 0;
-
-  for (const log of windowLogs) {
-    // Safety-paused days (LOCK_HEP / REFER_PT_REASSESS) prescribe 0 exercises and do not penalize adherence.
-    if (log.inference.status !== "CLEARED") {
-      continue;
-    }
-    const recommendedIds = new Set(
-      log.inference.recommended_exercises.map((ex) => ex.id)
-    );
-    if (recommendedIds.size === 0) {
-      continue;
-    }
-    totalRecommended += recommendedIds.size;
-    const completedValidCount = dedupeStrings(
-      log.checkin.completed_exercise_ids
-    ).filter((id) => recommendedIds.has(id)).length;
-    totalCompleted += Math.min(recommendedIds.size, completedValidCount);
-  }
-
-  if (totalRecommended === 0) {
-    return 0;
-  }
-
-  return Math.min(
-    100,
-    Math.max(0, Math.round((totalCompleted / totalRecommended) * 100))
-  );
-}
-
 function buildOverview(
   bundle: PatientBundle,
   referenceDateStr: string
@@ -277,7 +235,11 @@ function buildOverview(
   const sortedLogs = sortLogsNewestFirst(bundle.dailyLogs);
   const latestLog = sortedLogs[0] ?? null;
   const recentLogs = sortedLogs.slice(0, 7);
-  const adherence7dPct = computeAdherence7dPct(sortedLogs, referenceDateStr);
+  const adherence7dPct = computeAdherence7dPct(
+    sortedLogs,
+    referenceDateStr,
+    bundle.patient.created_at
+  );
   const latestStatus = latestLog ? latestLog.inference.status : "PENDING_CHECKIN";
 
   return deepClone({
@@ -564,9 +526,17 @@ export function createLocalDataRepository(
   };
 
   let eventSource: EventSource | null = null;
+  let devBridgeInitPromise: Promise<void> | null = null;
+  let devBridgeInitTimer: ReturnType<typeof setTimeout> | null = null;
+
+  const waitForInitialBridgeSync = async (): Promise<void> => {
+    if (devBridgeInitPromise) {
+      await devBridgeInitPromise;
+    }
+  };
 
   if (enableDevBridge && typeof window !== "undefined") {
-    void (async () => {
+    const initTask = (async () => {
       const { available, state } = await fetchDevBridgeState();
       if (!available || disposed) return;
 
@@ -579,6 +549,21 @@ export function createLocalDataRepository(
         adoptRemoteState(state);
       }
     })();
+
+    devBridgeInitPromise = new Promise<void>((resolve) => {
+      devBridgeInitTimer = setTimeout(() => {
+        devBridgeInitTimer = null;
+        resolve();
+      }, 1500);
+      void initTask.finally(() => {
+        if (devBridgeInitTimer !== null) {
+          clearTimeout(devBridgeInitTimer);
+          devBridgeInitTimer = null;
+        }
+        devBridgeInitPromise = null;
+        resolve();
+      });
+    });
 
     if (typeof EventSource !== "undefined") {
       try {
@@ -717,11 +702,13 @@ export function createLocalDataRepository(
 
   return {
     async listPatients(): Promise<PatientProfile[]> {
+      await waitForInitialBridgeSync();
       syncFromStorageIfNewer();
       return Object.values(db.bundles).map((b) => deepClone(b.patient));
     },
 
     async getPatient(patientId: string): Promise<PatientProfile | null> {
+      await waitForInitialBridgeSync();
       syncFromStorageIfNewer();
       const bundle = db.bundles[patientId];
       return bundle ? deepClone(bundle.patient) : null;
@@ -776,6 +763,71 @@ export function createLocalDataRepository(
       return deepClone(profile);
     },
 
+    async updatePatient(
+      patientId: string,
+      patch: UpdatePatientInput
+    ): Promise<PatientProfile> {
+      syncFromStorageIfNewer();
+      const bundle = getBundleOrThrow(patientId);
+      const current = bundle.patient;
+
+      const nextNameTh =
+        patch.full_name_th !== undefined
+          ? patch.full_name_th.trim()
+          : current.full_name_th;
+      if (!nextNameTh) {
+        throw new Error("full_name_th is required.");
+      }
+
+      const nextNameEn =
+        patch.full_name_en !== undefined
+          ? patch.full_name_en.trim() || nextNameTh
+          : current.full_name_en;
+
+      const nextAge =
+        patch.age !== undefined ? Math.round(patch.age) : current.age;
+      if (!Number.isFinite(nextAge) || nextAge <= 0) {
+        throw new Error("age must be a positive number.");
+      }
+
+      const nextSex =
+        patch.sex === null
+          ? undefined
+          : patch.sex !== undefined
+            ? patch.sex
+            : current.sex;
+
+      const nextPhone =
+        patch.phone === null
+          ? undefined
+          : patch.phone !== undefined
+            ? patch.phone.trim() || undefined
+            : current.phone;
+
+      const nextConditionId =
+        patch.condition_id !== undefined && patch.condition_id.trim()
+          ? patch.condition_id.trim()
+          : current.condition_id;
+
+      const nowIso = new Date().toISOString();
+      const updatedProfile: PatientProfile = {
+        ...current,
+        full_name_th: nextNameTh,
+        full_name_en: nextNameEn,
+        age: nextAge,
+        ...(nextSex ? { sex: nextSex } : {}),
+        ...(nextPhone ? { phone: nextPhone } : {}),
+        condition_id: nextConditionId,
+        updated_at: nowIso,
+      };
+      if (nextSex === undefined) delete updatedProfile.sex;
+      if (nextPhone === undefined) delete updatedProfile.phone;
+
+      bundle.patient = updatedProfile;
+      commitLocalMutation();
+      return deepClone(updatedProfile);
+    },
+
     async deletePatient(patientId: string): Promise<void> {
       syncFromStorageIfNewer();
       if (!db.bundles[patientId]) {
@@ -786,6 +838,7 @@ export function createLocalDataRepository(
     },
 
     async getPTBaseline(patientId: string): Promise<PTBaselineAssessment | null> {
+      await waitForInitialBridgeSync();
       syncFromStorageIfNewer();
       const bundle = db.bundles[patientId];
       if (!bundle || !bundle.baseline) return null;
@@ -803,14 +856,16 @@ export function createLocalDataRepository(
           ? baselineInput.condition_id.trim()
           : bundle.patient.condition_id || "knee_oa";
 
+      const assessedAt =
+        baselineInput.assessed_at && baselineInput.assessed_at.trim()
+          ? baselineInput.assessed_at.trim()
+          : new Date().toISOString();
+
       const candidateBaseline: PTBaselineAssessment = {
         ...deepClone(baselineInput),
         patient_id: bundle.patient.patient_id,
         condition_id: conditionId,
-        assessed_at:
-          baselineInput.assessed_at && baselineInput.assessed_at.trim()
-            ? baselineInput.assessed_at.trim()
-            : new Date().toISOString(),
+        assessed_at: assessedAt,
       };
 
       const validation = validatePTBaseline(candidateBaseline);
@@ -819,6 +874,11 @@ export function createLocalDataRepository(
           `Invalid PTBaselineAssessment: ${validation.errors.join("; ")}`
         );
       }
+
+      candidateBaseline.assessment_history = buildMergedAssessmentHistory(
+        bundle.baseline,
+        candidateBaseline
+      );
 
       const nowIso = new Date().toISOString();
       bundle.baseline = candidateBaseline;
@@ -1013,6 +1073,7 @@ export function createLocalDataRepository(
       patientId: string,
       listOptions?: { limit?: number }
     ): Promise<DailyLogRecord[]> {
+      await waitForInitialBridgeSync();
       syncFromStorageIfNewer();
       const bundle = db.bundles[patientId];
       if (!bundle) return [];
@@ -1028,6 +1089,7 @@ export function createLocalDataRepository(
       patientId: string,
       date: string = getLocalDateString()
     ): Promise<DailyLogRecord | null> {
+      await waitForInitialBridgeSync();
       syncFromStorageIfNewer();
       const bundle = db.bundles[patientId];
       if (!bundle) return null;
@@ -1039,6 +1101,7 @@ export function createLocalDataRepository(
       patientId: string,
       referenceDate: string = getLocalDateString()
     ): Promise<PatientOverview | null> {
+      await waitForInitialBridgeSync();
       syncFromStorageIfNewer();
       const bundle = db.bundles[patientId];
       if (!bundle) return null;
@@ -1048,6 +1111,7 @@ export function createLocalDataRepository(
     async listPatientOverviews(
       referenceDate: string = getLocalDateString()
     ): Promise<PatientOverview[]> {
+      await waitForInitialBridgeSync();
       syncFromStorageIfNewer();
       return Object.values(db.bundles).map((bundle) =>
         buildOverview(bundle, referenceDate)
@@ -1055,11 +1119,13 @@ export function createLocalDataRepository(
     },
 
     async exportAllDataJson(): Promise<string> {
+      await waitForInitialBridgeSync();
       syncFromStorageIfNewer();
       return JSON.stringify(db, null, 2);
     },
 
     async exportPatientSyncPayload(patientId: string): Promise<string> {
+      await waitForInitialBridgeSync();
       syncFromStorageIfNewer();
       const bundle = getBundleOrThrow(patientId);
       const payload = {
@@ -1205,6 +1271,10 @@ export function createLocalDataRepository(
     dispose(): void {
       if (disposed) return;
       disposed = true;
+      if (devBridgeInitTimer !== null) {
+        clearTimeout(devBridgeInitTimer);
+        devBridgeInitTimer = null;
+      }
       listeners.clear();
       if (broadcastChannel) {
         try {

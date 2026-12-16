@@ -433,5 +433,40 @@ describe("SupabaseDataRepository (Production Adapter)", () => {
     });
     expect(omitted.checkin.vital_signs).toBeUndefined();
   });
+
+  it("caches reads until mutation/realtime invalidation, supports updatePatient, and persists assessment_history cleanly", async () => {
+    const mock = createMockSupabaseClient();
+    const fromSpy = vi.spyOn(mock.client, "from");
+    const repo = createSupabaseDataRepository({
+      supabaseUrl: "https://demo.supabase.co",
+      supabaseAnonKey: "anon-key",
+      client: mock.client,
+    });
+
+    await repo.listPatientOverviews();
+    const callsAfterFirst = fromSpy.mock.calls.length;
+    await repo.listPatientOverviews();
+    expect(fromSpy.mock.calls.length).toBe(callsAfterFirst);
+
+    const updated = await repo.updatePatient("pat_somchai_01", {
+      full_name_th: "คุณสมชาย ใจดี (อัปเดต)",
+      age: 68,
+    });
+    expect(updated.full_name_th).toBe("คุณสมชาย ใจดี (อัปเดต)");
+    expect(updated.age).toBe(68);
+
+    await repo.savePTBaseline({
+      patient_id: "pat_somchai_01",
+      assessed_at: "2026-12-14T10:00:00.000Z",
+      pt_mmt_quad: 4.5,
+      pt_arom_flex: 125,
+      max_allowed_tier: 3,
+      pt_exam_extra: { clinic_room: "B2" },
+    });
+
+    const loaded = await repo.getPTBaseline("pat_somchai_01");
+    expect(loaded?.pt_exam_extra).toEqual({ clinic_room: "B2" });
+    expect(loaded?.assessment_history?.length).toBeGreaterThanOrEqual(2);
+  });
 });
 

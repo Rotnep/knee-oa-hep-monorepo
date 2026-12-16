@@ -411,9 +411,13 @@ export function formatDecisionStepHuman(
   let observed: string;
   if (step.was_missing || step.actual_value === null || step.actual_value === undefined) {
     observed =
-      lang === "th"
-        ? "ยังไม่ได้ตรวจวัด — ใช้เส้นทางปลอดภัย"
-        : "Not measured — safe clinical branch";
+      step.feature === "pt_nprs"
+        ? lang === "th"
+          ? "ยังไม่ได้บันทึกความปวดวันนี้ — ใช้เกณฑ์ปลอดภัย"
+          : "No pain score recorded today — safe clinical branch"
+        : lang === "th"
+          ? "ยังไม่ได้ตรวจวัด — ใช้เส้นทางปลอดภัย"
+          : "Not measured — safe clinical branch";
   } else if (meta?.kind === "mmt") {
     observed = `${formatMmtGrade(step.actual_value)}/5`;
   } else if (meta?.kind === "rom") {
@@ -455,6 +459,9 @@ export function formatDecisionStepHuman(
 export function formatPatientChartCode(patientId: string): string {
   const trimmed = patientId.trim();
   if (!trimmed) return "HN-00";
+  if (/^hn[-_]/i.test(trimmed)) {
+    return trimmed.toUpperCase();
+  }
 
   const trailingDigits = /_(\d{1,4})$/.exec(trimmed);
   if (trailingDigits) {

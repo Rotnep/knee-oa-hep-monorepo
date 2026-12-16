@@ -1,4 +1,5 @@
 import type { ComponentType } from "react";
+import type { PatientProfile } from "@knee-oa/shared-storage";
 import type { Language } from "@knee-oa/ui-tokens";
 
 export type PTModuleId =
@@ -12,6 +13,7 @@ export interface PTModuleProps {
   activePatientId: string;
   onSelectPatient: (patientId: string) => void;
   onNavigate: (moduleId: PTModuleId, patientId?: string) => void;
+  onEditPatient?: (patient: PatientProfile) => void;
   language: Language;
 }
 

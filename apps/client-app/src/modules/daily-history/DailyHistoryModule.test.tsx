@@ -207,4 +207,60 @@ describe("DailyHistoryModule", () => {
     expect(wichaiTodayCard).toHaveTextContent("มีอาการชา, ปวดร้าวลงขา");
     expect(wichaiTodayCard).toHaveTextContent("0 / 0 ท่า");
   });
+
+  it("computes consistency over completed prescribed ratio, renders dynamic trend icons, and preserves intact EN date aria-labels", async () => {
+    const repo = createTestRepo();
+    const created = await repo.createPatient({
+      full_name_th: "คุณทดลอง วินัย",
+      full_name_en: "Trial Consistency",
+      age: 70,
+    });
+
+    const today = getLocalDateString();
+    await repo.submitDailyCheckIn({
+      patient_id: created.patient_id,
+      date: today,
+      pain_zones: ["medial"],
+      nprs: 3,
+      symptom_qualities: ["dull"],
+      red_flag_fever: false,
+      red_flag_severe_night_pain: false,
+      acute_swelling_warmth: false,
+    });
+    await repo.toggleExerciseCompletion(
+      created.patient_id,
+      today,
+      "ex_knee_iso_quad",
+      true
+    );
+
+    renderDailyHistory(repo, {
+      activePatientId: created.patient_id,
+      language: "en",
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId("history-7d-pain-chart")).toBeInTheDocument();
+    });
+
+    // 1 of 3 prescribed drills completed = 33% -> downward trend warning icon
+    expect(screen.getByTestId("history-summary-strip")).toHaveTextContent("33%");
+    expect(screen.getByTestId("adherence-trend-down")).toBeInTheDocument();
+
+    const todayBar = screen.getByTestId(`pain-bar-${today}`);
+    expect(todayBar).toHaveAttribute("role", "listitem");
+    const aria = todayBar.getAttribute("aria-label") ?? "";
+    expect(aria).toMatch(/[A-Z][a-z]{2} \d{1,2} \d{4}: Pain 3 of 10/);
+
+    cleanup();
+
+    // Somchai has 79% >= 70% consistency -> upward trend icon
+    renderDailyHistory(repo, {
+      activePatientId: "pat_somchai_01",
+      language: "en",
+    });
+    await waitFor(() => {
+      expect(screen.getByTestId("adherence-trend-up")).toBeInTheDocument();
+    });
+  });
 });

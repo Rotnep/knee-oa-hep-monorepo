@@ -69,9 +69,7 @@ export function PatientSearchCombobox({
   const activePatientDisplay = React.useMemo(() => {
     if (!activeOverview) return "";
     const p = activeOverview.patient;
-    const primary = language === "th" ? p.full_name_th : p.full_name_en;
-    const code = formatPatientChartCode(p.patient_id);
-    return `${primary} (${code})`;
+    return language === "th" ? p.full_name_th : p.full_name_en;
   }, [activeOverview, language]);
 
   // In switcher mode, show active patient label while blurred; show search query while typing/focused
@@ -256,8 +254,7 @@ export function PatientSearchCombobox({
           onFocus={handleFocus}
           onKeyDown={handleKeyDown}
           placeholder={resolvedPlaceholder}
-          disabled={overviews.length === 0}
-          className="w-full rounded-lg border border-[#CBD5E1] bg-white py-2 pl-9 pr-14 text-[13px] font-medium text-[#0F172A] placeholder:font-normal placeholder:text-slate-400 focus:border-[#0D9488] focus:outline-none disabled:bg-slate-50 disabled:opacity-60"
+          className="w-full rounded-lg border border-[#CBD5E1] bg-white py-2 pl-9 pr-14 text-[13px] font-medium text-[#0F172A] placeholder:font-normal placeholder:text-slate-400 focus:border-[#0D9488] focus:outline-none"
         />
 
         <div className="absolute right-1.5 flex items-center gap-0.5">
@@ -283,8 +280,7 @@ export function PatientSearchCombobox({
             }
             aria-expanded={isOpen}
             onClick={handleToggleDropdown}
-            disabled={overviews.length === 0}
-            className="rounded p-1 text-slate-500 hover:bg-slate-100 hover:text-[#0F172A] cursor-pointer disabled:opacity-50"
+            className="rounded p-1 text-slate-500 hover:bg-slate-100 hover:text-[#0F172A] cursor-pointer"
           >
             <ChevronDown
               className={`h-4 w-4 transition-transform ${

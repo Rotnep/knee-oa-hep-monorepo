@@ -100,29 +100,57 @@ function passesMovementFilter(ex, restriction, movementPreference) {
   return true;
 }
 
+function formatCustomDosageForEn(text) {
+  const replacements = [
+    ["ครั้ง/วัน", "times/day"],
+    ["เซต/วัน", "sets/day"],
+    ["วัน/สัปดาห์", "days/week"],
+    ["ครั้ง/ข้าง", "reps/side"],
+    ["PT กำหนด", "PT prescribed"],
+    ["ค้างท่า", "hold"],
+    ["ค้าง", "hold"],
+    ["วินาที", "sec"],
+    ["นาที", "min"],
+    ["ครั้ง", "reps"],
+    ["เซต", "sets"],
+    ["ข้าง", "side"],
+    ["วันละ", "daily"],
+    ["วัน", "day"],
+  ];
+  let out = String(text ?? "");
+  for (const [thToken, enToken] of replacements) {
+    out = out.split(thToken).join(enToken);
+  }
+  return out.replace(/\s+/g, " ").trim();
+}
+
 function applyCustomDosage(exercise, override) {
   if (!override || typeof override !== "object") return exercise;
   const copy = cloneExercise(exercise);
   let modified = false;
 
   if (typeof override.reps === "string" && override.reps.trim()) {
-    copy.dosage_badges.reps_th = override.reps.trim();
-    copy.dosage_badges.reps_en = override.reps.trim();
+    const val = override.reps.trim();
+    copy.dosage_badges.reps_th = val;
+    copy.dosage_badges.reps_en = formatCustomDosageForEn(val);
     modified = true;
   }
   if (typeof override.sets === "string" && override.sets.trim()) {
-    copy.dosage_badges.sets_th = override.sets.trim();
-    copy.dosage_badges.sets_en = override.sets.trim();
+    const val = override.sets.trim();
+    copy.dosage_badges.sets_th = val;
+    copy.dosage_badges.sets_en = formatCustomDosageForEn(val);
     modified = true;
   }
   if (typeof override.hold === "string" && override.hold.trim()) {
-    copy.dosage_badges.hold_th = override.hold.trim();
-    copy.dosage_badges.hold_en = override.hold.trim();
+    const val = override.hold.trim();
+    copy.dosage_badges.hold_th = val;
+    copy.dosage_badges.hold_en = formatCustomDosageForEn(val);
     modified = true;
   }
   if (typeof override.freq === "string" && override.freq.trim()) {
-    copy.dosage_badges.freq_th = override.freq.trim();
-    copy.dosage_badges.freq_en = override.freq.trim();
+    const val = override.freq.trim();
+    copy.dosage_badges.freq_th = val;
+    copy.dosage_badges.freq_en = formatCustomDosageForEn(val);
     modified = true;
   }
   if (
@@ -279,10 +307,14 @@ export function evaluateKneeOAHEP(baseline, checkIn) {
     ? checkIn.symptom_qualities
     : [];
 
-  const rawNprs = Number(checkIn?.nprs);
-  const nprs = Number.isFinite(rawNprs)
-    ? Math.min(10, Math.max(0, Math.round(rawNprs)))
-    : 0;
+  const hasRecordedNprs =
+    checkIn != null &&
+    checkIn.nprs !== null &&
+    checkIn.nprs !== undefined &&
+    Number.isFinite(Number(checkIn.nprs));
+  const nprs = hasRecordedNprs
+    ? Math.min(10, Math.max(0, Math.round(Number(checkIn.nprs))))
+    : null;
 
   const redFlagFever = checkIn?.red_flag_fever === true;
   const redFlagNightPain = checkIn?.red_flag_severe_night_pain === true;
@@ -492,7 +524,8 @@ export function evaluateKneeOAHEP(baseline, checkIn) {
   // 1B. Critical Vital Signs Red Flag + Symptomatic / Surgical Red Flags -> LOCK_HEP
   const hasVitalDanger = vitalSignsEval.status === "danger";
   const hasSurgicalDanger = Boolean(resolved.pt_surgical_history?.wound_or_dvt_flag);
-  const hasSymptomRedFlag = redFlagFever || redFlagNightPain || nprs >= 7;
+  const hasSymptomRedFlag =
+    redFlagFever || redFlagNightPain || (nprs !== null && nprs >= 7);
 
   if (hasVitalDanger || hasSurgicalDanger || hasSymptomRedFlag) {
     const triggeredFactors = [];
@@ -519,7 +552,7 @@ export function evaluateKneeOAHEP(baseline, checkIn) {
       triggersTh.push("ปวดเข่ามากตอนกลางคืนจนรบกวนการนอน");
       triggersEn.push("Severe night pain disrupting sleep");
     }
-    if (nprs >= 7) {
+    if (nprs !== null && nprs >= 7) {
       triggeredFactors.push("nprs >= 7");
       triggersTh.push(`ระดับความปวดวันนี้สูง (${nprs} จาก 10 คะแนน)`);
       triggersEn.push(`High pain intensity today (${nprs} out of 10)`);

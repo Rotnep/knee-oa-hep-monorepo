@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { getConditionPlugin } from "@knee-oa/body-chart";
 import {
+  computeAdherenceSummary,
   getLocalDateString,
   getRelativeLocalDateString,
   parseLocalDateString,
@@ -143,6 +144,17 @@ export function PatientMonitorModule({
     [allFetchedLogs, rangeDays]
   );
 
+  const adherenceSummary = React.useMemo(
+    () =>
+      computeAdherenceSummary(
+        allFetchedLogs,
+        rangeDays,
+        calendarDates[calendarDates.length - 1],
+        overview?.patient.created_at
+      ),
+    [allFetchedLogs, rangeDays, calendarDates, overview?.patient.created_at]
+  );
+
   const summaryStats = React.useMemo(() => {
     if (logsInRange.length === 0) {
       return {
@@ -191,8 +203,22 @@ export function PatientMonitorModule({
 
   if (isLoading && !overview) {
     return (
-      <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
-        {t(language, "common.loading")}
+      <div
+        role="status"
+        aria-busy="true"
+        aria-label={t(language, "common.loading")}
+        data-testid="pt-monitor-skeleton"
+        className="space-y-6"
+      >
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+          {[0, 1, 2, 3].map((idx) => (
+            <div
+              key={idx}
+              className="h-28 animate-pulse rounded-xl border border-slate-200 bg-white p-4"
+            />
+          ))}
+        </div>
+        <div className="h-64 animate-pulse rounded-xl border border-slate-200 bg-white p-4" />
       </div>
     );
   }
@@ -224,7 +250,7 @@ export function PatientMonitorModule({
     );
   }
 
-  const { patient, baseline, adherence7dPct, latestStatus, latestLog } = overview;
+  const { patient, baseline, latestStatus, latestLog } = overview;
   const statusMeta = STATUS_LABELS[latestStatus];
   const peakMeta =
     summaryStats.peakNprs !== null ? getPainLevelMeta(summaryStats.peakNprs) : null;
@@ -258,14 +284,14 @@ export function PatientMonitorModule({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
           {/* Range Selector (7d / 14d / 30d) */}
           <div
             role="group"
             aria-label={language === "th" ? "เลือกช่วงเวลา" : "Select date range"}
             className="inline-flex items-center rounded-lg border border-slate-200 bg-white p-1 shadow-2xs"
           >
-            <CalendarRange className="mx-2 h-4 w-4 text-slate-400" />
+            <CalendarRange className="mx-1.5 h-4 w-4 shrink-0 text-slate-400" />
             {RANGE_OPTIONS.map((days) => {
               const isActive = rangeDays === days;
               const labelKey =
@@ -281,7 +307,7 @@ export function PatientMonitorModule({
                   type="button"
                   aria-pressed={isActive}
                   onClick={() => setRangeDays(days)}
-                  className={`rounded-md px-3 py-1.5 text-xs font-semibold transition ${
+                  className={`rounded-md px-2.5 py-1 text-xs font-semibold transition cursor-pointer ${
                     isActive
                       ? "bg-teal-600 text-white shadow-2xs"
                       : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
@@ -296,7 +322,7 @@ export function PatientMonitorModule({
           <button
             type="button"
             onClick={() => onNavigate("assessment", activePatientId)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
           >
             <ClipboardCheck className="h-3.5 w-3.5 text-teal-600" />
             <span>
@@ -307,7 +333,7 @@ export function PatientMonitorModule({
           <button
             type="button"
             onClick={() => onNavigate("decision-audit", activePatientId)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-teal-200 bg-teal-50 px-3 py-2 text-xs font-semibold text-teal-800 hover:bg-teal-100"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-teal-200 bg-teal-50 px-2.5 py-1.5 text-xs font-semibold text-teal-800 hover:bg-teal-100 cursor-pointer"
           >
             <GitBranch className="h-3.5 w-3.5" />
             <span>{t(language, "pt.nav.audit")}</span>
@@ -333,7 +359,7 @@ export function PatientMonitorModule({
             <button
               type="button"
               onClick={() => setRangeDays(30)}
-              className="rounded-md bg-amber-600 px-3 py-1 font-semibold text-white hover:bg-amber-700"
+              className="rounded-md bg-amber-600 px-3 py-1 font-semibold text-white hover:bg-amber-700 cursor-pointer"
             >
               {language === "th" ? "ดูช่วง 30 วัน" : "Switch to 30 Days"}
             </button>
@@ -341,10 +367,12 @@ export function PatientMonitorModule({
         </div>
       )}
 
-      {/* Weekly Clinical Summary Strip (Paired 2x2) */}
+      {/* Clinical Summary Strip (Synced to Selected Range) */}
       <section
         aria-label={
-          language === "th" ? "สรุปผลทางคลินิกรายสัปดาห์" : "Weekly Clinical Summary"
+          language === "th"
+            ? `สรุปผลทางคลินิก ${rangeDays} วัน`
+            : `${rangeDays}-Day Clinical Summary`
         }
         className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4"
         data-testid="weekly-clinical-summary-strip"
@@ -428,34 +456,41 @@ export function PatientMonitorModule({
           </p>
         </div>
 
-        {/* 3. 7-Day Adherence % */}
+        {/* 3. Dynamic Range Adherence % */}
         <div
           className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs"
           data-testid="kpi-adherence-7d"
         >
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-slate-500">
-              {language === "th" ? "ความสม่ำเสมอ 7 วัน" : "7-Day Adherence"}
+              {language === "th"
+                ? `ความสม่ำเสมอ ${rangeDays} วัน`
+                : `${rangeDays}-Day Adherence`}
             </span>
             <CheckCircle2 className="h-4 w-4 text-emerald-600" />
           </div>
           <div className="mt-2 flex items-baseline gap-1">
             <span className="text-2xl font-bold tabular-nums text-slate-900">
-              {adherence7dPct}%
+              {adherenceSummary.pct}%
             </span>
           </div>
           <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
             <div
               className={`h-full rounded-full ${
-                adherence7dPct >= 75
+                adherenceSummary.pct >= 75
                   ? "bg-emerald-600"
-                  : adherence7dPct >= 40
+                  : adherenceSummary.pct >= 40
                     ? "bg-amber-500"
                     : "bg-slate-400"
               }`}
-              style={{ width: `${adherence7dPct}%` }}
+              style={{ width: `${adherenceSummary.pct}%` }}
             />
           </div>
+          <p className="mt-1.5 text-xs text-slate-500">
+            {language === "th"
+              ? `ฝึก ${adherenceSummary.loggedClearedDays}/${adherenceSummary.expectedDays} วันที่ควรฝึก`
+              : `${adherenceSummary.loggedClearedDays}/${adherenceSummary.expectedDays} active days`}
+          </p>
         </div>
 
         {/* 4. Warning Sign / Neuro Incident Count */}
@@ -528,7 +563,6 @@ export function PatientMonitorModule({
         logs={logsInRange}
         language={language}
         highlightedDate={highlightedDate}
-        onInspectAudit={() => onNavigate("decision-audit", activePatientId)}
       />
     </div>
   );

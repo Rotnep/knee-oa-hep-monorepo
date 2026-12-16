@@ -329,6 +329,10 @@ describe("DailyCheckInModule", () => {
       "aria-pressed",
       "true"
     );
+    expect(container.querySelector("#btn-nprs-0")).toHaveAttribute(
+      "aria-label",
+      expect.stringContaining("ระดับความปวด 0 เต็ม 10")
+    );
   });
 
   it("scales body font size cleanly between normal (18px) and xlarge (22px) and supports English", async () => {
@@ -416,6 +420,9 @@ describe("DailyCheckInModule", () => {
     });
 
     await screen.findByTestId("wizard-step-1");
+    fireEvent.click(container.querySelector("#btn-fever-no") as HTMLElement);
+    fireEvent.click(container.querySelector("#btn-night-pain-no") as HTMLElement);
+    fireEvent.click(container.querySelector("#btn-swelling-no") as HTMLElement);
     fireEvent.click(container.querySelector("#btn-wizard-next") as HTMLElement);
 
     expect(await screen.findByTestId("custom-plugin-chart")).toBeInTheDocument();
@@ -448,8 +455,13 @@ describe("DailyCheckInModule", () => {
 
     await screen.findByTestId("wizard-step-1");
     fireEvent.click(container.querySelector("#btn-fever-yes") as HTMLElement);
+    fireEvent.click(container.querySelector("#btn-night-pain-no") as HTMLElement);
+    fireEvent.click(container.querySelector("#btn-swelling-no") as HTMLElement);
     fireEvent.click(container.querySelector("#btn-wizard-next") as HTMLElement);
     await screen.findByTestId("wizard-step-2");
+    fireEvent.click(
+      container.querySelector("#client-zone-btn-no-pain") as HTMLElement
+    );
     fireEvent.click(container.querySelector("#btn-wizard-next") as HTMLElement);
     await screen.findByTestId("wizard-step-3");
     fireEvent.click(container.querySelector("#btn-nprs-2") as HTMLElement);
@@ -535,6 +547,9 @@ describe("DailyCheckInModule", () => {
     );
 
     await screen.findByTestId("wizard-step-1");
+    fireEvent.click(container.querySelector("#btn-fever-no") as HTMLElement);
+    fireEvent.click(container.querySelector("#btn-night-pain-no") as HTMLElement);
+    fireEvent.click(container.querySelector("#btn-swelling-no") as HTMLElement);
     fireEvent.click(
       container.querySelector("#btn-toggle-client-vitals") as HTMLElement
     );
@@ -546,6 +561,8 @@ describe("DailyCheckInModule", () => {
       "#input-client-bp-dia"
     ) as HTMLInputElement;
     expect(sbpInput).toBeTruthy();
+    expect(sbpInput.placeholder).toBe("เช่น 120");
+    expect(dbpInput.placeholder).toBe("เช่น 80");
 
     // Out-of-range value blocks advancing from Step 1
     fireEvent.change(sbpInput, { target: { value: "400" } });
@@ -564,6 +581,9 @@ describe("DailyCheckInModule", () => {
 
     fireEvent.click(container.querySelector("#btn-wizard-next") as HTMLElement);
     await screen.findByTestId("wizard-step-2");
+    fireEvent.click(
+      container.querySelector("#client-zone-btn-no-pain") as HTMLElement
+    );
     fireEvent.click(container.querySelector("#btn-wizard-next") as HTMLElement);
     await screen.findByTestId("wizard-step-3");
     fireEvent.click(container.querySelector("#btn-nprs-2") as HTMLElement);
@@ -588,5 +608,70 @@ describe("DailyCheckInModule", () => {
         "vital_sign_red_flag"
       );
     });
+  });
+
+  it("blocks Step 1 until all 3 red flags are answered, blocks empty Step 2, labels Step 1 prev as Cancel, and keeps NPRS aria-label when selected", async () => {
+    const repo = createTestRepo();
+    const patient = await repo.createPatient({
+      full_name_th: "คุณปลอดภัย คัดกรอง",
+      full_name_en: "Safety Required",
+      age: 72,
+    });
+
+    const { container } = renderWizard(repo, {
+      activePatientId: patient.patient_id,
+      language: "th",
+    });
+
+    await screen.findByTestId("wizard-step-1");
+
+    // Step 1 prev button reads "ยกเลิก" (Cancel)
+    expect(container.querySelector("#btn-wizard-prev")).toHaveTextContent("ยกเลิก");
+
+    // All 6 red-flag Yes/No buttons start unselected
+    for (const id of [
+      "#btn-fever-no",
+      "#btn-fever-yes",
+      "#btn-night-pain-no",
+      "#btn-night-pain-yes",
+      "#btn-swelling-no",
+      "#btn-swelling-yes",
+    ]) {
+      expect(container.querySelector(id)).toHaveAttribute("aria-pressed", "false");
+    }
+
+    // Clicking Next before answering blocks advancing
+    fireEvent.click(container.querySelector("#btn-wizard-next") as HTMLElement);
+    expect(screen.getByTestId("checkin-step1-error")).toBeInTheDocument();
+    expect(screen.getByTestId("wizard-step-1")).toBeInTheDocument();
+
+    // Answer all 3 -> Step 2
+    fireEvent.click(container.querySelector("#btn-fever-no") as HTMLElement);
+    fireEvent.click(container.querySelector("#btn-night-pain-no") as HTMLElement);
+    fireEvent.click(container.querySelector("#btn-swelling-no") as HTMLElement);
+    fireEvent.click(container.querySelector("#btn-wizard-next") as HTMLElement);
+
+    await screen.findByTestId("wizard-step-2");
+    expect(container.querySelector("#btn-wizard-prev")).toHaveTextContent(
+      "ย้อนกลับ"
+    );
+
+    // Step 2 blocks Next when neither pain zone nor No pain is selected
+    fireEvent.click(container.querySelector("#btn-wizard-next") as HTMLElement);
+    expect(screen.getByTestId("checkin-step2-error")).toBeInTheDocument();
+    expect(screen.getByTestId("wizard-step-2")).toBeInTheDocument();
+
+    // Select medial zone -> allows advancing to Step 3
+    fireEvent.click(container.querySelector("#client-zone-btn-medial") as HTMLElement);
+    fireEvent.click(container.querySelector("#btn-wizard-next") as HTMLElement);
+
+    await screen.findByTestId("wizard-step-3");
+    const nprs4 = container.querySelector("#btn-nprs-4") as HTMLElement;
+    fireEvent.click(nprs4);
+    expect(nprs4).toHaveAttribute("aria-pressed", "true");
+    expect(nprs4).toHaveAttribute(
+      "aria-label",
+      expect.stringContaining("ระดับความปวด 4 เต็ม 10")
+    );
   });
 });

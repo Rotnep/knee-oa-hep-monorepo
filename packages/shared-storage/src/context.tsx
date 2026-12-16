@@ -157,6 +157,8 @@ export function DataRepositoryProvider({
       listPatients: () => activeRepository.listPatients(),
       getPatient: (patientId) => activeRepository.getPatient(patientId),
       createPatient: (input) => activeRepository.createPatient(input),
+      updatePatient: (patientId, patch) =>
+        activeRepository.updatePatient(patientId, patch),
       deletePatient: (patientId) => activeRepository.deletePatient(patientId),
       getPTBaseline: (patientId) => activeRepository.getPTBaseline(patientId),
       savePTBaseline: (baseline) => activeRepository.savePTBaseline(baseline),

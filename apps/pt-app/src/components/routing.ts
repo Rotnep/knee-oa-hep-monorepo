@@ -3,6 +3,7 @@ import type { PTModuleId } from "../types";
 export interface ParsedPTRoute {
   moduleId: PTModuleId;
   patientIdFromUrl: string | null;
+  isNotFound?: boolean;
 }
 
 const SUBPATH_TO_MODULE: Record<string, PTModuleId> = {
@@ -31,6 +32,13 @@ export function parseLocationToRoute(
   const params = new URLSearchParams(search || "");
   const queryPatient = params.get("patient")?.trim() || null;
 
+  if (/^\/(?:index\.html|dashboard)?\/?$/i.test(cleanPath)) {
+    return {
+      moduleId: "dashboard",
+      patientIdFromUrl: queryPatient,
+    };
+  }
+
   if (/^\/(exercises|exercise-library)\/?$/i.test(cleanPath)) {
     return {
       moduleId: "exercise-library",
@@ -44,9 +52,16 @@ export function parseLocationToRoute(
   if (patientMatch) {
     const rawPatientId = safeDecode(patientMatch[1]).trim();
     const rawSub = (patientMatch[2] ?? "assessment").toLowerCase();
-    const moduleId = SUBPATH_TO_MODULE[rawSub] ?? "assessment";
+    const mapped = SUBPATH_TO_MODULE[rawSub];
+    if (!mapped || !rawPatientId) {
+      return {
+        moduleId: "dashboard",
+        patientIdFromUrl: rawPatientId || queryPatient,
+        isNotFound: true,
+      };
+    }
     return {
-      moduleId,
+      moduleId: mapped,
       patientIdFromUrl: rawPatientId || queryPatient,
     };
   }
@@ -54,6 +69,7 @@ export function parseLocationToRoute(
   return {
     moduleId: "dashboard",
     patientIdFromUrl: queryPatient,
+    isNotFound: true,
   };
 }
 

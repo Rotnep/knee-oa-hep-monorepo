@@ -193,7 +193,11 @@ export function Step3PainAndSymptoms({
                 id={`btn-nprs-${score}`}
                 type="button"
                 aria-pressed={isSelected}
-                aria-label={`${score} / 10 — ${getPainLevelLabel(meta.level, language)}`}
+                aria-label={
+                  language === "th"
+                    ? `ระดับความปวด ${score} เต็ม 10 (${getPainLevelLabel(meta.level, language)})`
+                    : `Pain level ${score} of 10 (${getPainLevelLabel(meta.level, language)})`
+                }
                 onClick={() => onChangeNprs(score)}
                 className="min-h-[56px] w-full rounded-2xl px-3 py-3 text-[1.25em] font-bold flex items-center justify-center gap-1.5 cursor-pointer"
                 style={{

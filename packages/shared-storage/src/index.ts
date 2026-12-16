@@ -4,12 +4,25 @@ export type {
   PatientBundle,
   PatientOverview,
   CreatePatientInput,
+  UpdatePatientInput,
   SavePTBaselineInput,
   SubmitDailyCheckInInput,
   ImportSyncResult,
   StoredDatabase,
   DataRepository,
 } from "./repository";
+
+export {
+  computeAdherenceSummary,
+  computeAdherence7dPct,
+} from "./adherence";
+export type { AdherenceSummary } from "./adherence";
+
+export {
+  createHistoryEntryFromBaseline,
+  extractAssessmentHistory,
+  buildMergedAssessmentHistory,
+} from "./history";
 
 export {
   getLocalDateString,

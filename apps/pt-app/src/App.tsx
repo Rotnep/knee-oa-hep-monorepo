@@ -3,10 +3,13 @@ import { AlertCircle, CheckCircle2, X } from "lucide-react";
 import {
   useDataRepository,
   type PatientOverview,
+  type PatientProfile,
 } from "@knee-oa/shared-storage";
 import {
   applyThemeToDocument,
+  getStoredLanguage,
   getStoredThemeMode,
+  setStoredLanguage,
   setStoredThemeMode,
   subscribeToSystemThemeChange,
   type Language,
@@ -26,7 +29,7 @@ function getInitialLanguage(): Language {
       return langParam;
     }
   }
-  return "th";
+  return getStoredLanguage() ?? "th";
 }
 
 export function App(): React.ReactElement {
@@ -40,7 +43,11 @@ export function App(): React.ReactElement {
 
   const initialRoute = React.useMemo(() => {
     if (typeof window === "undefined") {
-      return { moduleId: "dashboard" as PTModuleId, patientIdFromUrl: null };
+      return {
+        moduleId: "dashboard" as PTModuleId,
+        patientIdFromUrl: null,
+        isNotFound: false,
+      };
     }
     return parseLocationToRoute(
       window.location.pathname,
@@ -55,6 +62,9 @@ export function App(): React.ReactElement {
   const [activeModuleId, setActiveModuleId] = React.useState<PTModuleId>(
     initialRoute.moduleId
   );
+  const [isNotFound, setIsNotFound] = React.useState<boolean>(
+    Boolean(initialRoute.isNotFound)
+  );
   const [activePatientId, setActivePatientId] = React.useState<string>(
     initialRoute.patientIdFromUrl ?? "pat_somchai_01"
   );
@@ -62,14 +72,23 @@ export function App(): React.ReactElement {
   const [isLoadingOverviews, setIsLoadingOverviews] =
     React.useState<boolean>(true);
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState<boolean>(false);
-  const [newPatientModalOpen, setNewPatientModalOpen] =
-    React.useState<boolean>(false);
+  const [patientModalState, setPatientModalState] = React.useState<{
+    open: boolean;
+    mode: "create" | "edit";
+    patient: PatientProfile | null;
+  }>({ open: false, mode: "create", patient: null });
   const [syncNotice, setSyncNotice] = React.useState<string | null>(null);
+  const [invalidPatientNotice, setInvalidPatientNotice] =
+    React.useState<boolean>(false);
 
-  // Sync <html lang="..."> with active toggle
+  // Sync <html lang="..."> and <title> with active toggle
   React.useEffect(() => {
     if (typeof document !== "undefined") {
       document.documentElement.lang = language;
+      document.title =
+        language === "th"
+          ? "ระบบนักกายภาพบำบัด | Knee OA HEP"
+          : "PT Clinical Portal — Knee OA HEP";
     }
   }, [language]);
 
@@ -99,6 +118,31 @@ export function App(): React.ReactElement {
         setIsLoadingOverviews(false);
 
         if (list.length > 0) {
+          const defaultSomchai = list.find(
+            (ov) => ov.patient.patient_id === "pat_somchai_01"
+          );
+          const fallbackId = (defaultSomchai ?? list[0]).patient.patient_id;
+
+          if (typeof window !== "undefined") {
+            const parsed = parseLocationToRoute(
+              window.location.pathname,
+              window.location.search
+            );
+            const urlPid = parsed.patientIdFromUrl;
+            if (urlPid && !list.some((ov) => ov.patient.patient_id === urlPid)) {
+              const targetModule = parsed.isNotFound
+                ? ("dashboard" as PTModuleId)
+                : parsed.moduleId;
+              const nextUrl = buildPathForRoute(targetModule, fallbackId);
+              window.history.replaceState(
+                { moduleId: targetModule, patientId: fallbackId },
+                "",
+                nextUrl
+              );
+              setInvalidPatientNotice(true);
+            }
+          }
+
           setActivePatientId((currentId) => {
             if (
               currentId &&
@@ -106,10 +150,7 @@ export function App(): React.ReactElement {
             ) {
               return currentId;
             }
-            const defaultSomchai = list.find(
-              (ov) => ov.patient.patient_id === "pat_somchai_01"
-            );
-            return (defaultSomchai ?? list[0]).patient.patient_id;
+            return fallbackId;
           });
         } else {
           setActivePatientId("");
@@ -130,6 +171,7 @@ export function App(): React.ReactElement {
   React.useEffect(() => {
     if (importedPatientId) {
       setActivePatientId(importedPatientId);
+      setInvalidPatientNotice(false);
       setSyncNotice(
         language === "th"
           ? `นำเข้าข้อมูลซิงก์ของผู้ป่วย ${importedPatientId} เรียบร้อยแล้ว`
@@ -148,6 +190,7 @@ export function App(): React.ReactElement {
         window.location.search
       );
       setActiveModuleId(parsed.moduleId);
+      setIsNotFound(Boolean(parsed.isNotFound));
       if (parsed.patientIdFromUrl) {
         setActivePatientId(parsed.patientIdFromUrl);
       }
@@ -169,9 +212,11 @@ export function App(): React.ReactElement {
 
   const handleNavigate = React.useCallback(
     (moduleId: PTModuleId, patientId?: string) => {
+      setIsNotFound(false);
       const targetPatientId = patientId?.trim() || activePatientId;
       if (patientId?.trim()) {
         setActivePatientId(patientId.trim());
+        setInvalidPatientNotice(false);
       }
       setActiveModuleId(moduleId);
       pushRouteUrl(moduleId, targetPatientId);
@@ -183,6 +228,8 @@ export function App(): React.ReactElement {
     (patientId: string) => {
       const trimmed = patientId.trim();
       if (!trimmed) return;
+      setIsNotFound(false);
+      setInvalidPatientNotice(false);
       setActivePatientId(trimmed);
       if (activeModuleId !== "dashboard") {
         pushRouteUrl(activeModuleId, trimmed);
@@ -192,17 +239,35 @@ export function App(): React.ReactElement {
   );
 
   const handleToggleLanguage = React.useCallback(() => {
-    setLanguage((prev) => (prev === "th" ? "en" : "th"));
+    setLanguage((prev) => {
+      const next: Language = prev === "th" ? "en" : "th";
+      setStoredLanguage(next);
+      return next;
+    });
   }, []);
 
   const handleNewPatientCreated = React.useCallback(
     (newPatientId: string) => {
-      setNewPatientModalOpen(false);
+      setPatientModalState({ open: false, mode: "create", patient: null });
+      setIsNotFound(false);
+      setInvalidPatientNotice(false);
       setActivePatientId(newPatientId);
       setActiveModuleId("assessment");
       pushRouteUrl("assessment", newPatientId);
     },
     [pushRouteUrl]
+  );
+
+  const handlePatientUpdated = React.useCallback(
+    (updatedPatientId: string) => {
+      setPatientModalState({ open: false, mode: "edit", patient: null });
+      setSyncNotice(
+        language === "th"
+          ? `บันทึกการแก้ไขข้อมูลผู้ป่วย (${updatedPatientId}) เรียบร้อยแล้ว`
+          : `Updated patient profile (${updatedPatientId}).`
+      );
+    },
+    [language]
   );
 
   const activeModule = getPTModuleById(activeModuleId);
@@ -217,6 +282,14 @@ export function App(): React.ReactElement {
 
   const effectivePatientId =
     activePatientId || overviews[0]?.patient.patient_id || "";
+
+  const openCreateModal = React.useCallback(() => {
+    setPatientModalState({ open: true, mode: "create", patient: null });
+  }, []);
+
+  const openEditModal = React.useCallback((patient: PatientProfile) => {
+    setPatientModalState({ open: true, mode: "edit", patient });
+  }, []);
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] flex">
@@ -239,12 +312,18 @@ export function App(): React.ReactElement {
         <PatientContextHeader
           activeOverview={activeOverview}
           overviews={overviews}
+          isLoadingOverviews={isLoadingOverviews}
           activeModule={activeModule}
           language={language}
           themeMode={themeMode}
           onChangeThemeMode={handleChangeThemeMode}
           onSelectPatient={handleSelectPatient}
-          onOpenNewPatient={() => setNewPatientModalOpen(true)}
+          onOpenNewPatient={openCreateModal}
+          onEditPatient={
+            activeOverview?.patient
+              ? () => openEditModal(activeOverview.patient)
+              : undefined
+          }
           onOpenMobileMenu={() => setMobileMenuOpen(true)}
           onToggleLanguage={handleToggleLanguage}
           onNavigate={handleNavigate}
@@ -252,6 +331,31 @@ export function App(): React.ReactElement {
 
         <main className="flex-1">
           <div className="mx-auto w-full max-w-7xl px-3.5 py-4 sm:px-6 sm:py-5 lg:px-8 lg:py-6 space-y-5">
+            {invalidPatientNotice && (
+              <div
+                role="alert"
+                data-testid="pt-invalid-patient-notice"
+                className="flex items-center justify-between gap-3 rounded-lg border border-[#F59E0B] bg-[#FFFBEB] px-4 py-2.5 text-xs font-medium text-[#92400E]"
+              >
+                <div className="flex items-center gap-2">
+                  <AlertCircle className="h-4 w-4 shrink-0" />
+                  <span>
+                    {language === "th"
+                      ? "ไม่พบรหัสผู้ป่วยจากลิงก์ที่ระบุ ระบบจึงเปลี่ยนไปแสดงแฟ้มผู้ป่วยเริ่มต้นแทน"
+                      : "Requested patient ID in URL was not found; switched to default patient."}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setInvalidPatientNotice(false)}
+                  aria-label={language === "th" ? "ปิดแจ้งเตือน" : "Close notice"}
+                  className="rounded p-1 hover:bg-amber-100"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            )}
+
             {importError && (
               <div className="flex items-center justify-between gap-3 rounded-lg border border-[#FCA5A5] bg-[#FEF2F2] px-4 py-2.5 text-xs font-medium text-[#DC2626]">
                 <div className="flex items-center gap-2">
@@ -269,7 +373,10 @@ export function App(): React.ReactElement {
             )}
 
             {syncNotice && (
-              <div className="flex items-center justify-between gap-3 rounded-lg border border-[#6EE7B7] bg-[#ECFDF5] px-4 py-2.5 text-xs font-medium text-[#059669]">
+              <div
+                role="status"
+                className="flex items-center justify-between gap-3 rounded-lg border border-[#6EE7B7] bg-[#ECFDF5] px-4 py-2.5 text-xs font-medium text-[#059669]"
+              >
                 <div className="flex items-center gap-2">
                   <CheckCircle2 className="h-4 w-4 shrink-0" />
                   <span>{syncNotice}</span>
@@ -284,7 +391,33 @@ export function App(): React.ReactElement {
               </div>
             )}
 
-            {activeModule.requiresPatient &&
+            {isNotFound ? (
+              <section
+                data-testid="pt-404-view"
+                className="rounded-xl border border-[#E2E8F0] bg-white p-8 text-center space-y-3"
+              >
+                <h2 className="text-base font-bold text-[#0F172A]">
+                  {language === "th"
+                    ? "ไม่พบหน้าที่ต้องการ (404)"
+                    : "Page Not Found (404)"}
+                </h2>
+                <p className="text-xs text-[#475569]">
+                  {language === "th"
+                    ? "เส้นทาง URL นี้ไม่มีอยู่ในระบบคลินิก สามารถกลับไปหน้าภาพรวมผู้ป่วยเพื่อทำงานต่อได้ทันที"
+                    : "This route does not exist in the clinical portal. Return to the Patient Triage Dashboard."}
+                </p>
+                <button
+                  id="btn-pt-404-dashboard"
+                  type="button"
+                  onClick={() => handleNavigate("dashboard")}
+                  className="rounded-lg bg-[#0D9488] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0F766E]"
+                >
+                  {language === "th"
+                    ? "กลับหน้าแดชบอร์ด"
+                    : "Back to Dashboard"}
+                </button>
+              </section>
+            ) : activeModule.requiresPatient &&
             !isLoadingOverviews &&
             !effectivePatientId ? (
               <div className="rounded-xl border border-[#E2E8F0] bg-white p-8 text-center space-y-3">
@@ -305,7 +438,7 @@ export function App(): React.ReactElement {
                   </button>
                   <button
                     type="button"
-                    onClick={() => setNewPatientModalOpen(true)}
+                    onClick={openCreateModal}
                     className="rounded-lg bg-[#0D9488] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0F766E]"
                   >
                     {language === "th" ? "+ เพิ่มผู้ป่วยใหม่" : "+ New Patient"}
@@ -317,6 +450,7 @@ export function App(): React.ReactElement {
                 activePatientId={effectivePatientId}
                 onSelectPatient={handleSelectPatient}
                 onNavigate={handleNavigate}
+                onEditPatient={openEditModal}
                 language={language}
               />
             )}
@@ -325,10 +459,15 @@ export function App(): React.ReactElement {
       </div>
 
       <NewPatientModal
-        open={newPatientModalOpen}
+        open={patientModalState.open}
+        mode={patientModalState.mode}
+        initialPatient={patientModalState.patient}
         language={language}
-        onClose={() => setNewPatientModalOpen(false)}
+        onClose={() =>
+          setPatientModalState((prev) => ({ ...prev, open: false }))
+        }
         onCreated={handleNewPatientCreated}
+        onUpdated={handlePatientUpdated}
       />
     </div>
   );

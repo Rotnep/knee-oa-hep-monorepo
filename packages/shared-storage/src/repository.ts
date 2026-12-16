@@ -47,6 +47,15 @@ export interface CreatePatientInput {
   condition_id?: string;
 }
 
+export interface UpdatePatientInput {
+  full_name_th?: string;
+  full_name_en?: string;
+  age?: number;
+  sex?: "F" | "M" | "O" | null;
+  phone?: string | null;
+  condition_id?: string;
+}
+
 export type SavePTBaselineInput = Partial<PTBaselineAssessment> & {
   patient_id: string;
 };
@@ -76,6 +85,10 @@ export interface DataRepository {
   listPatients(): Promise<PatientProfile[]>;
   getPatient(patientId: string): Promise<PatientProfile | null>;
   createPatient(input: CreatePatientInput): Promise<PatientProfile>;
+  updatePatient(
+    patientId: string,
+    patch: UpdatePatientInput
+  ): Promise<PatientProfile>;
   deletePatient(patientId: string): Promise<void>;
   getPTBaseline(patientId: string): Promise<PTBaselineAssessment | null>;
   savePTBaseline(baseline: SavePTBaselineInput): Promise<PTBaselineAssessment>;

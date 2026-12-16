@@ -199,7 +199,7 @@ describe("HepPlanModule", () => {
     expect(toggleSlrBtn).toBeInTheDocument();
     expect(toggleSlrBtn).toHaveClass("min-h-[62px]");
     expect(toggleSlrBtn).toHaveAttribute("aria-pressed", "false");
-    expect(toggleSlrBtn).toHaveTextContent("ทำเสร็จแล้ว ✓");
+    expect(toggleSlrBtn).toHaveTextContent("แตะเมื่อทำเสร็จ");
 
     fireEvent.click(toggleSlrBtn);
 
@@ -292,5 +292,29 @@ describe("HepPlanModule", () => {
     for (const card of cards) {
       expect(card).toHaveAttribute("data-exercise-tier", "1");
     }
+  });
+
+  it("never shows contradictory Tier 1 exercise text inside LOCK_HEP swelling card and renders ExerciseHoldTimer", async () => {
+    const repo = createTestRepo();
+    const { container } = renderHepPlan(repo, {
+      activePatientId: "pat_pranee_02",
+      language: "th",
+    });
+
+    const lockAlert = await screen.findByTestId("safety-alert-LOCK_HEP");
+    expect(lockAlert.textContent).not.toContain("ปรับเป็นท่าระดับ 1");
+    expect(lockAlert.textContent).toContain("งดท่าออกกำลังกายทุกชนิดชั่วคราว");
+
+    cleanup();
+
+    renderHepPlan(repo, {
+      activePatientId: "pat_somchai_01",
+      language: "th",
+    });
+    const timerBox = await screen.findByTestId("hold-timer-ex_hip_glute_bridge");
+    expect(timerBox).toBeInTheDocument();
+    expect(container.querySelector("header")?.textContent ?? "").not.toContain(
+      "(ข้อเข่าเสื่อม (Knee OA))"
+    );
   });
 });

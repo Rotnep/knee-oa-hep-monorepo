@@ -149,11 +149,12 @@ export function countDraftVitalSigns(draft: ClientVitalSignsDraft): number {
 
 export interface Step1SafetyCheckProps {
   language: Language;
-  redFlagFever: boolean;
-  redFlagSevereNightPain: boolean;
-  acuteSwellingWarmth: boolean;
+  redFlagFever: boolean | null;
+  redFlagSevereNightPain: boolean | null;
+  acuteSwellingWarmth: boolean | null;
   vitalSignsDraft?: ClientVitalSignsDraft;
   vitalSignsErrors?: string[];
+  stepError?: string | null;
   onChangeFever: (value: boolean) => void;
   onChangeNightPain: (value: boolean) => void;
   onChangeSwelling: (value: boolean) => void;
@@ -164,7 +165,7 @@ interface SafetyQuestionCardProps {
   questionNumber: number;
   question: string;
   helpText: string;
-  value: boolean;
+  value: boolean | null;
   noButtonId: string;
   yesButtonId: string;
   language: Language;
@@ -185,8 +186,8 @@ function SafetyQuestionCard({
   alertText,
   onChange,
 }: SafetyQuestionCardProps): React.JSX.Element {
-  const noSelected = !value;
-  const yesSelected = value;
+  const noSelected = value === false;
+  const yesSelected = value === true;
 
   return (
     <div
@@ -195,7 +196,9 @@ function SafetyQuestionCard({
           ? alertKind === "red_flag"
             ? "border-[#991B1B]"
             : "border-[#92400E]"
-          : "border-[#D1D5DB]"
+          : noSelected
+            ? "border-[#047857]"
+            : "border-[#D1D5DB]"
       }`}
     >
       <div className="flex items-start gap-3">
@@ -283,6 +286,7 @@ export function Step1SafetyCheck({
   acuteSwellingWarmth,
   vitalSignsDraft,
   vitalSignsErrors,
+  stepError,
   onChangeFever,
   onChangeNightPain,
   onChangeSwelling,
@@ -344,6 +348,17 @@ export function Step1SafetyCheck({
           {t(language, "client.wizard.step1.subtitle")}
         </p>
       </div>
+
+      {stepError && (
+        <div
+          id="checkin-step1-error"
+          data-testid="checkin-step1-error"
+          role="alert"
+          className="rounded-2xl border-2 border-[#991B1B] bg-[#FEF2F2] p-4 text-[1em] font-bold text-[#991B1B]"
+        >
+          {stepError}
+        </div>
+      )}
 
       <SafetyQuestionCard
         questionNumber={1}
@@ -457,7 +472,7 @@ export function Step1SafetyCheck({
                   step={1}
                   value={activeDraft.bp_systolic}
                   onChange={(e) => updateVitalField("bp_systolic", e.target.value)}
-                  placeholder="120"
+                  placeholder={language === "th" ? "เช่น 120" : "e.g. 120"}
                   className="min-h-[56px] w-full rounded-xl border-2 border-[#9CA3AF] bg-white px-4 py-3 text-[1.05em] font-semibold text-[#111827]"
                 />
               </div>
@@ -480,7 +495,7 @@ export function Step1SafetyCheck({
                   onChange={(e) =>
                     updateVitalField("bp_diastolic", e.target.value)
                   }
-                  placeholder="80"
+                  placeholder={language === "th" ? "เช่น 80" : "e.g. 80"}
                   className="min-h-[56px] w-full rounded-xl border-2 border-[#9CA3AF] bg-white px-4 py-3 text-[1.05em] font-semibold text-[#111827]"
                 />
               </div>
@@ -505,7 +520,7 @@ export function Step1SafetyCheck({
                   onChange={(e) =>
                     updateVitalField("heart_rate_bpm", e.target.value)
                   }
-                  placeholder="72"
+                  placeholder={language === "th" ? "เช่น 72" : "e.g. 72"}
                   className="min-h-[56px] w-full rounded-xl border-2 border-[#9CA3AF] bg-white px-4 py-3 text-[1.05em] font-semibold text-[#111827]"
                 />
               </div>
@@ -526,7 +541,7 @@ export function Step1SafetyCheck({
                   step={0.1}
                   value={activeDraft.temp_c}
                   onChange={(e) => updateVitalField("temp_c", e.target.value)}
-                  placeholder="36.6"
+                  placeholder={language === "th" ? "เช่น 36.6" : "e.g. 36.6"}
                   className="min-h-[56px] w-full rounded-xl border-2 border-[#9CA3AF] bg-white px-4 py-3 text-[1.05em] font-semibold text-[#111827]"
                 />
               </div>
@@ -549,7 +564,7 @@ export function Step1SafetyCheck({
                   step={1}
                   value={activeDraft.spo2_pct}
                   onChange={(e) => updateVitalField("spo2_pct", e.target.value)}
-                  placeholder="98"
+                  placeholder={language === "th" ? "เช่น 98" : "e.g. 98"}
                   className="min-h-[56px] w-full rounded-xl border-2 border-[#9CA3AF] bg-white px-4 py-3 text-[1.05em] font-semibold text-[#111827]"
                 />
               </div>
@@ -572,7 +587,7 @@ export function Step1SafetyCheck({
                   onChange={(e) =>
                     updateVitalField("resp_rate_bpm", e.target.value)
                   }
-                  placeholder="16"
+                  placeholder={language === "th" ? "เช่น 16" : "e.g. 16"}
                   className="min-h-[56px] w-full rounded-xl border-2 border-[#9CA3AF] bg-white px-4 py-3 text-[1.05em] font-semibold text-[#111827]"
                 />
               </div>

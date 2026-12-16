@@ -214,7 +214,7 @@ export const translations: Record<Language, Record<string, string>> = {
     "client.hep.dosage.freq": "ความถี่",
     "client.hep.stepsTitle": "วิธีฝึกทีละขั้นตอน",
     "client.hep.precautionTitle": "คำแนะนำความปลอดภัย",
-    "client.hep.markDone": "ทำเสร็จแล้ว ✓",
+    "client.hep.markDone": "แตะเมื่อทำเสร็จ",
     "client.hep.markedDone": "ทำเสร็จแล้ว ✓ (แตะเพื่อยกเลิก)",
     "client.hep.tierLabel": "ท่าฝึกความหนักระดับ {tier}",
 
@@ -573,7 +573,7 @@ export const translations: Record<Language, Record<string, string>> = {
     "client.hep.dosage.freq": "Frequency",
     "client.hep.stepsTitle": "Step-by-Step Instructions",
     "client.hep.precautionTitle": "Safety Guidance",
-    "client.hep.markDone": "Done ✓",
+    "client.hep.markDone": "Tap when done",
     "client.hep.markedDone": "Completed ✓ (Tap to undo)",
     "client.hep.tierLabel": "Exercise Tier {tier}",
 

@@ -12,6 +12,7 @@ import {
   DataRepositoryProvider,
   useDataRepository,
 } from "@knee-oa/shared-storage";
+import { LANG_STORAGE_KEY } from "@knee-oa/ui-tokens";
 import { DashboardModule } from "../modules/dashboard";
 import type { AppModuleConfig } from "../types";
 import { NewPatientModal } from "./NewPatientModal";
@@ -21,6 +22,13 @@ import { Sidebar } from "./Sidebar";
 
 afterEach(() => {
   cleanup();
+  if (typeof window !== "undefined") {
+    window.history.replaceState(null, "", "/");
+    window.localStorage.removeItem(LANG_STORAGE_KEY);
+  }
+  if (typeof document !== "undefined") {
+    document.documentElement.lang = "th";
+  }
 });
 
 describe("PT App URL routing helpers", () => {
@@ -119,7 +127,9 @@ describe("DashboardModule live triage queue", () => {
     expect(screen.getByTestId("pt-kpi-total").textContent).toContain("3");
     expect(screen.getByTestId("pt-kpi-lock").textContent).toContain("1");
     expect(screen.getByTestId("pt-kpi-refer").textContent).toContain("1");
+    expect(screen.getByTestId("pt-kpi-pending").textContent).toContain("0");
     expect(screen.getByTestId("pt-kpi-cleared").textContent).toContain("1");
+    expect(screen.getByTestId("pt-filter-PENDING_CHECKIN")).toBeTruthy();
     expect(
       screen.getByTestId("pt-triage-row-pat_pranee_02").textContent
     ).toContain("Acute Swelling");
@@ -499,22 +509,18 @@ describe("Full App shell integration", () => {
       );
     });
 
-    // 3. Dashboard Combobox: browse all via dropdown toggle button and pick Wichai
-    fireEvent.click(screen.getByTestId("pt-dashboard-patient-dropdown-btn"));
+    // 3. Dashboard has direct roster search input (without duplicate patient-switcher dropdown) & Edit row button
+    expect(screen.queryByTestId("pt-dashboard-patient-dropdown-btn")).toBeNull();
+    fireEvent.click(screen.getByTestId("btn-edit-pat_somchai_01"));
     await waitFor(() => {
-      expect(screen.getByTestId("pt-dashboard-patient-listbox")).toBeTruthy();
-      expect(
-        screen.getByTestId("pt-dashboard-option-pat_wichai_03")
-      ).toBeTruthy();
+      expect(screen.getByTestId("pt-patient-modal")).toBeTruthy();
     });
-    fireEvent.click(screen.getByTestId("pt-dashboard-option-pat_wichai_03"));
+    fireEvent.click(screen.getByRole("button", { name: /^(ปิด|Close)$/i }));
     await waitFor(() => {
-      expect(screen.getByTestId("pt-header-patient-name").textContent).toContain(
-        "คุณวิชัย มั่นคง"
-      );
+      expect(screen.queryByTestId("pt-patient-modal")).toBeNull();
     });
 
-    // 4. Dashboard Combobox typing English or Thai name filters roster cards
+    // 4. Dashboard direct input typing English or Thai name filters roster cards
     fireEvent.change(screen.getByTestId("pt-dashboard-search"), {
       target: { value: "Somchai" },
     });
@@ -524,7 +530,7 @@ describe("Full App shell integration", () => {
     repo.dispose();
   });
 
-  it("navigates to /exercises Exercise Library, filters Isolated vs Compound, and pins exercise for active patient", async () => {
+  it("navigates to /exercises Exercise Library, filters Isolated vs Compound, toggles mobile filters, and pins exercise for active patient", async () => {
     expect(parseLocationToRoute("/exercises", "").moduleId).toBe(
       "exercise-library"
     );
@@ -544,7 +550,15 @@ describe("Full App shell integration", () => {
 
     await waitFor(() => {
       expect(screen.getByTestId("exercise-library-module")).toBeTruthy();
+      expect(screen.getByTestId("btn-toggle-library-filters")).toBeTruthy();
     });
+
+    fireEvent.click(screen.getByTestId("btn-toggle-library-filters"));
+    expect(
+      screen
+        .getByTestId("btn-toggle-library-filters")
+        .getAttribute("aria-expanded")
+    ).toBe("true");
 
     // All 20 exercises render initially
     expect(
@@ -639,6 +653,211 @@ describe("Full App shell integration", () => {
     window.localStorage.removeItem("knee_oa_hep_theme_v1");
     repo.dispose();
   });
+
+  it("renders PT 404 view for unknown routes and returns cleanly to dashboard", async () => {
+    window.history.replaceState(null, "", "/unknown/sub/path");
+    const repo = createLocalDataRepository({
+      storageKey: `test_pt_404_${Date.now()}_${Math.random()}`,
+      enableDevBridge: false,
+    });
+
+    render(
+      <DataRepositoryProvider repository={repo}>
+        <App />
+      </DataRepositoryProvider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId("pt-404-view")).toBeTruthy();
+    });
+
+    const backBtn = document.getElementById("btn-pt-404-dashboard");
+    expect(backBtn).toBeTruthy();
+    fireEvent.click(backBtn!);
+
+    await waitFor(() => {
+      expect(screen.queryByTestId("pt-404-view")).toBeNull();
+      expect(window.location.pathname).toBe("/dashboard");
+    });
+
+    repo.dispose();
+  });
+
+  it("rewrites invalid patient URL via replaceState, shows fallback notice, and keeps search enabled", async () => {
+    window.history.replaceState(null, "", "/patients/does_not_exist_999/audit");
+    const repo = createLocalDataRepository({
+      storageKey: `test_pt_invalid_pid_${Date.now()}_${Math.random()}`,
+      enableDevBridge: false,
+    });
+
+    render(
+      <DataRepositoryProvider repository={repo}>
+        <App />
+      </DataRepositoryProvider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId("pt-invalid-patient-notice")).toBeTruthy();
+      expect(window.location.pathname).toBe("/patients/pat_somchai_01/audit");
+    });
+
+    const headerSearch = screen.getByTestId(
+      "pt-header-patient-search"
+    ) as HTMLInputElement;
+    expect(headerSearch.disabled).toBe(false);
+
+    repo.dispose();
+  });
+
+  it("persists PT language toggle in localStorage and syncs document.title", async () => {
+    window.localStorage.removeItem(LANG_STORAGE_KEY);
+    window.history.replaceState(null, "", "/dashboard");
+    const repo = createLocalDataRepository({
+      storageKey: `test_pt_lang_persist_${Date.now()}_${Math.random()}`,
+      enableDevBridge: false,
+    });
+
+    const { unmount } = render(
+      <DataRepositoryProvider repository={repo}>
+        <App />
+      </DataRepositoryProvider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId("pt-lang-toggle")).toBeTruthy();
+      expect(document.title).toBe("ระบบนักกายภาพบำบัด | Knee OA HEP");
+    });
+
+    fireEvent.click(screen.getByTestId("pt-lang-toggle"));
+    await waitFor(() => {
+      expect(window.localStorage.getItem(LANG_STORAGE_KEY)).toBe("en");
+      expect(document.documentElement.lang).toBe("en");
+      expect(document.title).toBe("PT Clinical Portal — Knee OA HEP");
+    });
+
+    unmount();
+
+    render(
+      <DataRepositoryProvider repository={repo}>
+        <App />
+      </DataRepositoryProvider>
+    );
+
+    await waitFor(() => {
+      expect(document.documentElement.lang).toBe("en");
+      expect(document.title).toBe("PT Clinical Portal — Knee OA HEP");
+    });
+
+    repo.dispose();
+  });
+
+  it("validates NewPatientModal (age 150, bad phone, malformed Thai), clears error on change, supports custom HN, and edits profile via header button", async () => {
+    window.history.replaceState(null, "", "/dashboard");
+    const repo = createLocalDataRepository({
+      storageKey: `test_pt_modal_val_edit_${Date.now()}_${Math.random()}`,
+      enableDevBridge: false,
+    });
+
+    render(
+      <DataRepositoryProvider repository={repo}>
+        <App />
+      </DataRepositoryProvider>
+    );
+
+    await waitFor(() => {
+      expect(document.getElementById("pt-edit-patient-btn")).toBeTruthy();
+    });
+
+    // 1. Open Edit Profile modal via #pt-edit-patient-btn and update name
+    fireEvent.click(document.getElementById("pt-edit-patient-btn")!);
+    await waitFor(() => {
+      expect(screen.getByTestId("pt-patient-modal")).toBeTruthy();
+    });
+
+    const nameThEditInput = document.getElementById(
+      "new-patient-name-th"
+    ) as HTMLInputElement;
+    const nameEnEditInput = document.getElementById(
+      "new-patient-name-en"
+    ) as HTMLInputElement;
+    fireEvent.change(nameThEditInput, {
+      target: { value: "คุณสมชาย แก้ไขแล้ว" },
+    });
+    fireEvent.change(nameEnEditInput, {
+      target: { value: "Somchai Updated" },
+    });
+    fireEvent.click(screen.getByTestId("pt-modal-create-submit"));
+
+    await waitFor(async () => {
+      expect(screen.queryByTestId("pt-patient-modal")).toBeNull();
+      expect(screen.getByTestId("pt-header-patient-name").textContent).toContain(
+        "คุณสมชาย แก้ไขแล้ว"
+      );
+      const updatedList = await repo.listPatients();
+      const updated = updatedList.find((p) => p.patient_id === "pat_somchai_01");
+      expect(updated?.full_name_en).toBe("Somchai Updated");
+    });
+
+    // 2. Open Create Patient modal and verify validation guards + custom HN
+    fireEvent.click(screen.getByTestId("pt-new-patient-btn"));
+    await waitFor(() => {
+      expect(screen.getByTestId("pt-patient-modal")).toBeTruthy();
+    });
+
+    const nameThInput = document.getElementById(
+      "new-patient-name-th"
+    ) as HTMLInputElement;
+    const ageInput = document.getElementById(
+      "new-patient-age"
+    ) as HTMLInputElement;
+    const phoneInput = document.getElementById(
+      "new-patient-phone"
+    ) as HTMLInputElement;
+    const hnInput = document.getElementById(
+      "new-patient-hn"
+    ) as HTMLInputElement;
+
+    // Reject malformed Thai marks "ฺฺBB"
+    fireEvent.change(nameThInput, { target: { value: "ฺฺBB" } });
+    fireEvent.click(screen.getByTestId("pt-modal-create-submit"));
+    await waitFor(() => {
+      expect(screen.getByTestId("pt-modal-error-alert")).toBeTruthy();
+    });
+
+    // Editing any field clears the alert
+    fireEvent.change(nameThInput, { target: { value: "คุณอารี ดีมาก" } });
+    expect(screen.queryByTestId("pt-modal-error-alert")).toBeNull();
+
+    // Reject age 150
+    fireEvent.change(ageInput, { target: { value: "150" } });
+    fireEvent.click(screen.getByTestId("pt-modal-create-submit"));
+    await waitFor(() => {
+      expect(screen.getByTestId("pt-modal-error-alert")).toBeTruthy();
+    });
+
+    // Fix age and enter invalid phone "123"
+    fireEvent.change(ageInput, { target: { value: "66" } });
+    expect(screen.queryByTestId("pt-modal-error-alert")).toBeNull();
+    fireEvent.change(phoneInput, { target: { value: "123" } });
+    fireEvent.click(screen.getByTestId("pt-modal-create-submit"));
+    await waitFor(() => {
+      expect(screen.getByTestId("pt-modal-error-alert")).toBeTruthy();
+    });
+
+    // Fix phone, provide custom HN "HN-2026-88", and submit cleanly
+    fireEvent.change(phoneInput, { target: { value: "089-111-2222" } });
+    fireEvent.change(hnInput, { target: { value: "HN-2026-88" } });
+    fireEvent.click(screen.getByTestId("pt-modal-create-submit"));
+
+    await waitFor(async () => {
+      expect(screen.queryByTestId("pt-patient-modal")).toBeNull();
+      const patients = await repo.listPatients();
+      expect(patients.some((p) => p.patient_id === "HN-2026-88")).toBe(true);
+    });
+
+    repo.dispose();
+  });
 });
+
 
 

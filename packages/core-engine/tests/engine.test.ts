@@ -568,6 +568,12 @@ describe("Blank-Safe Resolution & PT Absolute Exercise Overrides", () => {
     expect(manualRes.recommended_exercises[0].dosage_badges.reps_th).toBe(
       "15 ครั้ง (PT กำหนด)"
     );
+    expect(manualRes.recommended_exercises[0].dosage_badges.reps_en).toBe(
+      "15 reps (PT prescribed)"
+    );
+    expect(manualRes.recommended_exercises[0].dosage_badges.sets_en).toBe(
+      "3 sets"
+    );
     expect(manualRes.recommended_exercises[0].precaution_th).toContain(
       "จับราวจับสองมือทุกครั้ง"
     );
@@ -719,5 +725,18 @@ describe("Client Daily Vital Signs Safety Precedence & Other Deformity", () => {
         p.includes("Marked patellar maltracking")
       )
     ).toBe(true);
+  });
+
+  it("keeps feature_vector.pt_nprs null when checkIn is null so pending reports do not fabricate 0/10 pain", () => {
+    const res = evaluateKneeOAHEP(
+      makeBaseline({ max_allowed_tier: 2, pt_mmt_quad: 3 }),
+      null
+    );
+    expect(res.status).toBe("CLEARED");
+    expect(res.feature_vector.pt_nprs).toBeNull();
+    expect(res.decision_path[0]?.feature).toBe("pt_nprs");
+    expect(res.decision_path[0]?.was_missing).toBe(true);
+    expect(res.decision_path[0]?.actual_value).toBeNull();
+    expect(res.recommended_exercises.every((ex) => ex.tier <= 2)).toBe(true);
   });
 });

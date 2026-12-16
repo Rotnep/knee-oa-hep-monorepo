@@ -43,6 +43,7 @@ export type {
   PTExerciseDosageOverride,
   PTAbsoluteOrders,
   PTBaselineAssessment,
+  AssessmentHistoryEntry,
   ClientDailyCheckIn,
   DosageBadges,
   ExerciseDetail,

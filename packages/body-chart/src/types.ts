@@ -41,6 +41,8 @@ export interface PTBodyChartProps {
   findings: ClinicalZoneFinding[];
   onChange: (findings: ClinicalZoneFinding[]) => void;
   language?: "th" | "en";
+  hideSideSelector?: boolean;
+  hideFindingsList?: boolean;
 }
 
 export interface ConditionPlugin {

@@ -282,8 +282,20 @@ function KneeViewsSvg({
     align: "left" | "right"
   ) => {
     const isMedial = sideType === "medial";
-    const thText = isMedial ? "ด้านใน" : "ด้านนอก";
-    const enText = isMedial ? "(Medial)" : "(Lateral)";
+    const primaryText =
+      language === "th"
+        ? isMedial
+          ? "ด้านใน"
+          : "ด้านนอก"
+        : isMedial
+          ? "Medial"
+          : "Lateral";
+    const subText =
+      language === "th" && mode === "pt"
+        ? isMedial
+          ? "(Medial)"
+          : "(Lateral)"
+        : null;
     const badgeColor = isMedial ? "#0F766E" : "#475569";
     const badgeBg = isMedial ? "#F0FDFA" : "#F8FAFC";
     const badgeBorder = isMedial ? "#99F6E4" : "#CBD5E1";
@@ -303,9 +315,9 @@ function KneeViewsSvg({
         />
         <rect
           x={x - 32}
-          y={127}
+          y={subText ? 127 : 132}
           width={64}
-          height={42}
+          height={subText ? 42 : 32}
           rx={8}
           fill={badgeBg}
           stroke={badgeBorder}
@@ -313,24 +325,26 @@ function KneeViewsSvg({
         />
         <text
           x={x}
-          y={144}
+          y={subText ? 144 : 152}
           textAnchor="middle"
           fontSize="12"
           fontWeight="700"
           fill={badgeColor}
         >
-          {thText}
+          {primaryText}
         </text>
-        <text
-          x={x}
-          y={160}
-          textAnchor="middle"
-          fontSize="10.5"
-          fontWeight="600"
-          fill="#334155"
-        >
-          {enText}
-        </text>
+        {subText ? (
+          <text
+            x={x}
+            y={160}
+            textAnchor="middle"
+            fontSize="10.5"
+            fontWeight="600"
+            fill="#334155"
+          >
+            {subText}
+          </text>
+        ) : null}
       </g>
     );
   };
@@ -365,6 +379,19 @@ function KneeViewsSvg({
         ? "มุมมองมาตรฐาน (เข่าขวา)"
         : "Standard Knee View (Right)";
 
+  const anteriorHeading =
+    language === "th"
+      ? mode === "client"
+        ? "ด้านหน้าเข่า"
+        : "ด้านหน้าเข่า (Anterior)"
+      : "Anterior (Front)";
+  const posteriorHeading =
+    language === "th"
+      ? mode === "client"
+        ? "ด้านหลังเข่า"
+        : "ด้านหลังเข่า (Posterior)"
+      : "Posterior (Back)";
+
   return (
     <div
       className="flex flex-col gap-3"
@@ -394,7 +421,7 @@ function KneeViewsSvg({
               : "bg-white text-[#1E293B] hover:bg-slate-50"
           }`}
         >
-          {language === "th" ? "ด้านหน้าเข่า (Anterior)" : "Anterior (Front)"}
+          {anteriorHeading}
         </button>
 
         <button
@@ -411,7 +438,7 @@ function KneeViewsSvg({
               : "bg-white text-[#1E293B] hover:bg-slate-50"
           }`}
         >
-          {language === "th" ? "ด้านหลังเข่า (Posterior)" : "Posterior (Back)"}
+          {posteriorHeading}
         </button>
       </div>
 
@@ -434,7 +461,7 @@ function KneeViewsSvg({
               className="font-bold text-slate-900"
               style={{ fontSize: mode === "client" ? "18px" : "14px" }}
             >
-              หน้าเข่า / Anterior
+              {anteriorHeading}
             </span>
             <span className="text-xs text-slate-600">
               {language === "th" ? "มองจากด้านหน้า" : "Front View"}
@@ -454,8 +481,10 @@ function KneeViewsSvg({
         <svg
           viewBox="0 0 280 300"
           className="w-full h-auto max-h-[300px] select-none"
-          role="img"
-          aria-label="Anterior knee diagram / แผนภาพหน้าเข่า"
+          role="group"
+          aria-label={
+            language === "th" ? "แผนภาพด้านหน้าเข่า" : "Anterior knee diagram"
+          }
         >
           {/* Bilateral echo contour when Bilateral selected in PT mode */}
           {isBilateral && (
@@ -574,8 +603,8 @@ function KneeViewsSvg({
             role="button"
             tabIndex={0}
             aria-pressed={antLeftApp.active}
-            aria-label={`${getZoneLabel(anteriorLeftZone, language)} (${anteriorLeftZone})`}
-            style={{ cursor: "pointer", outline: "none" }}
+            aria-label={getZoneLabel(anteriorLeftZone, language)}
+            className="cursor-pointer focus:outline-2 focus:outline-[#0F766E]"
             onClick={() => onZoneSelect(anteriorLeftZone)}
             onKeyDown={(e) =>
               handleSvgKeyDown(e, () => onZoneSelect(anteriorLeftZone))
@@ -613,8 +642,8 @@ function KneeViewsSvg({
             role="button"
             tabIndex={0}
             aria-pressed={antRightApp.active}
-            aria-label={`${getZoneLabel(anteriorRightZone, language)} (${anteriorRightZone})`}
-            style={{ cursor: "pointer", outline: "none" }}
+            aria-label={getZoneLabel(anteriorRightZone, language)}
+            className="cursor-pointer focus:outline-2 focus:outline-[#0F766E]"
             onClick={() => onZoneSelect(anteriorRightZone)}
             onKeyDown={(e) =>
               handleSvgKeyDown(e, () => onZoneSelect(anteriorRightZone))
@@ -652,8 +681,8 @@ function KneeViewsSvg({
             role="button"
             tabIndex={0}
             aria-pressed={anteriorApp.active}
-            aria-label={`${getZoneLabel("anterior", language)} (anterior)`}
-            style={{ cursor: "pointer", outline: "none" }}
+            aria-label={getZoneLabel("anterior", language)}
+            className="cursor-pointer focus:outline-2 focus:outline-[#0F766E]"
             onClick={() => onZoneSelect("anterior")}
             onKeyDown={(e) => handleSvgKeyDown(e, () => onZoneSelect("anterior"))}
           >
@@ -715,7 +744,7 @@ function KneeViewsSvg({
               className="font-bold text-slate-900"
               style={{ fontSize: mode === "client" ? "18px" : "14px" }}
             >
-              หลังเข่า / Posterior
+              {posteriorHeading}
             </span>
             <span className="text-xs text-slate-600">
               {language === "th" ? "มองจากด้านหลัง" : "Back View"}
@@ -735,8 +764,10 @@ function KneeViewsSvg({
         <svg
           viewBox="0 0 280 300"
           className="w-full h-auto max-h-[300px] select-none"
-          role="img"
-          aria-label="Posterior knee diagram / แผนภาพหลังเข่า"
+          role="group"
+          aria-label={
+            language === "th" ? "แผนภาพด้านหลังเข่า" : "Posterior knee diagram"
+          }
         >
           {isBilateral && (
             <path
@@ -843,8 +874,12 @@ function KneeViewsSvg({
             role="button"
             tabIndex={0}
             aria-pressed={postLeftApp.active}
-            aria-label={`${getZoneLabel(posteriorLeftZone, language)} (${posteriorLeftZone}, posterior view)`}
-            style={{ cursor: "pointer", outline: "none" }}
+            aria-label={
+              language === "th"
+                ? `${getZoneLabel(posteriorLeftZone, "th")} (ด้านหลัง)`
+                : `${getZoneLabel(posteriorLeftZone, "en")} (Posterior view)`
+            }
+            className="cursor-pointer focus:outline-2 focus:outline-[#0F766E]"
             onClick={() => onZoneSelect(posteriorLeftZone)}
             onKeyDown={(e) =>
               handleSvgKeyDown(e, () => onZoneSelect(posteriorLeftZone))
@@ -882,8 +917,12 @@ function KneeViewsSvg({
             role="button"
             tabIndex={0}
             aria-pressed={postRightApp.active}
-            aria-label={`${getZoneLabel(posteriorRightZone, language)} (${posteriorRightZone}, posterior view)`}
-            style={{ cursor: "pointer", outline: "none" }}
+            aria-label={
+              language === "th"
+                ? `${getZoneLabel(posteriorRightZone, "th")} (ด้านหลัง)`
+                : `${getZoneLabel(posteriorRightZone, "en")} (Posterior view)`
+            }
+            className="cursor-pointer focus:outline-2 focus:outline-[#0F766E]"
             onClick={() => onZoneSelect(posteriorRightZone)}
             onKeyDown={(e) =>
               handleSvgKeyDown(e, () => onZoneSelect(posteriorRightZone))
@@ -921,8 +960,8 @@ function KneeViewsSvg({
             role="button"
             tabIndex={0}
             aria-pressed={posteriorApp.active}
-            aria-label={`${getZoneLabel("posterior", language)} (posterior)`}
-            style={{ cursor: "pointer", outline: "none" }}
+            aria-label={getZoneLabel("posterior", language)}
+            className="cursor-pointer focus:outline-2 focus:outline-[#0F766E]"
             onClick={() => onZoneSelect("posterior")}
             onKeyDown={(e) =>
               handleSvgKeyDown(e, () => onZoneSelect("posterior"))
@@ -1072,9 +1111,7 @@ function ClientKneeChartInner({
           {diffuseActive ? <Check size={16} strokeWidth={3} /> : null}
         </span>
         <span>
-          {language === "th"
-            ? "ปวดทั่วทั้งเข่า / Diffuse (All Over)"
-            : "Diffuse (All Over) / ปวดทั่วทั้งเข่า"}
+          {language === "th" ? "ปวดทั่วทั้งเข่า" : "Diffuse (All Over)"}
         </span>
       </button>
 
@@ -1131,7 +1168,7 @@ function ClientKneeChartInner({
         </div>
 
         <div className="flex flex-col gap-3">
-          {KNEE_ZONES.map((zone) => {
+          {KNEE_ZONES.filter((zone) => zone.id !== "diffuse").map((zone) => {
             const active = selectedSet.has(zone.id);
             const label = language === "th" ? zone.label_th : zone.label_en;
             return (
@@ -1215,6 +1252,8 @@ function PTKneeChartInner({
   findings,
   onChange,
   language = "en",
+  hideSideSelector = false,
+  hideFindingsList = false,
 }: PTBodyChartProps): React.JSX.Element {
   const [activeZone, setActiveZone] = React.useState<KneeZone | null>(null);
   const [findingSide, setFindingSide] =
@@ -1346,41 +1385,47 @@ function PTKneeChartInner({
   return (
     <div className="flex flex-col gap-3 text-slate-900">
       {/* Top Bar: Left / Right / Bilateral Side Selector */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 p-2.5">
-        <span className="text-xs font-semibold uppercase tracking-wide text-slate-600">
-          {language === "th" ? "ข้างที่มีอาการ (Affected Knee)" : "Affected Side"}
-        </span>
-        <div
-          className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5"
-          role="group"
-          aria-label="Affected knee side"
-        >
-          {(["left", "right", "bilateral"] as AffectedSide[]).map((side) => {
-            const active = affectedSide === side;
-            return (
-              <button
-                key={side}
-                id={`pt-side-btn-${side}`}
-                type="button"
-                aria-pressed={active}
-                onClick={() => onAffectedSideChange?.(side)}
-                className="rounded-md px-3 py-1.5 text-xs font-semibold transition-colors"
-                style={{
-                  backgroundColor: active ? "#0D9488" : "transparent",
-                  color: active ? "#FFFFFF" : "#334155",
-                }}
-              >
-                {language === "th" ? SIDE_LABELS[side].th : SIDE_LABELS[side].en}
-              </button>
-            );
-          })}
+      {!hideSideSelector ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 p-2.5">
+          <span className="text-xs font-semibold uppercase tracking-wide text-slate-600">
+            {language === "th" ? "ข้างที่มีอาการ (Affected Knee)" : "Affected Side"}
+          </span>
+          <div
+            className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5"
+            role="group"
+            aria-label={
+              language === "th" ? "ข้างเข่าที่มีอาการ" : "Affected knee side"
+            }
+          >
+            {(["left", "right", "bilateral"] as AffectedSide[]).map((side) => {
+              const active = affectedSide === side;
+              return (
+                <button
+                  key={side}
+                  id={`pt-side-btn-${side}`}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => onAffectedSideChange?.(side)}
+                  className="rounded-md px-3 py-1.5 text-xs font-semibold transition-colors"
+                  style={{
+                    backgroundColor: active ? "#0D9488" : "transparent",
+                    color: active ? "#FFFFFF" : "#334155",
+                  }}
+                >
+                  {language === "th" ? SIDE_LABELS[side].th : SIDE_LABELS[side].en}
+                </button>
+              );
+            })}
+          </div>
         </div>
-      </div>
+      ) : null}
 
       {/* Color-Coded Legend Badges */}
       <div
         className="flex flex-wrap items-center gap-1.5"
-        aria-label="Clinical finding legend"
+        aria-label={
+          language === "th" ? "สัญลักษณ์อาการทางคลินิก" : "Clinical finding legend"
+        }
       >
         {FINDING_ORDER.map((key) => {
           const meta = FINDING_META[key];
@@ -1472,16 +1517,18 @@ function PTKneeChartInner({
                   ? `บันทึกอาการ: ${getZoneLabel(activeZone, "th")}`
                   : `Tag Zone: ${getZoneLabel(activeZone, "en")}`}
               </span>
-              <span className="text-xs text-slate-500">
-                ({ZONE_MAP[activeZone]?.label_th} / {ZONE_MAP[activeZone]?.label_en})
-              </span>
+              {language === "th" && ZONE_MAP[activeZone]?.label_en ? (
+                <span className="text-xs text-slate-500">
+                  ({ZONE_MAP[activeZone]?.label_en})
+                </span>
+              ) : null}
             </div>
 
             <div className="flex items-center gap-1.5">
               {affectedSide === "bilateral" ? (
                 <div
                   className="inline-flex rounded-md border border-slate-300 bg-white p-0.5"
-                  aria-label="Finding side"
+                  aria-label={language === "th" ? "ข้างที่พบอาการ" : "Finding side"}
                 >
                   {(["left", "right", "bilateral"] as AffectedSide[]).map(
                     (s) => (
@@ -1525,7 +1572,11 @@ function PTKneeChartInner({
               )}
               <button
                 type="button"
-                aria-label="Close zone tagger"
+                aria-label={
+                  language === "th"
+                    ? "ปิดหน้าต่างบันทึกอาการ"
+                    : "Close zone tagger"
+                }
                 onClick={() => setActiveZone(null)}
                 className="rounded p-1 text-slate-500 hover:bg-slate-200"
               >
@@ -1623,7 +1674,7 @@ function PTKneeChartInner({
       )}
 
       {/* Structured Findings List */}
-      {findings.length > 0 ? (
+      {!hideFindingsList && findings.length > 0 ? (
         <div className="flex flex-col gap-1.5 rounded-xl border border-slate-200 bg-white p-2.5">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-slate-700">
@@ -1681,7 +1732,11 @@ function PTKneeChartInner({
                   <button
                     id={`pt-remove-finding-${idx}`}
                     type="button"
-                    aria-label={`Remove ${finding.zone} ${finding.finding_type}`}
+                    aria-label={
+                      language === "th"
+                        ? `ลบอาการ ${getZoneLabel(finding.zone, "th")} ${meta.short_th}`
+                        : `Remove ${getZoneLabel(finding.zone, "en")} ${meta.short_en}`
+                    }
                     onClick={() => removeFindingAt(idx)}
                     className="ml-0.5 rounded-full p-0.5 hover:bg-black/10"
                   >

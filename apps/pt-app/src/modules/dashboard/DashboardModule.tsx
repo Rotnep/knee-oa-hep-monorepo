@@ -4,10 +4,14 @@ import {
   AlertTriangle,
   CheckCircle2,
   ClipboardCheck,
+  Clock,
   GitBranch,
+  Pencil,
+  Search,
   ShieldAlert,
   Trash2,
   Users,
+  X,
 } from "lucide-react";
 import { getConditionPlugin } from "@knee-oa/body-chart";
 import type { AffectedSide } from "@knee-oa/core-engine";
@@ -23,7 +27,6 @@ import {
   type Language,
   type PatientStatusKey,
 } from "@knee-oa/ui-tokens";
-import { PatientSearchCombobox } from "../../components/PatientSearchCombobox";
 import {
   AcuteSwellingBadge,
   ClinicalBaselineBadges,
@@ -36,7 +39,12 @@ import {
   formatSafetyTriggerFactor,
 } from "../../utils/clinicalFormatters";
 
-type StatusFilter = "ALL" | "LOCK_HEP" | "REFER_PT_REASSESS" | "CLEARED";
+type StatusFilter =
+  | "ALL"
+  | "LOCK_HEP"
+  | "REFER_PT_REASSESS"
+  | "PENDING_CHECKIN"
+  | "CLEARED";
 
 const STATUS_PRIORITY: Record<PatientStatusKey, number> = {
   LOCK_HEP: 0,
@@ -80,6 +88,7 @@ export function DashboardModule({
   activePatientId,
   onSelectPatient,
   onNavigate,
+  onEditPatient,
   language,
 }: PTModuleProps): React.ReactElement {
   const { listPatientOverviews, deletePatient, revision } = useDataRepository();
@@ -145,16 +154,19 @@ export function DashboardModule({
   const counts = React.useMemo(() => {
     let lock = 0;
     let refer = 0;
+    let pending = 0;
     let cleared = 0;
     for (const ov of overviews) {
       if (ov.latestStatus === "LOCK_HEP") lock += 1;
       else if (ov.latestStatus === "REFER_PT_REASSESS") refer += 1;
       else if (ov.latestStatus === "CLEARED") cleared += 1;
+      else pending += 1;
     }
     return {
       total: overviews.length,
       lock,
       refer,
+      pending,
       cleared,
     };
   }, [overviews]);
@@ -223,6 +235,12 @@ export function DashboardModule({
       activeClass: "bg-[#D97706] text-white border-[#D97706]",
     },
     {
+      key: "PENDING_CHECKIN",
+      label: language === "th" ? "รอเช็กอาการวันนี้" : "Pending Check-In",
+      count: counts.pending,
+      activeClass: "bg-[#475569] text-white border-[#475569]",
+    },
+    {
       key: "CLEARED",
       label: language === "th" ? "พร้อมออกกำลังกาย" : "Cleared",
       count: counts.cleared,
@@ -242,16 +260,16 @@ export function DashboardModule({
         </p>
       </div>
 
-      {/* Paired 2x2 Summary Badges (Vertical-first compact pairing) */}
+      {/* Summary KPI Cards (sub-counts sum to Total) */}
       <section
         aria-label={language === "th" ? "สรุปสถานะผู้ป่วยในคลินิก" : "Clinic Summary"}
-        className="grid grid-cols-2 gap-2.5 sm:gap-3.5 xl:grid-cols-4 xl:gap-4"
+        className="grid grid-cols-2 gap-2.5 sm:gap-3.5 md:grid-cols-3 xl:grid-cols-5 xl:gap-4"
       >
         <button
           type="button"
           data-testid="pt-kpi-total"
           onClick={() => setStatusFilter("ALL")}
-          className={`flex items-start justify-between rounded-xl border bg-white p-3.5 sm:p-4 text-left shadow-2xs hover:border-slate-300 ${
+          className={`flex items-start justify-between rounded-xl border bg-white p-3.5 sm:p-4 text-left shadow-2xs hover:border-slate-300 cursor-pointer ${
             statusFilter === "ALL"
               ? "border-[#0D9488] ring-1 ring-[#0D9488]/20"
               : "border-[#E2E8F0]"
@@ -279,7 +297,7 @@ export function DashboardModule({
           onClick={() =>
             setStatusFilter((prev) => (prev === "CLEARED" ? "ALL" : "CLEARED"))
           }
-          className={`flex items-start justify-between rounded-xl border bg-white p-3.5 sm:p-4 text-left shadow-2xs hover:border-[#6EE7B7] ${
+          className={`flex items-start justify-between rounded-xl border bg-white p-3.5 sm:p-4 text-left shadow-2xs hover:border-[#6EE7B7] cursor-pointer ${
             statusFilter === "CLEARED"
               ? "border-[#059669] ring-1 ring-[#059669]/25"
               : "border-[#E2E8F0]"
@@ -309,7 +327,7 @@ export function DashboardModule({
           onClick={() =>
             setStatusFilter((prev) => (prev === "LOCK_HEP" ? "ALL" : "LOCK_HEP"))
           }
-          className={`flex items-start justify-between rounded-xl border bg-white p-3.5 sm:p-4 text-left shadow-2xs hover:border-[#FCA5A5] ${
+          className={`flex items-start justify-between rounded-xl border bg-white p-3.5 sm:p-4 text-left shadow-2xs hover:border-[#FCA5A5] cursor-pointer ${
             statusFilter === "LOCK_HEP"
               ? "border-[#DC2626] ring-1 ring-[#DC2626]/25"
               : "border-[#E2E8F0]"
@@ -341,7 +359,7 @@ export function DashboardModule({
               prev === "REFER_PT_REASSESS" ? "ALL" : "REFER_PT_REASSESS"
             )
           }
-          className={`flex items-start justify-between rounded-xl border bg-white p-3.5 sm:p-4 text-left shadow-2xs hover:border-[#FCD34D] ${
+          className={`flex items-start justify-between rounded-xl border bg-white p-3.5 sm:p-4 text-left shadow-2xs hover:border-[#FCD34D] cursor-pointer ${
             statusFilter === "REFER_PT_REASSESS"
               ? "border-[#D97706] ring-1 ring-[#D97706]/25"
               : "border-[#E2E8F0]"
@@ -364,11 +382,42 @@ export function DashboardModule({
             <AlertTriangle className="h-4 w-4" />
           </div>
         </button>
+
+        <button
+          type="button"
+          data-testid="pt-kpi-pending"
+          onClick={() =>
+            setStatusFilter((prev) =>
+              prev === "PENDING_CHECKIN" ? "ALL" : "PENDING_CHECKIN"
+            )
+          }
+          className={`flex items-start justify-between rounded-xl border bg-white p-3.5 sm:p-4 text-left shadow-2xs hover:border-slate-300 cursor-pointer col-span-2 md:col-span-1 ${
+            statusFilter === "PENDING_CHECKIN"
+              ? "border-[#475569] ring-1 ring-[#475569]/25"
+              : "border-[#E2E8F0]"
+          }`}
+        >
+          <div className="min-w-0">
+            <div className="text-xs font-semibold text-[#475569]">
+              {language === "th" ? "รอเช็กอาการ" : "Pending Check-In"}
+            </div>
+            <div className="mt-1.5 text-2xl font-bold tabular-nums text-[#334155]">
+              {counts.pending}
+            </div>
+            <div className="mt-0.5 text-xs text-[#475569]">
+              {language === "th"
+                ? "ยังไม่ได้ส่งบันทึกอาการ"
+                : "Awaiting daily check-in"}
+            </div>
+          </div>
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-[#475569]">
+            <Clock className="h-4 w-4" />
+          </div>
+        </button>
       </section>
 
-      {/* Searchable Combobox + Filter Toolbar + Vertical Patient Cards */}
+      {/* Search Toolbar + Filter Pills + Vertical Patient Cards */}
       <section className="rounded-xl border border-[#E2E8F0] bg-white p-4 shadow-2xs lg:p-5 space-y-4">
-        {/* Vertical-first Search & Filter Controls */}
         <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between lg:gap-6 border-b border-[#E2E8F0] pb-4">
           <div className="w-full lg:max-w-md">
             <label
@@ -376,24 +425,36 @@ export function DashboardModule({
               className="mb-1.5 block text-xs font-semibold text-[#475569]"
             >
               {language === "th"
-                ? "ค้นหาชื่อผู้ป่วย หรือเปิดรายชื่อทั้งหมด"
-                : "Search patient name or browse directory"}
+                ? "กรองรายชื่อผู้ป่วยในตารางดูแล"
+                : "Filter triage roster"}
             </label>
-            <PatientSearchCombobox
-              overviews={overviews}
-              activePatientId={activePatientId}
-              onSelectPatient={(pid) => onSelectPatient(pid)}
-              language={language}
-              mode="filter"
-              query={searchQuery}
-              onQueryChange={setSearchQuery}
-              inputId="pt-dashboard-search"
-              inputTestId="pt-dashboard-search"
-              toggleTestId="pt-dashboard-patient-dropdown-btn"
-              listboxTestId="pt-dashboard-patient-listbox"
-              optionTestIdPrefix="pt-dashboard-option"
-              placeholder={t(language, "pt.dashboard.searchPlaceholder")}
-            />
+            <div className="relative flex items-center">
+              <Search
+                aria-hidden="true"
+                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+              />
+              <input
+                id="pt-dashboard-search"
+                data-testid="pt-dashboard-search"
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={t(language, "pt.dashboard.searchPlaceholder")}
+                className="w-full rounded-lg border border-[#CBD5E1] bg-white py-2 pl-9 pr-9 text-[13px] font-medium text-[#0F172A] placeholder:font-normal placeholder:text-slate-400 focus:border-[#0D9488] focus:outline-none"
+              />
+              {searchQuery.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery("")}
+                  aria-label={
+                    language === "th" ? "ล้างคำค้นหา" : "Clear search filter"
+                  }
+                  className="absolute right-2 rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
           </div>
 
           <div
@@ -434,8 +495,32 @@ export function DashboardModule({
 
         {/* Vertical Patient Triage Card List */}
         {loading ? (
-          <div className="p-8 text-center text-sm text-[#475569]">
-            {t(language, "common.loading")}
+          <div
+            role="status"
+            aria-busy="true"
+            aria-label={t(language, "common.loading")}
+            data-testid="pt-dashboard-skeleton"
+            className="space-y-3"
+          >
+            {[0, 1, 2].map((idx) => (
+              <div
+                key={idx}
+                className="animate-pulse rounded-xl border border-[#E2E8F0] bg-slate-50/70 p-4 space-y-3"
+              >
+                <div className="flex items-center justify-between gap-4">
+                  <div className="space-y-2 flex-1">
+                    <div className="h-4 w-48 rounded bg-slate-200" />
+                    <div className="h-3 w-32 rounded bg-slate-200" />
+                  </div>
+                  <div className="h-6 w-24 rounded-full bg-slate-200" />
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  <div className="h-8 rounded bg-slate-200" />
+                  <div className="h-8 rounded bg-slate-200" />
+                  <div className="h-8 rounded bg-slate-200" />
+                </div>
+              </div>
+            ))}
           </div>
         ) : filteredOverviews.length === 0 ? (
           <div className="p-10 text-center space-y-3">
@@ -682,6 +767,18 @@ export function DashboardModule({
                             : "Prescription Report"}
                         </span>
                       </button>
+
+                      {onEditPatient && (
+                        <button
+                          type="button"
+                          data-testid={`btn-edit-${patient.patient_id}`}
+                          onClick={() => onEditPatient(patient)}
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-white px-3 py-1.5 text-xs font-medium text-[#0F172A] hover:bg-slate-50 cursor-pointer"
+                        >
+                          <Pencil className="h-3.5 w-3.5 shrink-0 text-[#475569]" />
+                          <span>{language === "th" ? "แก้ไข" : "Edit"}</span>
+                        </button>
+                      )}
                     </div>
 
                     <button

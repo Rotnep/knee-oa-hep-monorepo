@@ -347,4 +347,165 @@ describe("DecisionAuditModule", () => {
 
     repo.dispose();
   });
+
+  it("does not fabricate 0/10 pain or show 'Simulated' when a patient has no daily check-in yet", async () => {
+    const repo = createLocalDataRepository({
+      storageKey: makeStorageKey("no_checkin"),
+      enableDevBridge: false,
+    });
+
+    const pat = await repo.createPatient({
+      full_name_th: "คุณรอเช็กอิน ทดสอบ",
+      full_name_en: "No CheckIn Patient",
+      age: 63,
+    });
+    await repo.savePTBaseline({
+      patient_id: pat.patient_id,
+      max_allowed_tier: 2,
+    });
+
+    const { container, rerender } = render(
+      <DataRepositoryProvider repository={repo}>
+        <DecisionAuditModule
+          activePatientId={pat.patient_id}
+          onSelectPatient={vi.fn()}
+          onNavigate={vi.fn()}
+          language="en"
+        />
+      </DataRepositoryProvider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId("decision-step-node_0")).toBeInTheDocument();
+    });
+
+    const node0 = screen.getByTestId("decision-step-node_0");
+    expect(node0).toHaveTextContent("No pain score recorded today");
+    expect(node0.textContent).not.toContain("0/10");
+
+    const safetyPanel = screen.getByTestId("stage1-safety-gate-panel");
+    expect(safetyPanel).toHaveTextContent("Pending Check-In");
+    expect(safetyPanel.textContent).not.toContain("Simulated");
+    expect(container.textContent).not.toMatch(ZERO_CODE_REGEX);
+
+    rerender(
+      <DataRepositoryProvider repository={repo}>
+        <DecisionAuditModule
+          activePatientId={pat.patient_id}
+          onSelectPatient={vi.fn()}
+          onNavigate={vi.fn()}
+          language="th"
+        />
+      </DataRepositoryProvider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId("decision-step-node_0")).toHaveTextContent(
+        "ยังไม่ได้บันทึกความปวดวันนี้"
+      );
+    });
+    expect(screen.getByTestId("decision-step-node_0").textContent).not.toContain(
+      "0/10"
+    );
+    expect(screen.getByTestId("stage1-safety-gate-panel")).toHaveTextContent(
+      "รอผู้ป่วยคัดกรอง"
+    );
+    expect(
+      screen.getByTestId("stage1-safety-gate-panel").textContent
+    ).not.toContain("จำลองเกณฑ์");
+
+    repo.dispose();
+  });
+
+  it("deduplicates LLD precautions and supports Share QR modal, Print button, and inline dosage editing on /audit", async () => {
+    const repo = createLocalDataRepository({
+      storageKey: makeStorageKey("lld_share_inline"),
+      enableDevBridge: false,
+    });
+
+    await repo.savePTBaseline({
+      patient_id: "pat_somchai_01",
+      max_allowed_tier: 2,
+      pt_lld: { type: "true_structural", diff_cm: 2.0, shorter_side: "left" },
+    });
+
+    const printSpy = vi.spyOn(window, "print").mockImplementation(() => {});
+
+    const { container } = render(
+      <DataRepositoryProvider repository={repo}>
+        <DecisionAuditModule
+          activePatientId="pat_somchai_01"
+          onSelectPatient={vi.fn()}
+          onNavigate={vi.fn()}
+          language="en"
+        />
+      </DataRepositoryProvider>
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByTestId("safety-gate-clinical-precautions")
+      ).toBeInTheDocument();
+    });
+
+    // LLD precaution renders once (not duplicated inside safety-gate-guidance)
+    const guidanceEl = screen.getByTestId("safety-gate-guidance");
+    const precautionsEl = screen.getByTestId("safety-gate-clinical-precautions");
+    expect(guidanceEl.textContent).not.toMatch(/Leg length discrepancy/i);
+    expect(
+      precautionsEl.textContent?.match(/Leg length discrepancy/gi)?.length
+    ).toBe(1);
+
+    // Print button invokes window.print
+    fireEvent.click(document.getElementById("btn-audit-print")!);
+    expect(printSpy).toHaveBeenCalledTimes(1);
+
+    // Share modal opens with QR SVG and direct patient URL
+    fireEvent.click(document.getElementById("btn-audit-share")!);
+    await waitFor(() => {
+      expect(screen.getByTestId("pt-share-plan-modal")).toBeInTheDocument();
+      expect(screen.getByTestId("share-plan-qr-svg")).toBeInTheDocument();
+    });
+    expect(
+      (screen.getByTestId("share-plan-url-input") as HTMLInputElement).value
+    ).toContain("?patient=pat_somchai_01");
+    fireEvent.click(
+      screen.getByLabelText(/Close share dialog|ปิดหน้าต่างแชร์/i)
+    );
+    await waitFor(() => {
+      expect(screen.queryByTestId("pt-share-plan-modal")).toBeNull();
+    });
+
+    // Inline dosage editing saves to repository & refreshes exercise card cleanly
+    fireEvent.click(screen.getByTestId("btn-edit-dosage-ex_knee_slr"));
+    fireEvent.change(document.getElementById("inline-reps-ex_knee_slr")!, {
+      target: { value: "15 reps" },
+    });
+    fireEvent.change(document.getElementById("inline-sets-ex_knee_slr")!, {
+      target: { value: "3 sets" },
+    });
+    fireEvent.click(screen.getByTestId("btn-save-dosage-ex_knee_slr"));
+
+    await waitFor(() => {
+      expect(screen.getByTestId("audit-dosage-save-toast")).toBeInTheDocument();
+      expect(
+        screen.getByTestId("recommended-exercise-ex_knee_slr")
+      ).toHaveTextContent("Custom Dosage");
+      expect(
+        screen.getByTestId("recommended-exercise-ex_knee_slr")
+      ).toHaveTextContent("15 reps");
+    });
+
+    const saved = await repo.getPTBaseline("pat_somchai_01");
+    expect(
+      saved?.pt_absolute?.custom_dosage_by_exercise?.ex_knee_slr
+    ).toEqual({
+      reps: "15 reps",
+      sets: "3 sets",
+    });
+
+    expect(container.textContent).not.toMatch(ZERO_CODE_REGEX);
+    repo.dispose();
+  });
 });
+

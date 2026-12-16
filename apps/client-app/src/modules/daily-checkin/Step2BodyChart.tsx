@@ -10,6 +10,7 @@ export interface Step2BodyChartProps {
   noPainSelected: boolean;
   onChangeZones: (zones: string[]) => void;
   onSelectNoPain: () => void;
+  stepError?: string | null;
 }
 
 export function Step2BodyChart({
@@ -20,6 +21,7 @@ export function Step2BodyChart({
   noPainSelected,
   onChangeZones,
   onSelectNoPain,
+  stepError,
 }: Step2BodyChartProps): React.JSX.Element {
   const BodyChartComponent = plugin.ClientBodyChart;
 
@@ -40,6 +42,17 @@ export function Step2BodyChart({
           {t(language, "client.wizard.step2.subtitle")}
         </p>
       </div>
+
+      {stepError && (
+        <div
+          id="checkin-step2-error"
+          data-testid="checkin-step2-error"
+          role="alert"
+          className="rounded-2xl border-2 border-[#B45309] bg-[#FFFBEB] p-4 text-[1em] font-bold text-[#92400E]"
+        >
+          {stepError}
+        </div>
+      )}
 
       <div className="rounded-2xl border-2 border-[#D1D5DB] bg-white p-4 shadow-sm sm:p-6 flex flex-col gap-4">
         <BodyChartComponent

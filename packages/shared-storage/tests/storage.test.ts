@@ -365,6 +365,12 @@ describe("@knee-oa/shared-storage", () => {
       listPatients: listPatientsSpy,
       getPatient: async (id) => (id === mockPatient.patient_id ? mockPatient : null),
       createPatient: async () => mockPatient,
+      updatePatient: async (_id, patch) => ({
+        ...mockPatient,
+        ...patch,
+        sex: patch.sex ?? mockPatient.sex,
+        phone: patch.phone ?? mockPatient.phone,
+      }),
       deletePatient: async () => {},
       getPTBaseline: async () => null,
       savePTBaseline: async (b) => b,
@@ -517,10 +523,8 @@ describe("@knee-oa/shared-storage", () => {
     const listener = vi.fn();
     bridgedRepo.subscribe(listener);
 
-    await waitFor(async () => {
-      const p = await bridgedRepo.getPatient("pat_bridge_remote");
-      expect(p?.full_name_en).toBe("Bridge Remote");
-    });
+    const firstPatient = await bridgedRepo.getPatient("pat_bridge_remote");
+    expect(firstPatient?.full_name_en).toBe("Bridge Remote");
     expect(listener).toHaveBeenCalled();
 
     await act(async () => {
@@ -741,6 +745,104 @@ describe("@knee-oa/shared-storage", () => {
       vital_signs: {},
     });
     expect(emptyVitalsRecord.checkin.vital_signs).toBeUndefined();
+
+    repo.dispose();
+  });
+
+  it("computes rolling 7-day adherence using expected active days, supports updatePatient, prevents duplicate custom HN, and records assessment_history", async () => {
+    const repo = createLocalDataRepository({
+      storageKey: makeUniqueKey("adherence_v2"),
+      enableDevBridge: false,
+    });
+
+    // Registered 14 days ago -> full 7 expected days in 7d window
+    const createdPatient = await repo.createPatient({
+      patient_id: "HN-8801",
+      full_name_th: "คุณสมศรี ใจสู้",
+      full_name_en: "Somsri Jaisoo",
+      age: 70,
+      phone: "081-111-2222",
+    });
+    await expect(
+      repo.createPatient({
+        patient_id: "HN-8801",
+        full_name_th: "คุณซ้ำ รหัส",
+        age: 65,
+      })
+    ).rejects.toThrow(/already exists/i);
+
+    const updated = await repo.updatePatient(createdPatient.patient_id, {
+      full_name_th: "คุณสมศรี ปรับปรุง",
+      age: 71,
+      phone: "089-999-0000",
+    });
+    expect(updated.full_name_th).toBe("คุณสมศรี ปรับปรุง");
+    expect(updated.age).toBe(71);
+    expect(updated.phone).toBe("089-999-0000");
+
+    // Save two sequential baseline assessments -> assessment_history retains both chronologically
+    const t1 = "2026-12-01T09:00:00.000Z";
+    const t2 = "2026-12-10T09:00:00.000Z";
+    await repo.savePTBaseline({
+      patient_id: "HN-8801",
+      assessed_at: t1,
+      pt_mmt_quad: 3,
+      pt_arom_flex: 95,
+      max_allowed_tier: 1,
+    });
+    const saved2 = await repo.savePTBaseline({
+      patient_id: "HN-8801",
+      assessed_at: t2,
+      pt_mmt_quad: 4,
+      pt_arom_flex: 110,
+      max_allowed_tier: 2,
+    });
+    expect(saved2.assessment_history).toHaveLength(2);
+    expect(saved2.assessment_history?.[0].pt_mmt_quad).toBe(4);
+    expect(saved2.assessment_history?.[1].pt_mmt_quad).toBe(3);
+
+    // Log 1 completed day out of 7 + 1 zero-completion day out of 7 (simulate historical creation by importing bundle)
+    const today = getLocalDateString();
+    const logToday = await repo.submitDailyCheckIn({
+      patient_id: "HN-8801",
+      date: today,
+      pain_zones: ["medial"],
+      nprs: 2,
+      symptom_qualities: ["dull"],
+      red_flag_fever: false,
+      red_flag_severe_night_pain: false,
+      acute_swelling_warmth: false,
+    });
+    for (const ex of logToday.inference.recommended_exercises) {
+      await repo.toggleExerciseCompletion("HN-8801", today, ex.id, true);
+    }
+    const yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
+    const yesterdayStr = getLocalDateString(yesterday);
+    await repo.submitDailyCheckIn({
+      patient_id: "HN-8801",
+      date: yesterdayStr,
+      pain_zones: ["medial"],
+      nprs: 3,
+      symptom_qualities: ["dull"],
+      red_flag_fever: false,
+      red_flag_severe_night_pain: false,
+      acute_swelling_warmth: false,
+    });
+
+    // If evaluated with patientCreatedAt 10 days ago, 1 done + 1 0/N + 5 missed days = 1/7 ≈ 14% (NOT 50% or 100%)
+    const tenDaysAgo = new Date();
+    tenDaysAgo.setDate(tenDaysAgo.getDate() - 10);
+    const exportJson = JSON.parse(await repo.exportAllDataJson()) as {
+      version: 1;
+      updatedAt: string;
+      bundles: Record<string, { patient: { created_at: string } }>;
+    };
+    exportJson.bundles["HN-8801"].patient.created_at = tenDaysAgo.toISOString();
+    await repo.importSyncPayloadOrJson(JSON.stringify(exportJson));
+
+    const ov = await repo.getPatientOverview("HN-8801", today);
+    expect(ov?.adherence7dPct).toBe(14);
 
     repo.dispose();
   });

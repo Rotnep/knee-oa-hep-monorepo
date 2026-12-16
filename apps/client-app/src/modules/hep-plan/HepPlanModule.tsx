@@ -114,6 +114,20 @@ export function HepPlanModule({
   const handleToggleExercise = async (exerciseId: string): Promise<void> => {
     if (!activePatientId || !todayLog) return;
     setToggleError(null);
+    const previousLog = todayLog;
+    const prevIds = todayLog.checkin.completed_exercise_ids;
+    const nextIds = prevIds.includes(exerciseId)
+      ? prevIds.filter((id) => id !== exerciseId)
+      : [...prevIds, exerciseId];
+
+    // Optimistic update for instant senior-friendly visual feedback
+    setTodayLog({
+      ...todayLog,
+      checkin: {
+        ...todayLog.checkin,
+        completed_exercise_ids: nextIds,
+      },
+    });
     setPendingExerciseId(exerciseId);
 
     try {
@@ -124,6 +138,7 @@ export function HepPlanModule({
       );
       setTodayLog(updated);
     } catch (err) {
+      setTodayLog(previousLog);
       setToggleError(
         err instanceof Error
           ? err.message
@@ -151,9 +166,14 @@ export function HepPlanModule({
       return (
         <div
           data-testid="hep-loading"
-          className="rounded-2xl border-2 border-[#D1D5DB] bg-white p-6 text-center font-semibold text-[#111827] text-[1.05em]"
+          aria-busy="true"
+          className="space-y-4"
         >
-          {t(language, "common.loading")}
+          <div className="h-28 animate-pulse rounded-2xl border-2 border-[#E5E7EB] bg-[#F1F5F9]" />
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+            <div className="h-64 animate-pulse rounded-2xl border-2 border-[#E5E7EB] bg-[#F1F5F9]" />
+            <div className="h-64 animate-pulse rounded-2xl border-2 border-[#E5E7EB] bg-[#F1F5F9]" />
+          </div>
         </div>
       );
     }
@@ -214,6 +234,10 @@ export function HepPlanModule({
 
     // CLEARED state
     const exercises = inference.recommended_exercises;
+    const actualTodayTier =
+      exercises.length > 0
+        ? Math.max(...exercises.map((ex) => ex.tier))
+        : inference.effective_max_tier;
     const completedSet = new Set(checkin.completed_exercise_ids);
     const completedCount = exercises.filter((ex) =>
       completedSet.has(ex.id)
@@ -273,19 +297,22 @@ export function HepPlanModule({
                 {language === "th"
                   ? inference.pt_max_allowed_tier != null
                     ? `ระดับท่าฝึกที่นักกายภาพบำบัดแนะนำ: ระดับ ${inference.pt_max_allowed_tier}`
-                    : `ระดับท่าฝึกที่แนะนำวันนี้: ระดับ ${inference.effective_max_tier}`
+                    : `ระดับท่าฝึกที่แนะนำวันนี้: ระดับ ${actualTodayTier}`
                   : inference.pt_max_allowed_tier != null
                     ? `PT-Recommended Intensity: Tier ${inference.pt_max_allowed_tier}`
-                    : `Recommended Intensity Today: Tier ${inference.effective_max_tier}`}
+                    : `Recommended Intensity Today: Tier ${actualTodayTier}`}
               </span>
             </span>
 
             {inference.pt_max_allowed_tier != null &&
-              inference.effective_max_tier < inference.pt_max_allowed_tier && (
-                <span className="inline-flex items-center rounded-xl border-2 border-[#B45309] bg-[#FFFBEB] px-4 py-2 font-bold text-[#78350F] text-[1em]">
+              actualTodayTier < inference.pt_max_allowed_tier && (
+                <span
+                  data-testid="today-active-tier-badge"
+                  className="inline-flex items-center rounded-xl border-2 border-[#B45309] bg-[#FFFBEB] px-4 py-2 font-bold text-[#78350F] text-[1em]"
+                >
                   {language === "th"
-                    ? `ปรับลดเพื่อความปลอดภัยวันนี้: ระดับ ${inference.effective_max_tier}`
-                    : `Safe Limit Today: Tier ${inference.effective_max_tier}`}
+                    ? `ระดับท่าฝึกวันนี้: ระดับ ${actualTodayTier}`
+                    : `Today's Exercise Tier: Tier ${actualTodayTier}`}
                 </span>
               )}
 
@@ -467,7 +494,7 @@ export function HepPlanModule({
         {/* 2-3 Exercise Cards */}
         <div
           className={`grid grid-cols-1 gap-5 ${
-            exercises.length > 1 ? "lg:grid-cols-2 lg:items-start lg:gap-6" : ""
+            exercises.length > 1 ? "lg:grid-cols-2 lg:items-stretch lg:gap-6" : ""
           }`}
         >
           {exercises.map((exercise, idx) => (
@@ -532,7 +559,7 @@ export function HepPlanModule({
                   : overview.patient.full_name_en
               }`
             : ""}
-          {conditionName ? ` (${conditionName})` : ""}
+          {conditionName ? ` · ${conditionName}` : ""}
         </p>
       </header>
 

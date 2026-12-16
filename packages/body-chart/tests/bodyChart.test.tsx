@@ -179,12 +179,11 @@ describe("KneeClientChart / Client Mode", () => {
   it("renders Anterior & Posterior anatomical views with Medial/Lateral orientation markers", () => {
     render(<ControlledClientHarness />);
 
-    expect(screen.getByText(/หน้าเข่า \/ Anterior/)).toBeInTheDocument();
-    expect(screen.getByText(/หลังเข่า \/ Posterior/)).toBeInTheDocument();
+    expect(screen.getAllByText("ด้านหน้าเข่า").length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByText("ด้านหลังเข่า").length).toBeGreaterThanOrEqual(2);
     expect(screen.getAllByText(/ด้านใน/).length).toBeGreaterThanOrEqual(2);
-    expect(screen.getAllByText(/\(Medial\)/).length).toBeGreaterThanOrEqual(2);
     expect(screen.getAllByText(/ด้านนอก/).length).toBeGreaterThanOrEqual(2);
-    expect(screen.getAllByText(/\(Lateral\)/).length).toBeGreaterThanOrEqual(2);
+    expect(screen.queryByText(/หน้าเข่า \/ Anterior/)).not.toBeInTheDocument();
   });
 
   it("toggles zones interchangeably via SVG hit-areas and >=56px companion buttons and updates the live summary", () => {
@@ -192,6 +191,10 @@ describe("KneeClientChart / Client Mode", () => {
 
     const summary = screen.getByTestId("client-zone-summary");
     expect(summary).toHaveTextContent("ยังไม่ได้เลือกตำแหน่ง");
+
+    // Verify SVGs use role="group" and expose accessible role="button" zone targets
+    const svgGroups = container.querySelectorAll('svg[role="group"]');
+    expect(svgGroups.length).toBe(2);
 
     // 1. Tap SVG hit-area for anterior
     const svgAnterior = container.querySelector("#client-zone-svg-anterior");
@@ -225,16 +228,17 @@ describe("KneeClientChart / Client Mode", () => {
     expect(summary).toHaveTextContent("ตำแหน่งที่เลือก: ด้านในเข่า");
     expect(svgAnterior).toHaveAttribute("aria-pressed", "false");
 
-    // 4. Toggle diffuse via dedicated prominent diffuse pill
+    // 4. Toggle diffuse via dedicated prominent diffuse pill (and ensure no duplicate companion diffuse button)
     const diffusePill = container.querySelector("#client-zone-svg-diffuse");
     expect(diffusePill).not.toBeNull();
+    expect(container.querySelector("#client-zone-btn-diffuse")).toBeNull();
     fireEvent.click(diffusePill!);
     expect(summary).toHaveTextContent(
       "ตำแหน่งที่เลือก: ด้านในเข่า, ปวดทั่วทั้งเข่า"
     );
 
-    // 5. Verify all 5 companion zone buttons + No pain button exist with unique IDs and >= 56px min-height
-    for (const zone of KNEE_ZONES) {
+    // 5. Verify localized focal companion zone buttons + No pain button exist with unique IDs and >= 56px min-height
+    for (const zone of KNEE_ZONES.filter((z) => z.id !== "diffuse")) {
       const btn = container.querySelector(
         `#client-zone-btn-${zone.id}`
       ) as HTMLElement;
@@ -251,7 +255,7 @@ describe("KneeClientChart / Client Mode", () => {
     expect(summary).toHaveTextContent("ตำแหน่งที่เลือก: ไม่มีอาการปวดวันนี้");
   });
 
-  it("supports English labels and xlarge fontScale (22px)", () => {
+  it("supports English labels without Thai leakage and xlarge fontScale (22px)", () => {
     const { container } = render(
       <KneeSvgChart
         mode="client"
@@ -267,6 +271,7 @@ describe("KneeClientChart / Client Mode", () => {
     expect(screen.getByTestId("client-zone-summary")).toHaveTextContent(
       "Selected: Posterior"
     );
+    expect(container.textContent).not.toMatch(/[\u0E00-\u0E7F]/);
   });
 });
 
@@ -434,6 +439,41 @@ describe("KneePTChart / PT Mode", () => {
     // SVG badge shows count 2 for anterior
     const antSvg = ptContainer.querySelector("#pt-zone-svg-anterior")!;
     expect(antSvg.textContent).toContain("2");
+
+    // Thai aria-label on remove button & close tagger button
+    expect(ptContainer.querySelector("#pt-remove-finding-0")).toHaveAttribute(
+      "aria-label",
+      expect.stringContaining("ลบอาการ")
+    );
+    fireEvent.click(ptContainer.querySelector("#pt-zone-svg-medial")!);
+    expect(
+      ptContainer.querySelector('button[aria-label="ปิดหน้าต่างบันทึกอาการ"]')
+    ).toBeInTheDocument();
+  });
+
+  it("supports hideSideSelector, hideFindingsList, and zero Thai characters in PT EN mode", () => {
+    const { container } = render(
+      <KneePTChart
+        affectedSide="left"
+        findings={[
+          {
+            zone: "medial",
+            side: "left",
+            finding_type: "pain",
+            severity: "moderate",
+          },
+        ]}
+        onChange={() => {}}
+        language="en"
+        hideSideSelector={true}
+        hideFindingsList={true}
+      />
+    );
+
+    expect(container.querySelector("#pt-side-btn-left")).toBeNull();
+    expect(container.querySelector("#pt-clear-findings-btn")).toBeNull();
+    expect(container.querySelector("#pt-remove-finding-0")).toBeNull();
+    expect(container.textContent).not.toMatch(/[\u0E00-\u0E7F]/);
   });
 });
 
