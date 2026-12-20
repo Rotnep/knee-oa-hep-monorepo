@@ -1,5 +1,6 @@
 import * as React from "react";
 import type { ConditionPlugin } from "@knee-oa/body-chart";
+import type { AffectedSide } from "@knee-oa/core-engine";
 import { t, type FontScale, type Language } from "@knee-oa/ui-tokens";
 
 export interface Step2BodyChartProps {
@@ -7,8 +8,11 @@ export interface Step2BodyChartProps {
   fontScale: FontScale;
   plugin: ConditionPlugin;
   selectedZones: string[];
+  selectedZonesBySide?: { left: string[]; right: string[] };
+  affectedSide?: AffectedSide;
   noPainSelected: boolean;
   onChangeZones: (zones: string[]) => void;
+  onChangeBySide?: (bySide: { left: string[]; right: string[] }) => void;
   onSelectNoPain: () => void;
   stepError?: string | null;
 }
@@ -18,8 +22,11 @@ export function Step2BodyChart({
   fontScale,
   plugin,
   selectedZones,
+  selectedZonesBySide,
+  affectedSide,
   noPainSelected,
   onChangeZones,
+  onChangeBySide,
   onSelectNoPain,
   stepError,
 }: Step2BodyChartProps): React.JSX.Element {
@@ -57,7 +64,10 @@ export function Step2BodyChart({
       <div className="rounded-2xl border-2 border-[#D1D5DB] bg-white p-4 shadow-sm sm:p-6 flex flex-col gap-4">
         <BodyChartComponent
           selectedZones={selectedZones}
+          selectedZonesBySide={selectedZonesBySide}
+          affectedSide={affectedSide}
           onChange={onChangeZones}
+          onChangeBySide={onChangeBySide}
           language={language}
           fontScale={fontScale}
           noPainSelected={noPainSelected}

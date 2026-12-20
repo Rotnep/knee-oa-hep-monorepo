@@ -25,6 +25,7 @@ export interface Step4ReviewSubmitProps {
   acuteSwellingWarmth: boolean;
   vitalSigns?: PTVitalSigns | null;
   painZones: string[];
+  painZonesBySide?: { left: string[]; right: string[] };
   noPainSelected: boolean;
   nprs: number;
   symptomQualities: SymptomQuality[];
@@ -56,6 +57,7 @@ export function Step4ReviewSubmit({
   acuteSwellingWarmth,
   vitalSigns,
   painZones,
+  painZonesBySide,
   noPainSelected,
   nprs,
   symptomQualities,
@@ -295,7 +297,38 @@ export function Step4ReviewSubmit({
           </button>
         </div>
 
-        {zoneLabels.length > 0 ? (
+        {painZonesBySide &&
+        (painZonesBySide.right.length > 0 || painZonesBySide.left.length > 0) ? (
+          <div className="flex flex-col gap-3">
+            {(["right", "left"] as const).map((side) => {
+              const sideZones = painZonesBySide[side];
+              if (sideZones.length === 0) return null;
+              const sideHeading =
+                side === "right"
+                  ? language === "th"
+                    ? "เข่าขวา"
+                    : "Right Knee"
+                  : language === "th"
+                    ? "เข่าซ้าย"
+                    : "Left Knee";
+              return (
+                <div key={side} className="flex flex-wrap items-center gap-2.5">
+                  <span className="inline-flex items-center rounded-lg border-2 border-[#115E59] bg-[#F0FDFA] px-3 py-1.5 text-[0.95em] font-bold text-[#115E59]">
+                    {sideHeading}
+                  </span>
+                  {sideZones.map((zoneId) => (
+                    <span
+                      key={`${side}-${zoneId}`}
+                      className="inline-flex items-center rounded-xl border-2 border-[#B91C1C] bg-[#FEF2F2] px-4 py-2 text-[1em] font-bold text-[#111827]"
+                    >
+                      {resolveZoneDisplayLabel(zoneId, plugin, language)}
+                    </span>
+                  ))}
+                </div>
+              );
+            })}
+          </div>
+        ) : zoneLabels.length > 0 ? (
           <div className="flex flex-wrap gap-3">
             {zoneLabels.map((label) => (
               <span

@@ -615,5 +615,43 @@ describe("AssessmentModule", () => {
     fireEvent.click(screen.getByTestId("btn-toast-open-audit"));
     expect(onNavigate).toHaveBeenCalledWith("decision-audit", "pat_somchai_01");
   });
+
+  it("opens PT tagger with the clicked bilateral leg side pre-selected and saves per-leg findings cleanly", async () => {
+    const repo = createTestRepo();
+    renderAssessment(repo, {
+      activePatientId: "pat_somchai_01",
+      language: "en",
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId("pt-assessment-module")).toBeInTheDocument();
+    });
+
+    // Click Left leg lateral SVG while patient affectedSide starts as "right"
+    fireEvent.click(document.getElementById("pt-zone-svg-left-lateral")!);
+    expect(document.getElementById("pt-inline-finding-tagger")).toBeInTheDocument();
+    expect(document.getElementById("pt-tagger-side-left")).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+
+    fireEvent.click(document.getElementById("pt-finding-type-tenderness")!);
+    fireEvent.click(document.getElementById("btn-save-baseline")!);
+
+    await waitFor(() => {
+      expect(screen.getByTestId("save-confirmation-banner")).toBeInTheDocument();
+    });
+
+    const saved = await repo.getPTBaseline("pat_somchai_01");
+    expect(saved?.pt_body_chart_findings).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          zone: "lateral",
+          side: "left",
+          finding_type: "tenderness",
+        }),
+      ])
+    );
+  });
 });
 

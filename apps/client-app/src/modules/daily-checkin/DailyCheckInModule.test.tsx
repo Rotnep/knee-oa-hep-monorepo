@@ -674,4 +674,68 @@ describe("DailyCheckInModule", () => {
       expect.stringContaining("ระดับความปวด 4 เต็ม 10")
     );
   });
+
+  it("saves bilateral pain_zones_by_side alongside flat pain_zones and renders side-grouped Step 4 review", async () => {
+    const repo = createTestRepo();
+    const patient = await repo.createPatient({
+      full_name_th: "คุณทดสอบ สองข้าง",
+      full_name_en: "Bilateral Patient",
+      age: 67,
+    });
+    await repo.savePTBaseline({
+      patient_id: patient.patient_id,
+      affected_side: "bilateral",
+      max_allowed_tier: 2,
+    });
+
+    const { container, onNavigate } = renderWizard(repo, {
+      activePatientId: patient.patient_id,
+      language: "th",
+    });
+
+    await screen.findByTestId("wizard-step-1");
+    fireEvent.click(container.querySelector("#btn-fever-no") as HTMLElement);
+    fireEvent.click(container.querySelector("#btn-night-pain-no") as HTMLElement);
+    fireEvent.click(container.querySelector("#btn-swelling-no") as HTMLElement);
+    fireEvent.click(container.querySelector("#btn-wizard-next") as HTMLElement);
+
+    // Step 2: independently click Right leg anterior & Left leg posterior (after switching tab)
+    await screen.findByTestId("wizard-step-2");
+    fireEvent.click(
+      container.querySelector("#client-zone-svg-right-anterior") as Element
+    );
+    fireEvent.click(
+      container.querySelector("#client-zone-svg-toggle-posterior") as HTMLElement
+    );
+    fireEvent.click(
+      container.querySelector("#client-zone-svg-left-posterior") as Element
+    );
+    expect(screen.getByTestId("client-zone-summary")).toHaveTextContent(
+      "เข่าขวา: ด้านหน้าเข่า · เข่าซ้าย: ด้านหลังเข่า"
+    );
+
+    fireEvent.click(container.querySelector("#btn-wizard-next") as HTMLElement);
+    await screen.findByTestId("wizard-step-3");
+    fireEvent.click(container.querySelector("#btn-nprs-3") as HTMLElement);
+    fireEvent.click(container.querySelector("#btn-wizard-next") as HTMLElement);
+
+    await screen.findByTestId("wizard-step-4");
+    const reviewZones = screen.getByTestId("review-zones-card");
+    expect(reviewZones).toHaveTextContent("เข่าขวา");
+    expect(reviewZones).toHaveTextContent("ด้านหน้าเข่า");
+    expect(reviewZones).toHaveTextContent("เข่าซ้าย");
+    expect(reviewZones).toHaveTextContent("ด้านหลังเข่า");
+
+    fireEvent.click(container.querySelector("#btn-submit-checkin") as HTMLElement);
+    await waitFor(() => {
+      expect(onNavigate).toHaveBeenCalledWith("hep-plan");
+    });
+
+    const saved = await repo.getTodayLog(patient.patient_id, getLocalDateString());
+    expect(saved?.checkin.pain_zones).toEqual(["anterior", "posterior"]);
+    expect(saved?.checkin.pain_zones_by_side).toEqual({
+      right: ["anterior"],
+      left: ["posterior"],
+    });
+  });
 });

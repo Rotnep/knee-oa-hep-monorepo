@@ -953,6 +953,14 @@ export function createLocalDataRepository(
         patient_id: bundle.patient.patient_id,
         date,
         pain_zones: [...input.pain_zones],
+        ...(input.pain_zones_by_side
+          ? {
+              pain_zones_by_side: {
+                left: [...input.pain_zones_by_side.left],
+                right: [...input.pain_zones_by_side.right],
+              },
+            }
+          : {}),
         nprs: input.nprs,
         symptom_qualities: [...input.symptom_qualities],
         red_flag_fever: input.red_flag_fever,

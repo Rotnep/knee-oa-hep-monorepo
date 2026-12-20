@@ -44,6 +44,7 @@ export type {
   PTAbsoluteOrders,
   PTBaselineAssessment,
   AssessmentHistoryEntry,
+  PainZonesBySide,
   ClientDailyCheckIn,
   DosageBadges,
   ExerciseDetail,

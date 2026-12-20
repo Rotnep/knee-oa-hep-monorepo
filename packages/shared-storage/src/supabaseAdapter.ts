@@ -703,6 +703,14 @@ export class SupabaseDataRepository implements DataRepository {
       patient_id: input.patient_id,
       date,
       pain_zones: [...(input.pain_zones ?? [])],
+      ...(input.pain_zones_by_side
+        ? {
+            pain_zones_by_side: {
+              left: [...input.pain_zones_by_side.left],
+              right: [...input.pain_zones_by_side.right],
+            },
+          }
+        : {}),
       nprs: Math.min(10, Math.max(0, Math.round(Number(input.nprs)))),
       symptom_qualities: [...(input.symptom_qualities ?? [])],
       red_flag_fever: Boolean(input.red_flag_fever),

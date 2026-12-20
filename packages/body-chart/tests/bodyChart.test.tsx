@@ -48,6 +48,7 @@ describe("Condition Plugin Registry", () => {
       patient_id: "pat-test-1",
       date: "2026-12-07",
       pain_zones: ["medial"],
+      pain_zones_by_side: { left: [], right: ["medial"] },
       nprs: 3,
       symptom_qualities: ["dull"],
       red_flag_fever: false,
@@ -140,104 +141,205 @@ describe("Condition Plugin Registry", () => {
 
 function ControlledClientHarness({
   initialZones = [],
+  initialBySide,
+  affectedSide,
   language = "th",
   fontScale = "normal",
   withNoPain = true,
 }: {
   initialZones?: string[];
+  initialBySide?: { left: string[]; right: string[] };
+  affectedSide?: AffectedSide;
   language?: "th" | "en";
   fontScale?: "normal" | "xlarge";
   withNoPain?: boolean;
 }) {
   const [zones, setZones] = React.useState<string[]>(initialZones);
+  const [bySide, setBySide] = React.useState<
+    { left: string[]; right: string[] } | undefined
+  >(initialBySide);
   const [noPain, setNoPain] = React.useState<boolean>(false);
 
   return (
-    <KneeClientChart
-      selectedZones={zones}
-      onChange={(next) => {
-        setNoPain(false);
-        setZones(next);
-      }}
-      language={language}
-      fontScale={fontScale}
-      noPainSelected={noPain}
-      onSelectNoPain={
-        withNoPain
-          ? () => {
-              setZones([]);
-              setNoPain(true);
-            }
-          : undefined
-      }
-    />
+    <div>
+      <KneeClientChart
+        selectedZones={zones}
+        selectedZonesBySide={bySide}
+        affectedSide={affectedSide}
+        onChange={(next) => {
+          setNoPain(false);
+          setZones(next);
+        }}
+        onChangeBySide={(nextBySide) => {
+          setNoPain(false);
+          setBySide(nextBySide);
+        }}
+        language={language}
+        fontScale={fontScale}
+        noPainSelected={noPain}
+        onSelectNoPain={
+          withNoPain
+            ? () => {
+                setZones([]);
+                setBySide({ left: [], right: [] });
+                setNoPain(true);
+              }
+            : undefined
+        }
+      />
+      <pre data-testid="client-zones-flat">{JSON.stringify(zones)}</pre>
+      <pre data-testid="client-zones-by-side">{JSON.stringify(bySide ?? null)}</pre>
+    </div>
   );
 }
 
-describe("KneeClientChart / Client Mode", () => {
+describe("KneeClientChart / Bilateral Client Mode", () => {
+  it("renders bilateral dual-leg SVGs simultaneously with correct Anterior vs Posterior anatomical orientation and zero English jargon in Client TH mode", () => {
+    const { container } = render(<ControlledClientHarness language="th" />);
 
-  it("renders Anterior & Posterior anatomical views with Medial/Lateral orientation markers", () => {
-    render(<ControlledClientHarness />);
+    // Both separated SVG groups stay mounted in DOM with 460x350 bilateral viewBox
+    const svgGroups = container.querySelectorAll('svg[role="group"]');
+    expect(svgGroups).toHaveLength(2);
+    expect(svgGroups[0]).toHaveAttribute("viewBox", "0 0 460 350");
+    expect(svgGroups[1]).toHaveAttribute("viewBox", "0 0 460 350");
 
-    expect(screen.getAllByText("ด้านหน้าเข่า").length).toBeGreaterThanOrEqual(2);
-    expect(screen.getAllByText("ด้านหลังเข่า").length).toBeGreaterThanOrEqual(2);
-    expect(screen.getAllByText(/ด้านใน/).length).toBeGreaterThanOrEqual(2);
-    expect(screen.getAllByText(/ด้านนอก/).length).toBeGreaterThanOrEqual(2);
-    expect(screen.queryByText(/หน้าเข่า \/ Anterior/)).not.toBeInTheDocument();
+    // 12 interactive SVG targets (6 anterior + 6 posterior)
+    const svgButtons = container.querySelectorAll('svg g[role="button"]');
+    expect(svgButtons).toHaveLength(12);
+
+    // Anterior view: viewer-left slot = patient's RIGHT leg, viewer-right slot = patient's LEFT leg
+    const antSvg = container.querySelector('svg[data-view="anterior"]')!;
+    expect(
+      antSvg.querySelector('[data-leg-slot="left"]')
+    ).toHaveAttribute("data-leg-side", "right");
+    expect(
+      antSvg.querySelector('[data-leg-slot="right"]')
+    ).toHaveAttribute("data-leg-side", "left");
+
+    // Posterior view: viewer-left slot = patient's LEFT leg, viewer-right slot = patient's RIGHT leg
+    const postSvg = container.querySelector('svg[data-view="posterior"]')!;
+    expect(
+      postSvg.querySelector('[data-leg-slot="left"]')
+    ).toHaveAttribute("data-leg-side", "left");
+    expect(
+      postSvg.querySelector('[data-leg-slot="right"]')
+    ).toHaveAttribute("data-leg-side", "right");
+
+    // Clinical markers: pure Thai, no English jargon in Client TH mode
+    expect(screen.getAllByText("ด้านหน้า").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText("ด้านหลัง").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText("แสดงทั้งหน้า-หลัง")).toBeInTheDocument();
+    expect(screen.getAllByText("ด้านใน").length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByText("ด้านนอก").length).toBeGreaterThanOrEqual(2);
+    expect(container.textContent).not.toMatch(
+      /\b(Medial|Lateral|Anterior|Posterior|Diffuse|Right|Left)\b/i
+    );
+    expect(container.textContent).not.toMatch(/\([RL]\)/);
   });
 
-  it("toggles zones interchangeably via SVG hit-areas and >=56px companion buttons and updates the live summary", () => {
+  it("supports Anterior / Posterior / Show Both tab switching with live count badges", () => {
+    const { container } = render(<ControlledClientHarness language="en" />);
+
+    const antCard = container.querySelector('[data-view-card="anterior"]')!;
+    const postCard = container.querySelector('[data-view-card="posterior"]')!;
+    const tabAnt = container.querySelector("#client-zone-svg-toggle-anterior")!;
+    const tabPost = container.querySelector("#client-zone-svg-toggle-posterior")!;
+    const tabBoth = container.querySelector("#client-zone-svg-toggle-both")!;
+
+    // Default tab is anterior
+    expect(tabAnt).toHaveAttribute("aria-selected", "true");
+    expect(antCard.className).not.toContain("hidden");
+    expect(postCard.className).toContain("hidden");
+
+    // Mark right anterior (anterior-only) and left posterior (posterior-only)
+    fireEvent.click(container.querySelector("#client-zone-svg-right-anterior")!);
+    fireEvent.click(container.querySelector("#client-zone-svg-left-posterior")!);
+
+    expect(tabAnt).toHaveTextContent("1");
+    expect(tabPost).toHaveTextContent("1");
+
+    // Switch to posterior tab
+    fireEvent.click(tabPost);
+    expect(tabPost).toHaveAttribute("aria-selected", "true");
+    expect(antCard.className).toContain("hidden");
+    expect(postCard.className).not.toContain("hidden");
+
+    // Switch to Show Both tab -> both separated cards visible
+    fireEvent.click(tabBoth);
+    expect(tabBoth).toHaveAttribute("aria-selected", "true");
+    expect(antCard.className).not.toContain("hidden");
+    expect(postCard.className).not.toContain("hidden");
+  });
+
+  it("toggles Right and Left legs independently via SVG and >=56px companion controls, keeping flat onChange compatible", () => {
     const { container } = render(<ControlledClientHarness language="th" />);
 
     const summary = screen.getByTestId("client-zone-summary");
     expect(summary).toHaveTextContent("ยังไม่ได้เลือกตำแหน่ง");
 
-    // Verify SVGs use role="group" and expose accessible role="button" zone targets
-    const svgGroups = container.querySelectorAll('svg[role="group"]');
-    expect(svgGroups.length).toBe(2);
+    // 1. Tap Right leg anterior on SVG -> ONLY right leg selected
+    const rightAnt = container.querySelector("#client-zone-svg-right-anterior")!;
+    const leftAnt = container.querySelector("#client-zone-svg-left-anterior")!;
+    fireEvent.click(rightAnt);
 
-    // 1. Tap SVG hit-area for anterior
-    const svgAnterior = container.querySelector("#client-zone-svg-anterior");
-    expect(svgAnterior).not.toBeNull();
-    fireEvent.click(svgAnterior!);
-
-    expect(summary).toHaveTextContent("ตำแหน่งที่เลือก: ด้านหน้าเข่า");
-    expect(svgAnterior).toHaveAttribute("aria-pressed", "true");
+    expect(rightAnt).toHaveAttribute("aria-pressed", "true");
+    expect(leftAnt).toHaveAttribute("aria-pressed", "false");
+    expect(summary).toHaveTextContent("ตำแหน่งที่เลือก: เข่าขวา: ด้านหน้าเข่า");
 
     // Verify red coral active fill & bold border on SVG path
-    const activeShapes = svgAnterior!.querySelectorAll(
-      '[fill="rgba(239, 68, 68, 0.45)"][stroke="#B91C1C"]'
-    );
-    expect(activeShapes.length).toBe(1);
+    expect(
+      rightAnt.querySelectorAll(
+        '[fill="rgba(239, 68, 68, 0.45)"][stroke="#B91C1C"]'
+      )
+    ).toHaveLength(1);
 
-    // 2. Tap companion button for medial
+    // 2. Tap Left leg medial on SVG -> Left leg gets medial independently
+    const leftMed = container.querySelector("#client-zone-svg-left-medial")!;
+    const rightMed = container.querySelector("#client-zone-svg-right-medial")!;
+    fireEvent.click(leftMed);
+
+    expect(leftMed).toHaveAttribute("aria-pressed", "true");
+    expect(rightMed).toHaveAttribute("aria-pressed", "false");
+    expect(summary).toHaveTextContent(
+      "ตำแหน่งที่เลือก: เข่าขวา: ด้านหน้าเข่า · เข่าซ้าย: ด้านในเข่า"
+    );
+    expect(
+      JSON.parse(screen.getByTestId("client-zones-flat").textContent ?? "[]")
+    ).toEqual(["anterior", "medial"]);
+    expect(
+      JSON.parse(screen.getByTestId("client-zones-by-side").textContent ?? "{}")
+    ).toEqual({ right: ["anterior"], left: ["medial"] });
+
+    // 3. Senior-friendly >=56px side selector + companion buttons
+    for (const side of ["right", "left", "bilateral"]) {
+      const sideBtn = container.querySelector(
+        `#client-side-btn-${side}`
+      ) as HTMLButtonElement;
+      expect(sideBtn).not.toBeNull();
+      expect(sideBtn.className).toContain("min-h-[56px]");
+      expect(sideBtn.style.minHeight).toBe("56px");
+    }
+
+    // Select Both Knees and tap medial -> adds medial to right too (now both)
+    fireEvent.click(container.querySelector("#client-side-btn-bilateral")!);
     const btnMedial = container.querySelector(
       "#client-zone-btn-medial"
     ) as HTMLButtonElement;
-    expect(btnMedial).not.toBeNull();
     expect(btnMedial.className).toContain("min-h-[56px]");
     expect(btnMedial.style.minHeight).toBe("56px");
     fireEvent.click(btnMedial);
 
-    expect(summary).toHaveTextContent(
-      "ตำแหน่งที่เลือก: ด้านหน้าเข่า, ด้านในเข่า"
-    );
+    expect(rightMed).toHaveAttribute("aria-pressed", "true");
+    expect(leftMed).toHaveAttribute("aria-pressed", "true");
 
-    // 3. Toggle anterior OFF via SVG
-    fireEvent.click(svgAnterior!);
-    expect(summary).toHaveTextContent("ตำแหน่งที่เลือก: ด้านในเข่า");
-    expect(svgAnterior).toHaveAttribute("aria-pressed", "false");
-
-    // 4. Toggle diffuse via dedicated prominent diffuse pill (and ensure no duplicate companion diffuse button)
-    const diffusePill = container.querySelector("#client-zone-svg-diffuse");
+    // 4. Dedicated diffuse pill exists (no duplicate #client-zone-btn-diffuse)
+    const diffusePill = container.querySelector("#client-zone-svg-diffuse")!;
     expect(diffusePill).not.toBeNull();
     expect(container.querySelector("#client-zone-btn-diffuse")).toBeNull();
-    fireEvent.click(diffusePill!);
-    expect(summary).toHaveTextContent(
-      "ตำแหน่งที่เลือก: ด้านในเข่า, ปวดทั่วทั้งเข่า"
-    );
+    fireEvent.click(diffusePill);
+    expect(summary).toHaveTextContent("ปวดทั่วทั้งเข่า");
 
-    // 5. Verify localized focal companion zone buttons + No pain button exist with unique IDs and >= 56px min-height
+    // 5. All focal companion buttons >=56px and No pain resets everything
     for (const zone of KNEE_ZONES.filter((z) => z.id !== "diffuse")) {
       const btn = container.querySelector(
         `#client-zone-btn-${zone.id}`
@@ -249,13 +351,14 @@ describe("KneeClientChart / Client Mode", () => {
     const noPainBtn = container.querySelector(
       "#client-zone-btn-no-pain"
     ) as HTMLButtonElement;
-    expect(noPainBtn).not.toBeNull();
     expect(noPainBtn).toHaveTextContent("วันนี้ไม่ปวด");
     fireEvent.click(noPainBtn);
     expect(summary).toHaveTextContent("ตำแหน่งที่เลือก: ไม่มีอาการปวดวันนี้");
+    expect(rightAnt).toHaveAttribute("aria-pressed", "false");
+    expect(leftMed).toHaveAttribute("aria-pressed", "false");
   });
 
-  it("supports English labels without Thai leakage and xlarge fontScale (22px)", () => {
+  it("supports legacy flat selectedZones without side info, English labels without Thai leakage, and xlarge fontScale (22px)", () => {
     const { container } = render(
       <KneeSvgChart
         mode="client"
@@ -273,9 +376,42 @@ describe("KneeClientChart / Client Mode", () => {
     );
     expect(container.textContent).not.toMatch(/[\u0E00-\u0E7F]/);
   });
+
+  it("ensures unique DOM IDs, posterior-view sync, and keyboard Enter/Space activation", () => {
+    const { container } = render(<ControlledClientHarness initialZones={[]} />);
+
+    const allIds = Array.from(container.querySelectorAll("[id]")).map(
+      (el) => el.id
+    );
+    expect(allIds.length).toBe(new Set(allIds).size);
+
+    // Activate Left medial via posterior view and verify anterior Left medial syncs
+    const postLeftMedial = container.querySelector(
+      "#client-zone-svg-left-medial-posterior"
+    )!;
+    fireEvent.click(postLeftMedial);
+    expect(
+      container.querySelector("#client-zone-svg-left-medial")
+    ).toHaveAttribute("aria-pressed", "true");
+    expect(
+      container.querySelector("#client-zone-svg-right-medial")
+    ).toHaveAttribute("aria-pressed", "false");
+
+    // Keyboard Enter on Right lateral anterior and Space on Right posterior
+    fireEvent.keyDown(container.querySelector("#client-zone-svg-right-lateral")!, {
+      key: "Enter",
+    });
+    fireEvent.keyDown(container.querySelector("#client-zone-svg-right-posterior")!, {
+      key: " ",
+    });
+
+    expect(screen.getByTestId("client-zone-summary")).toHaveTextContent(
+      "เข่าขวา: ด้านนอกเข่า, ด้านหลังเข่า · เข่าซ้าย: ด้านในเข่า"
+    );
+  });
 });
 
-describe("KneePTChart / PT Mode", () => {
+describe("KneePTChart / Bilateral PT Mode", () => {
   function ControlledPTHarness({
     initialSide = "right",
     initialFindings = [],
@@ -303,7 +439,7 @@ describe("KneePTChart / PT Mode", () => {
     );
   }
 
-  it("supports Left / Right / Bilateral switching and reflects active side on the diagram", () => {
+  it("supports Left / Right / Bilateral switching and verifies 12 bilateral targets with anatomical fibula orientation", () => {
     const onSideSpy = vi.fn();
     const { container } = render(
       <KneeSvgChart
@@ -319,6 +455,37 @@ describe("KneePTChart / PT Mode", () => {
     expect(
       container.querySelector('[data-affected-side="right"]')
     ).toBeInTheDocument();
+    expect(container.querySelectorAll('svg g[role="button"]')).toHaveLength(12);
+
+    const antSvg = container.querySelector('svg[data-view="anterior"]')!;
+    const postSvg = container.querySelector('svg[data-view="posterior"]')!;
+
+    // Anterior: viewer-left = Right (R), viewer-right = Left (L)
+    expect(antSvg.querySelector('[data-leg-slot="left"]')).toHaveAttribute(
+      "data-leg-side",
+      "right"
+    );
+    expect(antSvg.querySelector('[data-leg-slot="right"]')).toHaveAttribute(
+      "data-leg-side",
+      "left"
+    );
+
+    // Posterior: viewer-left = Left (L), viewer-right = Right (R)
+    expect(postSvg.querySelector('[data-leg-slot="left"]')).toHaveAttribute(
+      "data-leg-side",
+      "left"
+    );
+    expect(postSvg.querySelector('[data-leg-slot="right"]')).toHaveAttribute(
+      "data-leg-side",
+      "right"
+    );
+
+    // Unique IDs across entire PT chart
+    const ids = Array.from(container.querySelectorAll("[id]")).map((el) => el.id);
+    expect(ids.length).toBe(new Set(ids).size);
+
+    // Zero Thai characters in EN mode
+    expect(container.textContent).not.toMatch(/[\u0E00-\u0E7F]/);
 
     fireEvent.click(container.querySelector("#pt-side-btn-left")!);
     expect(onSideSpy).toHaveBeenCalledWith("left");
@@ -327,46 +494,76 @@ describe("KneePTChart / PT Mode", () => {
     expect(onSideSpy).toHaveBeenCalledWith("bilateral");
   });
 
-  it("creates, updates severity/note, and removes structured ClinicalZoneFinding[] from SVG clicks", () => {
+  it("opens inline tagger with clicked leg side pre-selected, always displays side selector, and renders findings independently per leg", () => {
     const { container } = render(<ControlledPTHarness initialSide="right" />);
 
-    // Switch side to left first
-    fireEvent.click(container.querySelector("#pt-side-btn-left")!);
-    expect(
-      container.querySelector('[data-affected-side="left"]')
-    ).toBeInTheDocument();
-
-    // Click medial zone on SVG -> opens inline tagger
-    fireEvent.click(container.querySelector("#pt-zone-svg-medial")!);
+    // Click LEFT leg medial on SVG even though primary affectedSide is "right"
+    fireEvent.click(container.querySelector("#pt-zone-svg-left-medial")!);
     expect(
       container.querySelector("#pt-inline-finding-tagger")
     ).toBeInTheDocument();
 
-    // Select severity severe, add pain finding, and add note
+    // Tagger side selector is always rendered, with left pre-selected
+    expect(container.querySelector("#pt-tagger-side-left")).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+    expect(container.querySelector("#pt-tagger-side-right")).toHaveAttribute(
+      "aria-pressed",
+      "false"
+    );
+    expect(container.querySelector("#pt-tagger-side-bilateral")).toBeInTheDocument();
+
+    // Tag severe pain + note on Left medial
     fireEvent.click(container.querySelector("#pt-severity-severe")!);
     fireEvent.click(container.querySelector("#pt-finding-type-pain")!);
     fireEvent.change(container.querySelector("#pt-finding-note-input")!, {
-      target: { value: "Joint line tender on palpation" },
+      target: { value: "Left joint line tender" },
     });
 
     const parsed1 = JSON.parse(
       screen.getByTestId("pt-findings-json").textContent ?? "[]"
     ) as ClinicalZoneFinding[];
-
     expect(parsed1).toEqual([
       {
         zone: "medial",
         side: "left",
         finding_type: "pain",
         severity: "severe",
-        note: "Joint line tender on palpation",
+        note: "Left joint line tender",
       },
     ]);
 
-    // Switch to bilateral and tag posterior swelling
-    fireEvent.click(container.querySelector("#pt-side-btn-bilateral")!);
-    fireEvent.click(container.querySelector("#pt-zone-svg-posterior")!);
+    // Left medial shows pressed + badge "1"; Right medial remains unpressed with no badge
+    expect(container.querySelector("#pt-zone-svg-left-medial")).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+    expect(container.querySelector("#pt-zone-svg-left-medial")!.textContent).toContain(
+      "1"
+    );
+    expect(container.querySelector("#pt-zone-svg-right-medial")).toHaveAttribute(
+      "aria-pressed",
+      "false"
+    );
+
+    // Click RIGHT leg posterior -> tagger pre-selects right, switch to bilateral inside tagger -> highlights BOTH legs
+    fireEvent.click(container.querySelector("#pt-zone-svg-right-posterior")!);
+    expect(container.querySelector("#pt-tagger-side-right")).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+    fireEvent.click(container.querySelector("#pt-tagger-side-bilateral")!);
     fireEvent.click(container.querySelector("#pt-finding-type-swelling")!);
+
+    expect(container.querySelector("#pt-zone-svg-right-posterior")).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+    expect(container.querySelector("#pt-zone-svg-left-posterior")).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
 
     const parsed2 = JSON.parse(
       screen.getByTestId("pt-findings-json").textContent ?? "[]"
@@ -387,33 +584,8 @@ describe("KneePTChart / PT Mode", () => {
     expect(parsed3[0].zone).toBe("posterior");
   });
 
-  it("ensures unique interactive IDs, posterior-view sync, keyboard activation, and PT Thai mode", () => {
-    const { container } = render(<ControlledClientHarness initialZones={[]} />);
-
-    const interactiveEls = Array.from(
-      container.querySelectorAll("[id]")
-    ).map((el) => el.id);
-    const uniqueIds = new Set(interactiveEls);
-    expect(interactiveEls.length).toBe(uniqueIds.size);
-
-    // Activate medial via posterior SVG view and lateral via keyboard Enter
-    const postMedial = container.querySelector(
-      "#client-zone-svg-medial-posterior"
-    )!;
-    fireEvent.click(postMedial);
-    expect(
-      container.querySelector("#client-zone-svg-medial")
-    ).toHaveAttribute("aria-pressed", "true");
-
-    const antLateral = container.querySelector("#client-zone-svg-lateral")!;
-    fireEvent.keyDown(antLateral, { key: "Enter" });
-    expect(screen.getByTestId("client-zone-summary")).toHaveTextContent(
-      "ตำแหน่งที่เลือก: ด้านในเข่า, ด้านนอกเข่า"
-    );
-
-    cleanup();
-
-    const { container: ptContainer } = render(
+  it("supports PT Thai mode badges, separate per-leg counts, and accessible close/remove labels", () => {
+    const { container } = render(
       <ControlledPTHarness
         initialSide="bilateral"
         initialFindings={[
@@ -429,25 +601,36 @@ describe("KneePTChart / PT Mode", () => {
             finding_type: "pain",
             severity: "moderate",
           },
+          {
+            zone: "anterior",
+            side: "bilateral",
+            finding_type: "swelling",
+            severity: "mild",
+          },
         ]}
         language="th"
       />
     );
 
-    expect(ptContainer).toHaveTextContent("ข้างที่มีอาการ");
-    expect(ptContainer).toHaveTextContent("รายการตรวจร่างกายตามตำแหน่ง (2)");
-    // SVG badge shows count 2 for anterior
-    const antSvg = ptContainer.querySelector("#pt-zone-svg-anterior")!;
-    expect(antSvg.textContent).toContain("2");
+    expect(container).toHaveTextContent("ข้างที่มีอาการ");
+    expect(container).toHaveTextContent("รายการตรวจร่างกายตามตำแหน่ง (3)");
+    // Right leg anterior sees right + bilateral = 2; Left leg anterior sees left + bilateral = 2
+    expect(container.querySelector("#pt-zone-svg-right-anterior")!.textContent).toContain("2");
+    expect(container.querySelector("#pt-zone-svg-left-anterior")!.textContent).toContain("2");
 
     // Thai aria-label on remove button & close tagger button
-    expect(ptContainer.querySelector("#pt-remove-finding-0")).toHaveAttribute(
+    expect(container.querySelector("#pt-remove-finding-0")).toHaveAttribute(
       "aria-label",
       expect.stringContaining("ลบอาการ")
     );
-    fireEvent.click(ptContainer.querySelector("#pt-zone-svg-medial")!);
+    fireEvent.click(container.querySelector("#pt-zone-svg-right-medial")!);
+    expect(container.querySelector("#pt-tagger-side-right")).toHaveTextContent("ขวา (R)");
+    expect(container.querySelector("#pt-tagger-side-left")).toHaveTextContent("ซ้าย (L)");
+    expect(container.querySelector("#pt-tagger-side-bilateral")).toHaveTextContent(
+      "สองข้าง (L+R)"
+    );
     expect(
-      ptContainer.querySelector('button[aria-label="ปิดหน้าต่างบันทึกอาการ"]')
+      container.querySelector('button[aria-label="ปิดหน้าต่างบันทึกอาการ"]')
     ).toBeInTheDocument();
   });
 
@@ -476,4 +659,3 @@ describe("KneePTChart / PT Mode", () => {
     expect(container.textContent).not.toMatch(/[\u0E00-\u0E7F]/);
   });
 });
-

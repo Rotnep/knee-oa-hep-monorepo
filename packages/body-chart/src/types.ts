@@ -29,6 +29,9 @@ export interface ExamFieldDescriptor {
 export interface ClientBodyChartProps {
   selectedZones: string[];
   onChange: (zones: string[]) => void;
+  selectedZonesBySide?: { left: string[]; right: string[] };
+  onChangeBySide?: (bySide: { left: string[]; right: string[] }) => void;
+  affectedSide?: AffectedSide;
   language?: "th" | "en";
   fontScale?: "normal" | "xlarge";
   onSelectNoPain?: () => void;

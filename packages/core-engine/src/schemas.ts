@@ -233,11 +233,17 @@ export interface PTBaselineAssessment {
   assessment_history?: AssessmentHistoryEntry[];
 }
 
+export interface PainZonesBySide {
+  left: KneeZone[];
+  right: KneeZone[];
+}
+
 export interface ClientDailyCheckIn {
   log_id: string;
   patient_id: string;
   date: string;
   pain_zones: KneeZone[];
+  pain_zones_by_side?: PainZonesBySide;
   nprs: number;
   symptom_qualities: SymptomQuality[];
   red_flag_fever: boolean;
@@ -953,6 +959,28 @@ export function validateDailyCheckIn(
     for (const zone of input.pain_zones) {
       if (typeof zone !== "string" || !VALID_ZONES.has(zone)) {
         errors.push(`Invalid pain_zone value: ${String(zone)}.`);
+      }
+    }
+  }
+
+  if (
+    input.pain_zones_by_side !== undefined &&
+    input.pain_zones_by_side !== null
+  ) {
+    if (!isRecord(input.pain_zones_by_side)) {
+      errors.push("pain_zones_by_side must be an object with left and right arrays.");
+    } else {
+      for (const side of ["left", "right"] as const) {
+        const arr = input.pain_zones_by_side[side];
+        if (!Array.isArray(arr)) {
+          errors.push(`pain_zones_by_side.${side} must be an array.`);
+        } else {
+          for (const zone of arr) {
+            if (typeof zone !== "string" || !VALID_ZONES.has(zone)) {
+              errors.push(`Invalid pain_zones_by_side.${side} value: ${String(zone)}.`);
+            }
+          }
+        }
       }
     }
   }

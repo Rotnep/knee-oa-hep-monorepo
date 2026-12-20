@@ -14,6 +14,9 @@ export type KneeSvgChartProps =
   | ({ mode: "client" } & ClientBodyChartProps)
   | ({ mode: "pt" } & PTBodyChartProps);
 
+type LegSide = "left" | "right";
+type KneeViewTab = "anterior" | "posterior" | "both";
+
 interface FindingMeta {
   id: ClinicalFindingType;
   label_en: string;
@@ -38,7 +41,7 @@ const FINDING_META: Record<ClinicalFindingType, FindingMeta> = {
     badgeBg: "#FEE2E2",
     badgeText: "#B91C1C",
     badgeBorder: "#FCA5A5",
-    zoneFill: "rgba(220, 38, 38, 0.30)",
+    zoneFill: "rgba(220, 38, 38, 0.32)",
   },
   tenderness: {
     id: "tenderness",
@@ -50,7 +53,7 @@ const FINDING_META: Record<ClinicalFindingType, FindingMeta> = {
     badgeBg: "#FFEDD5",
     badgeText: "#C2410C",
     badgeBorder: "#FDBA74",
-    zoneFill: "rgba(234, 88, 12, 0.30)",
+    zoneFill: "rgba(234, 88, 12, 0.32)",
   },
   swelling: {
     id: "swelling",
@@ -62,7 +65,7 @@ const FINDING_META: Record<ClinicalFindingType, FindingMeta> = {
     badgeBg: "#DBEAFE",
     badgeText: "#1D4ED8",
     badgeBorder: "#93C5FD",
-    zoneFill: "rgba(37, 99, 235, 0.28)",
+    zoneFill: "rgba(37, 99, 235, 0.30)",
   },
   tightness: {
     id: "tightness",
@@ -74,7 +77,7 @@ const FINDING_META: Record<ClinicalFindingType, FindingMeta> = {
     badgeBg: "#FEF3C7",
     badgeText: "#B45309",
     badgeBorder: "#FCD34D",
-    zoneFill: "rgba(217, 119, 6, 0.28)",
+    zoneFill: "rgba(217, 119, 6, 0.30)",
   },
   numbness: {
     id: "numbness",
@@ -86,7 +89,7 @@ const FINDING_META: Record<ClinicalFindingType, FindingMeta> = {
     badgeBg: "#F3E8FF",
     badgeText: "#7E22CE",
     badgeBorder: "#D8B4FE",
-    zoneFill: "rgba(147, 51, 234, 0.28)",
+    zoneFill: "rgba(147, 51, 234, 0.30)",
   },
 };
 
@@ -131,12 +134,84 @@ const SIDE_LABELS: Record<AffectedSide, { en: string; th: string }> = {
   bilateral: { en: "Bilateral (Both)", th: "ทั้งสองข้าง" },
 };
 
+const CLIENT_SIDE_LABELS: Record<AffectedSide, { en: string; th: string }> = {
+  right: { en: "Right Knee", th: "เข่าขวา" },
+  left: { en: "Left Knee", th: "เข่าซ้าย" },
+  bilateral: { en: "Both Knees", th: "ทั้งสองข้าง" },
+};
+
+const ANTERIOR_VISIBLE_ZONES = new Set<string>([
+  "anterior",
+  "medial",
+  "lateral",
+  "diffuse",
+]);
+const POSTERIOR_VISIBLE_ZONES = new Set<string>([
+  "posterior",
+  "medial",
+  "lateral",
+  "diffuse",
+]);
+
 const ZONE_MAP = Object.fromEntries(KNEE_ZONES.map((z) => [z.id, z]));
 
 function getZoneLabel(zoneId: string, lang: "th" | "en"): string {
   const def = ZONE_MAP[zoneId];
   if (!def) return zoneId;
   return lang === "th" ? def.label_th : def.label_en;
+}
+
+function getLegBadgeText(
+  side: LegSide,
+  mode: "client" | "pt",
+  lang: "th" | "en"
+): string {
+  if (lang === "en") {
+    return side === "right" ? "Right (R)" : "Left (L)";
+  }
+  if (mode === "client") {
+    // Pure Thai in Client TH mode — avoid English jargon/abbreviations
+    return side === "right" ? "เข่าขวา" : "เข่าซ้าย";
+  }
+  return side === "right" ? "ขวา (R)" : "ซ้าย (L)";
+}
+
+function getTargetAriaLabel(
+  side: LegSide,
+  zone: KneeZone,
+  view: "anterior" | "posterior",
+  lang: "th" | "en"
+): string {
+  const sideLabel =
+    lang === "th"
+      ? side === "right"
+        ? "เข่าขวา"
+        : "เข่าซ้าย"
+      : side === "right"
+        ? "Right Knee"
+        : "Left Knee";
+  const zoneLabel = getZoneLabel(zone, lang);
+  const viewLabel =
+    lang === "th"
+      ? view === "anterior"
+        ? "ด้านหน้า"
+        : "ด้านหลัง"
+      : view === "anterior"
+        ? "Anterior view"
+        : "Posterior view";
+  return `${sideLabel} ${zoneLabel} (${viewLabel})`;
+}
+
+function dedupeZones(zones: string[]): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const z of zones) {
+    if (!seen.has(z)) {
+      seen.add(z);
+      out.push(z);
+    }
+  }
+  return out;
 }
 
 function handleSvgKeyDown(
@@ -176,16 +251,42 @@ export function KneePTChart(props: PTBodyChartProps): React.JSX.Element {
 }
 
 /* ============================================================================
- * Shared Anatomical Knee SVG Pair (Anterior + Posterior)
+ * Bilateral Dual-Leg Anatomical Geometry Helpers (viewBox 0 0 460 350)
+ * Midline x = 230 | Viewer-Left Leg cx = 145 | Viewer-Right Leg cx = 315
+ * ========================================================================== */
+
+const LEG_OUTLINE_LEFT_SLOT =
+  "M 101,68 C 98,108 101,142 103,164 C 96,182 96,204 102,222 C 99,248 107,276 121,314 L 169,314 C 181,276 189,248 188,222 C 194,204 194,182 187,164 C 189,142 192,108 189,68 Z";
+
+const LEG_OUTLINE_RIGHT_SLOT =
+  "M 359,68 C 362,108 359,142 357,164 C 364,182 364,204 358,222 C 361,248 353,276 339,314 L 291,314 C 279,276 271,248 272,222 C 266,204 266,182 273,164 C 271,142 268,108 271,68 Z";
+
+// Viewer-left leg interactive joint-line curved regions (cx = 145, knee y = 163..224)
+const LEFT_SLOT_OUTER_JOINT =
+  "M 102,163 C 113,164 120,174 121,194 C 120,214 113,224 102,224 C 95,212 95,176 102,163 Z";
+const LEFT_SLOT_INNER_JOINT =
+  "M 188,163 C 177,164 170,174 169,194 C 170,214 177,224 188,224 C 195,212 195,176 188,163 Z";
+
+// Viewer-right leg interactive joint-line curved regions (cx = 315, mirrored at x = 230)
+const RIGHT_SLOT_INNER_JOINT =
+  "M 272,163 C 283,164 290,174 291,194 C 290,214 283,224 272,224 C 265,212 265,176 272,163 Z";
+const RIGHT_SLOT_OUTER_JOINT =
+  "M 358,163 C 347,164 340,174 339,194 C 340,214 347,224 358,224 C 365,212 365,176 358,163 Z";
+
+/* ============================================================================
+ * Shared Bilateral Anatomical Knee SVG Pair (Anterior + Posterior + Both)
  * ========================================================================== */
 
 interface KneeViewsSvgProps {
   mode: "client" | "pt";
   language: "th" | "en";
   affectedSide?: AffectedSide;
-  getZoneAppearance: (zoneId: KneeZone) => SvgZoneAppearance;
-  onZoneSelect: (zoneId: KneeZone) => void;
+  getZoneAppearance: (zoneId: KneeZone, side: LegSide) => SvgZoneAppearance;
+  onZoneSelect: (zoneId: KneeZone, side: LegSide) => void;
   activeEditingZone?: KneeZone | null;
+  activeEditingSide?: AffectedSide | null;
+  anteriorCount: number;
+  posteriorCount: number;
 }
 
 function KneeViewsSvg({
@@ -195,43 +296,51 @@ function KneeViewsSvg({
   getZoneAppearance,
   onZoneSelect,
   activeEditingZone = null,
+  activeEditingSide = null,
+  anteriorCount,
+  posteriorCount,
 }: KneeViewsSvgProps): React.JSX.Element {
-  // Anatomical orientation:
-  // Right knee: Anterior -> Lateral on viewer's left, Medial on viewer's right (midline)
-  //             Posterior -> Medial on viewer's left (midline), Lateral on viewer's right
-  // Left knee:  Anterior -> Medial on viewer's left (midline), Lateral on viewer's right
-  //             Posterior -> Lateral on viewer's left, Medial on viewer's right (midline)
-  const isLeftKnee = mode === "pt" && affectedSide === "left";
-  const isBilateral = mode === "pt" && affectedSide === "bilateral";
-
-  const anteriorLeftZone: KneeZone = isLeftKnee ? "medial" : "lateral";
-  const anteriorRightZone: KneeZone = isLeftKnee ? "lateral" : "medial";
-  const posteriorLeftZone: KneeZone = isLeftKnee ? "lateral" : "medial";
-  const posteriorRightZone: KneeZone = isLeftKnee ? "medial" : "lateral";
+  const [activeView, setActiveView] = React.useState<KneeViewTab>("anterior");
 
   const idPrefix = mode === "client" ? "client-zone-svg" : "pt-zone-svg";
-  const hitPaddingWidth = mode === "client" ? 24 : 16;
+  const sideHitStroke = mode === "client" ? 10 : 6;
 
-  const anteriorApp = getZoneAppearance("anterior");
-  const medialApp = getZoneAppearance("medial");
-  const lateralApp = getZoneAppearance("lateral");
-  const posteriorApp = getZoneAppearance("posterior");
-  const diffuseApp = getZoneAppearance("diffuse");
+  // Clinical Anatomical Orientation:
+  // Anterior (facing patient): Viewer-LEFT = Patient's RIGHT (R), Viewer-RIGHT = Patient's LEFT (L)
+  // Posterior (behind patient): Viewer-LEFT = Patient's LEFT (L), Viewer-RIGHT = Patient's RIGHT (R)
+  // In BOTH views, each leg's fibula & Lateral side sit on the OUTER margin, Medial faces midline x=230.
+  const anteriorViewerLeftSide: LegSide = "right";
+  const anteriorViewerRightSide: LegSide = "left";
+  const posteriorViewerLeftSide: LegSide = "left";
+  const posteriorViewerRightSide: LegSide = "right";
 
-  const getApp = (z: KneeZone): SvgZoneAppearance => {
-    switch (z) {
-      case "anterior":
-        return anteriorApp;
-      case "medial":
-        return medialApp;
-      case "lateral":
-        return lateralApp;
-      case "posterior":
-        return posteriorApp;
-      case "diffuse":
-        return diffuseApp;
-    }
+  const isLegHighlightedAsPrimary = (legSide: LegSide): boolean => {
+    if (mode !== "pt") return false;
+    return affectedSide === "bilateral" || affectedSide === legSide;
   };
+
+  const isEditingTarget = (zone: KneeZone, legSide: LegSide): boolean => {
+    if (mode !== "pt" || activeEditingZone !== zone) return false;
+    if (activeEditingSide === "bilateral") return true;
+    return activeEditingSide === legSide;
+  };
+
+  const tabAnteriorLabel = language === "th" ? "ด้านหน้า" : "Anterior";
+  const tabPosteriorLabel = language === "th" ? "ด้านหลัง" : "Posterior";
+  const tabBothLabel = language === "th" ? "แสดงทั้งหน้า-หลัง" : "Show Both";
+
+  const anteriorHeading =
+    language === "th"
+      ? mode === "client"
+        ? "ด้านหน้าเข่า"
+        : "ด้านหน้าเข่า (Anterior)"
+      : "Anterior (Front)";
+  const posteriorHeading =
+    language === "th"
+      ? mode === "client"
+        ? "ด้านหลังเข่า"
+        : "ด้านหลังเข่า (Posterior)"
+      : "Posterior (Back)";
 
   const renderFindingBadge = (
     cx: number,
@@ -240,33 +349,33 @@ function KneeViewsSvg({
   ) => {
     if (mode !== "pt" || app.findingCount <= 0) return null;
     const dots = app.findingDots.slice(0, 3);
-    const pillW = Math.max(26, 16 + dots.length * 8);
+    const pillW = Math.max(22, 13 + dots.length * 6);
     return (
       <g pointerEvents="none">
         <rect
           x={cx - pillW / 2}
-          y={cy - 10}
+          y={cy - 9}
           width={pillW}
-          height={20}
-          rx={10}
+          height={18}
+          rx={9}
           fill="#FFFFFF"
           stroke="#0F172A"
-          strokeWidth={1.5}
+          strokeWidth={1.3}
         />
         {dots.map((dotColor, idx) => (
           <circle
             key={`${dotColor}-${idx}`}
-            cx={cx - pillW / 2 + 8 + idx * 7}
+            cx={cx - pillW / 2 + 6.5 + idx * 5.5}
             cy={cy}
-            r={3}
+            r={2.5}
             fill={dotColor}
           />
         ))}
         <text
-          x={cx + pillW / 2 - 7}
-          y={cy + 3.5}
+          x={cx + pillW / 2 - 5.5}
+          y={cy + 3.2}
           textAnchor="middle"
-          fontSize="10"
+          fontSize="9.5"
           fontWeight="700"
           fill="#0F172A"
         >
@@ -276,10 +385,12 @@ function KneeViewsSvg({
     );
   };
 
-  const renderSideMarker = (
-    x: number,
+  const renderSideMarkerBadge = (
+    cx: number,
+    cy: number,
     sideType: "medial" | "lateral",
-    align: "left" | "right"
+    pointerLeftX?: number,
+    pointerRightX?: number
   ) => {
     const isMedial = sideType === "medial";
     const primaryText =
@@ -296,51 +407,65 @@ function KneeViewsSvg({
           ? "(Medial)"
           : "(Lateral)"
         : null;
-    const badgeColor = isMedial ? "#0F766E" : "#475569";
-    const badgeBg = isMedial ? "#F0FDFA" : "#F8FAFC";
-    const badgeBorder = isMedial ? "#99F6E4" : "#CBD5E1";
-    const lineStartX = align === "left" ? x + 30 : x - 30;
-    const lineEndX = align === "left" ? 86 : 194;
+
+    const badgeW = subText ? 68 : 66;
+    const badgeH = subText ? 40 : 30;
+    const badgeFill = isMedial ? "#F0FDFA" : "#F8FAFC";
+    const badgeStroke = isMedial ? "#5EEAD4" : "#CBD5E1";
+    const textColor = isMedial ? "#0F766E" : "#334155";
 
     return (
       <g pointerEvents="none">
-        <line
-          x1={lineStartX}
-          y1={148}
-          x2={lineEndX}
-          y2={148}
-          stroke={badgeBorder}
-          strokeWidth={1.5}
-          strokeDasharray="3 2"
-        />
+        {pointerLeftX !== undefined ? (
+          <line
+            x1={pointerLeftX}
+            y1={cy}
+            x2={cx - badgeW / 2}
+            y2={cy}
+            stroke={badgeStroke}
+            strokeWidth={1.3}
+            strokeDasharray="3 2"
+          />
+        ) : null}
+        {pointerRightX !== undefined ? (
+          <line
+            x1={cx + badgeW / 2}
+            y1={cy}
+            x2={pointerRightX}
+            y2={cy}
+            stroke={badgeStroke}
+            strokeWidth={1.3}
+            strokeDasharray="3 2"
+          />
+        ) : null}
         <rect
-          x={x - 32}
-          y={subText ? 127 : 132}
-          width={64}
-          height={subText ? 42 : 32}
+          x={cx - badgeW / 2}
+          y={cy - badgeH / 2}
+          width={badgeW}
+          height={badgeH}
           rx={8}
-          fill={badgeBg}
-          stroke={badgeBorder}
-          strokeWidth={1.2}
+          fill={badgeFill}
+          stroke={badgeStroke}
+          strokeWidth={1.3}
         />
         <text
-          x={x}
-          y={subText ? 144 : 152}
+          x={cx}
+          y={subText ? cy - 2.5 : cy + 4.5}
           textAnchor="middle"
-          fontSize="12"
+          fontSize="12.5"
           fontWeight="700"
-          fill={badgeColor}
+          fill={textColor}
         >
           {primaryText}
         </text>
         {subText ? (
           <text
-            x={x}
-            y={160}
+            x={cx}
+            y={cy + 12.5}
             textAnchor="middle"
-            fontSize="10.5"
+            fontSize="10"
             fontWeight="600"
-            fill="#334155"
+            fill="#475569"
           >
             {subText}
           </text>
@@ -349,63 +474,523 @@ function KneeViewsSvg({
     );
   };
 
-  const legOutlinePath =
-    "M 95,22 C 92,65 86,105 84,132 C 82,150 83,168 87,188 C 91,218 96,252 98,280 L 182,280 C 184,252 189,218 193,188 C 197,168 198,150 196,132 C 194,105 188,65 185,22 Z";
+  const renderLegSideHeader = (cx: number, legSide: LegSide) => {
+    const isPrimary = isLegHighlightedAsPrimary(legSide);
+    const label = getLegBadgeText(legSide, mode, language);
+    const pillW = mode === "client" && language === "th" ? 96 : 104;
+    const fill =
+      legSide === "right"
+        ? isPrimary
+          ? "#CCFBF1"
+          : "#F0FDFA"
+        : isPrimary
+          ? "#E0F2FE"
+          : "#F1F5F9";
+    const stroke =
+      legSide === "right"
+        ? isPrimary
+          ? "#0D9488"
+          : "#99F6E4"
+        : isPrimary
+          ? "#0284C7"
+          : "#CBD5E1";
+    const textColor =
+      legSide === "right" ? "#0F766E" : isPrimary ? "#0369A1" : "#334155";
 
-  // Left and Right joint-line interactive curved paths on the knee contour
-  const leftJointPath =
-    "M 86,114 C 95,114 103,124 104,148 C 104,172 96,184 87,184 C 81,170 81,132 86,114 Z";
-  const rightJointPath =
-    "M 194,114 C 185,114 177,124 176,148 C 176,172 184,184 193,184 C 199,170 199,132 194,114 Z";
+    return (
+      <g pointerEvents="none" data-leg-header={legSide}>
+        <rect
+          x={cx - pillW / 2}
+          y={8}
+          width={pillW}
+          height={28}
+          rx={14}
+          fill={fill}
+          stroke={stroke}
+          strokeWidth={isPrimary ? 1.8 : 1.3}
+        />
+        <text
+          x={cx}
+          y={26.5}
+          textAnchor="middle"
+          fontSize="13"
+          fontWeight="700"
+          fill={textColor}
+        >
+          {label}
+        </text>
+      </g>
+    );
+  };
 
-  const fibulaOnLeftAnterior = !isLeftKnee;
-  const fibulaOnLeftPosterior = isLeftKnee;
-
-  const antLeftApp = getApp(anteriorLeftZone);
-  const antRightApp = getApp(anteriorRightZone);
-  const postLeftApp = getApp(posteriorLeftZone);
-  const postRightApp = getApp(posteriorRightZone);
-
-  const [activeView, setActiveView] = React.useState<"anterior" | "posterior">(
-    "anterior"
+  const renderPelvisAndMidline = (view: "anterior" | "posterior") => (
+    <g pointerEvents="none">
+      {/* Subtle vertical anatomical midline axis */}
+      <line
+        x1={230}
+        y1={42}
+        x2={230}
+        y2={326}
+        stroke="#CBD5E1"
+        strokeWidth={1.2}
+        strokeDasharray="4 4"
+      />
+      {/* Pelvis / Hip Reference Arch */}
+      <path
+        d="M 101,68 C 106,48 162,43 230,45 C 298,43 354,48 359,68"
+        fill="#F8FAFC"
+        stroke="#94A3B8"
+        strokeWidth={1.4}
+        strokeDasharray="4 3"
+      />
+      <path
+        d="M 189,68 C 202,60 258,60 271,68"
+        fill="none"
+        stroke="#94A3B8"
+        strokeWidth={1.4}
+        strokeDasharray="4 3"
+      />
+      {view === "anterior" ? (
+        <>
+          {/* Anterior ASIS subtle reference dots & iliac crest hints */}
+          <circle cx={116} cy={56} r={2.5} fill="#94A3B8" opacity={0.75} />
+          <circle cx={344} cy={56} r={2.5} fill="#94A3B8" opacity={0.75} />
+          <path
+            d="M 118,57 Q 152,70 186,65"
+            fill="none"
+            stroke="#CBD5E1"
+            strokeWidth={1.2}
+          />
+          <path
+            d="M 342,57 Q 308,70 274,65"
+            fill="none"
+            stroke="#CBD5E1"
+            strokeWidth={1.2}
+          />
+        </>
+      ) : (
+        <>
+          {/* Posterior gluteal/ischial fold arcs */}
+          <path
+            d="M 104,76 Q 145,92 186,76"
+            fill="none"
+            stroke="#94A3B8"
+            strokeWidth={1.3}
+            opacity={0.75}
+          />
+          <path
+            d="M 274,76 Q 315,92 356,76"
+            fill="none"
+            stroke="#94A3B8"
+            strokeWidth={1.3}
+            opacity={0.75}
+          />
+        </>
+      )}
+    </g>
   );
 
-  const sideBadgeLabel =
-    mode === "pt"
-      ? language === "th"
-        ? SIDE_LABELS[affectedSide].th
-        : SIDE_LABELS[affectedSide].en
-      : language === "th"
-        ? "มุมมองมาตรฐาน (เข่าขวา)"
-        : "Standard Knee View (Right)";
+  const renderFootSilhouette = (
+    slot: "left" | "right",
+    view: "anterior" | "posterior"
+  ) => {
+    const isLeftSlot = slot === "left";
+    const cx = isLeftSlot ? 145 : 315;
+    if (view === "anterior") {
+      const path = isLeftSlot
+        ? "M 121,314 L 111,330 C 110,337 132,340 156,337 C 168,335 171,329 169,314 Z"
+        : "M 339,314 L 349,330 C 350,337 328,340 304,337 C 292,335 289,329 291,314 Z";
+      return (
+        <path
+          d={path}
+          fill="#F1F5F9"
+          stroke="#94A3B8"
+          strokeWidth={1.3}
+          pointerEvents="none"
+        />
+      );
+    }
+    return (
+      <g pointerEvents="none">
+        <path
+          d={`M ${cx - 21},314 C ${cx - 22},329 ${cx - 12},336 ${cx},336 C ${cx + 12},336 ${cx + 22},329 ${cx + 21},314 Z`}
+          fill="#F1F5F9"
+          stroke="#94A3B8"
+          strokeWidth={1.3}
+        />
+        {/* Achilles tendon contour */}
+        <line
+          x1={cx}
+          y1={284}
+          x2={cx}
+          y2={326}
+          stroke="#CBD5E1"
+          strokeWidth={2}
+          strokeLinecap="round"
+        />
+      </g>
+    );
+  };
 
-  const anteriorHeading =
-    language === "th"
-      ? mode === "client"
-        ? "ด้านหน้าเข่า"
-        : "ด้านหน้าเข่า (Anterior)"
-      : "Anterior (Front)";
-  const posteriorHeading =
-    language === "th"
-      ? mode === "client"
-        ? "ด้านหลังเข่า"
-        : "ด้านหลังเข่า (Posterior)"
-      : "Posterior (Back)";
+  const renderLegAnatomy = (
+    slot: "left" | "right",
+    view: "anterior" | "posterior",
+    legSide: LegSide
+  ) => {
+    const isLeftSlot = slot === "left";
+    const cx = isLeftSlot ? 145 : 315;
+    const outlinePath = isLeftSlot
+      ? LEG_OUTLINE_LEFT_SLOT
+      : LEG_OUTLINE_RIGHT_SLOT;
+    const outerJointPath = isLeftSlot
+      ? LEFT_SLOT_OUTER_JOINT
+      : RIGHT_SLOT_OUTER_JOINT;
+    const innerJointPath = isLeftSlot
+      ? LEFT_SLOT_INNER_JOINT
+      : RIGHT_SLOT_INNER_JOINT;
+
+    // Outer side of each leg is always Lateral (with Fibula); inner faces midline x=230 (Medial)
+    const outerZone: KneeZone = "lateral";
+    const innerZone: KneeZone = "medial";
+    const centerZone: KneeZone = view === "anterior" ? "anterior" : "posterior";
+
+    const outerApp = getZoneAppearance(outerZone, legSide);
+    const innerApp = getZoneAppearance(innerZone, legSide);
+    const centerApp = getZoneAppearance(centerZone, legSide);
+    const diffuseApp = getZoneAppearance("diffuse", legSide);
+
+    const viewSuffix = view === "posterior" ? "-posterior" : "";
+    const outerId = `${idPrefix}-${legSide}-lateral${viewSuffix}`;
+    const innerId = `${idPrefix}-${legSide}-medial${viewSuffix}`;
+    const centerId = `${idPrefix}-${legSide}-${centerZone}`;
+
+    const outerBadgeX = isLeftSlot ? 109 : 351;
+    const innerBadgeX = isLeftSlot ? 181 : 279;
+
+    const fibulaPath = isLeftSlot
+      ? "M 111,222 C 103,227 103,238 111,243 L 124,307"
+      : "M 349,222 C 357,227 357,238 349,243 L 336,307";
+    const fibulaHeadCx = isLeftSlot ? 107 : 353;
+
+    const legStroke = isLegHighlightedAsPrimary(legSide) ? "#0D9488" : "#64748B";
+    const legStrokeWidth = isLegHighlightedAsPrimary(legSide) ? 2.2 : 1.7;
+
+    return (
+      <g data-leg-slot={slot} data-leg-side={legSide}>
+        {renderLegSideHeader(cx, legSide)}
+        {renderFootSilhouette(slot, view)}
+
+        {/* Base Leg Silhouette */}
+        <path
+          d={outlinePath}
+          fill="#F8FAFC"
+          stroke={legStroke}
+          strokeWidth={legStrokeWidth}
+          pointerEvents="none"
+        />
+
+        {/* Diffuse Halo Overlay for THIS Leg */}
+        {diffuseApp.active && (
+          <path
+            d={outlinePath}
+            fill={diffuseApp.fill}
+            stroke={diffuseApp.stroke}
+            strokeWidth={2.5}
+            strokeDasharray="6 3"
+            pointerEvents="none"
+          />
+        )}
+
+        {/* Subtle Anatomical Landmarks (Femur / Tibia / Fibula / Patella or Popliteal) */}
+        <g pointerEvents="none" opacity={0.78}>
+          {view === "anterior" ? (
+            <>
+              {/* Distal Femur & Quadriceps lines */}
+              <path
+                d={`M ${cx - 20},74 L ${cx - 22},156 C ${cx - 26},168 ${cx - 24},178 ${cx - 18},184 M ${cx + 20},74 L ${cx + 22},156 C ${cx + 26},168 ${cx + 24},178 ${cx + 18},184`}
+                fill="none"
+                stroke="#CBD5E1"
+                strokeWidth={1.4}
+                strokeDasharray="4 3"
+              />
+              {/* Joint Line */}
+              <line
+                x1={cx - 42}
+                y1={210}
+                x2={cx + 42}
+                y2={210}
+                stroke="#CBD5E1"
+                strokeWidth={1.2}
+                strokeDasharray="3 3"
+              />
+              {/* Proximal Tibia */}
+              <path
+                d={`M ${cx - 20},218 C ${cx - 18},232 ${cx - 14},246 ${cx - 12},306 M ${cx + 20},218 C ${cx + 18},232 ${cx + 14},246 ${cx + 12},306`}
+                fill="none"
+                stroke="#CBD5E1"
+                strokeWidth={1.4}
+                strokeDasharray="4 3"
+              />
+              {/* Patellar Tendon */}
+              <line
+                x1={cx - 7}
+                y1={214}
+                x2={cx - 5}
+                y2={244}
+                stroke="#94A3B8"
+                strokeWidth={1.2}
+              />
+              <line
+                x1={cx + 7}
+                y1={214}
+                x2={cx + 5}
+                y2={244}
+                stroke="#94A3B8"
+                strokeWidth={1.2}
+              />
+            </>
+          ) : (
+            <>
+              {/* Hamstring Tendons */}
+              <path
+                d={`M ${cx - 21},78 C ${cx - 22},124 ${cx - 23},156 ${cx - 28},182`}
+                fill="none"
+                stroke="#CBD5E1"
+                strokeWidth={1.5}
+                strokeDasharray="4 3"
+              />
+              <path
+                d={`M ${cx + 21},78 C ${cx + 22},124 ${cx + 23},156 ${cx + 28},182`}
+                fill="none"
+                stroke="#CBD5E1"
+                strokeWidth={1.5}
+                strokeDasharray="4 3"
+              />
+              {/* Popliteal Creases */}
+              <path
+                d={`M ${cx - 34},190 Q ${cx},197 ${cx + 34},190`}
+                fill="none"
+                stroke="#94A3B8"
+                strokeWidth={1.3}
+              />
+              <path
+                d={`M ${cx - 29},199 Q ${cx},204 ${cx + 29},199`}
+                fill="none"
+                stroke="#CBD5E1"
+                strokeWidth={1.1}
+              />
+              {/* Gastrocnemius Calf Bellies */}
+              <path
+                d={`M ${cx - 23},222 C ${cx - 30},246 ${cx - 24},274 ${cx - 7},286`}
+                fill="none"
+                stroke="#CBD5E1"
+                strokeWidth={1.5}
+                strokeDasharray="4 3"
+              />
+              <path
+                d={`M ${cx + 23},222 C ${cx + 30},246 ${cx + 24},274 ${cx + 7},286`}
+                fill="none"
+                stroke="#CBD5E1"
+                strokeWidth={1.5}
+                strokeDasharray="4 3"
+              />
+            </>
+          )}
+
+          {/* Lateral Fibula Head & Shaft (ALWAYS on outer side of leg) */}
+          <path
+            d={fibulaPath}
+            fill="none"
+            stroke="#94A3B8"
+            strokeWidth={1.4}
+            strokeDasharray="3 2.5"
+            data-anatomy="fibula"
+            data-side={legSide}
+          />
+          <circle
+            cx={fibulaHeadCx}
+            cy={231}
+            r={3.2}
+            fill="#E2E8F0"
+            stroke="#94A3B8"
+            strokeWidth={1}
+          />
+        </g>
+
+        {/* Interactive Zone: Outer (Lateral) */}
+        <g
+          id={outerId}
+          data-side={legSide}
+          data-zone-id={outerZone}
+          data-view={view}
+          role="button"
+          tabIndex={0}
+          aria-pressed={outerApp.active}
+          aria-label={getTargetAriaLabel(legSide, outerZone, view, language)}
+          className="cursor-pointer focus:outline-none focus-visible:outline-2 focus-visible:outline-[#0F766E]"
+          onClick={() => onZoneSelect(outerZone, legSide)}
+          onKeyDown={(e) =>
+            handleSvgKeyDown(e, () => onZoneSelect(outerZone, legSide))
+          }
+        >
+          <path
+            d={outerJointPath}
+            fill="transparent"
+            stroke="transparent"
+            strokeWidth={sideHitStroke}
+            pointerEvents="all"
+          />
+          <path
+            d={outerJointPath}
+            fill={outerApp.fill}
+            stroke={
+              isEditingTarget(outerZone, legSide) ? "#0F172A" : outerApp.stroke
+            }
+            strokeWidth={
+              isEditingTarget(outerZone, legSide) ? 3 : outerApp.strokeWidth
+            }
+          />
+          {renderFindingBadge(outerBadgeX, 236, outerApp)}
+        </g>
+
+        {/* Interactive Zone: Inner (Medial) */}
+        <g
+          id={innerId}
+          data-side={legSide}
+          data-zone-id={innerZone}
+          data-view={view}
+          role="button"
+          tabIndex={0}
+          aria-pressed={innerApp.active}
+          aria-label={getTargetAriaLabel(legSide, innerZone, view, language)}
+          className="cursor-pointer focus:outline-none focus-visible:outline-2 focus-visible:outline-[#0F766E]"
+          onClick={() => onZoneSelect(innerZone, legSide)}
+          onKeyDown={(e) =>
+            handleSvgKeyDown(e, () => onZoneSelect(innerZone, legSide))
+          }
+        >
+          <path
+            d={innerJointPath}
+            fill="transparent"
+            stroke="transparent"
+            strokeWidth={sideHitStroke}
+            pointerEvents="all"
+          />
+          <path
+            d={innerJointPath}
+            fill={innerApp.fill}
+            stroke={
+              isEditingTarget(innerZone, legSide) ? "#0F172A" : innerApp.stroke
+            }
+            strokeWidth={
+              isEditingTarget(innerZone, legSide) ? 3 : innerApp.strokeWidth
+            }
+          />
+          {renderFindingBadge(innerBadgeX, 236, innerApp)}
+        </g>
+
+        {/* Interactive Zone: Center (Anterior Patella or Posterior Popliteal Fossa) */}
+        <g
+          id={centerId}
+          data-side={legSide}
+          data-zone-id={centerZone}
+          data-view={view}
+          role="button"
+          tabIndex={0}
+          aria-pressed={centerApp.active}
+          aria-label={getTargetAriaLabel(legSide, centerZone, view, language)}
+          className="cursor-pointer focus:outline-none focus-visible:outline-2 focus-visible:outline-[#0F766E]"
+          onClick={() => onZoneSelect(centerZone, legSide)}
+          onKeyDown={(e) =>
+            handleSvgKeyDown(e, () => onZoneSelect(centerZone, legSide))
+          }
+        >
+          <ellipse
+            cx={cx}
+            cy={194}
+            rx={25}
+            ry={35}
+            fill="transparent"
+            stroke="transparent"
+            pointerEvents="all"
+          />
+          <ellipse
+            cx={cx}
+            cy={194}
+            rx={22.5}
+            ry={32}
+            fill={centerApp.fill}
+            stroke={
+              isEditingTarget(centerZone, legSide) ? "#0F172A" : centerApp.stroke
+            }
+            strokeWidth={
+              isEditingTarget(centerZone, legSide) ? 3 : centerApp.strokeWidth
+            }
+          />
+          <text
+            x={cx}
+            y={198}
+            textAnchor="middle"
+            fontSize={language === "th" ? "10" : view === "anterior" ? "8.8" : "8.3"}
+            fontWeight="700"
+            fill={centerApp.active ? "#111827" : "#334155"}
+            pointerEvents="none"
+          >
+            {view === "anterior"
+              ? language === "th"
+                ? "หน้าเข่า"
+                : "Anterior"
+              : language === "th"
+                ? "หลังเข่า"
+                : "Posterior"}
+          </text>
+          {renderFindingBadge(cx, 174, centerApp)}
+        </g>
+      </g>
+    );
+  };
+
+  const renderBadgePill = (count: number, selected: boolean) => {
+    if (count <= 0) return null;
+    return (
+      <span
+        className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full px-1.5 text-[11px] font-bold"
+        style={{
+          backgroundColor: selected ? "#FFFFFF" : "#0F766E",
+          color: selected ? "#0F766E" : "#FFFFFF",
+        }}
+      >
+        {count}
+      </span>
+    );
+  };
+
+  const showAnterior = activeView === "anterior" || activeView === "both";
+  const showPosterior = activeView === "posterior" || activeView === "both";
+
+  const cardsContainerClass =
+    activeView === "both"
+      ? "grid w-full grid-cols-1 gap-3 md:grid-cols-2"
+      : "mx-auto w-full max-w-[520px]";
+
+  const tabBtnHeightClass =
+    mode === "client" ? "min-h-[56px] text-[0.95em]" : "min-h-[42px] text-xs";
 
   return (
     <div
       className="flex flex-col gap-3"
-      data-affected-side={mode === "pt" ? affectedSide : "standard"}
+      data-affected-side={mode === "pt" ? affectedSide : affectedSide}
+      data-active-view={activeView}
     >
-      {/* Paired Anterior / Posterior View Toggle */}
+      {/* Separated Front / Back / Show Both Tab Switcher */}
       <div
         role="tablist"
         aria-label={
           language === "th"
             ? "เลือกมุมมองด้านหน้าหรือด้านหลังเข่า"
-            : "Switch between Anterior and Posterior knee views"
+            : "Switch between Anterior, Posterior, or Both knee views"
         }
-        className="mx-auto grid w-full max-w-[360px] grid-cols-2 gap-2 rounded-2xl border-2 border-slate-200 bg-slate-100 p-1.5"
+        className="mx-auto flex w-full max-w-[560px] flex-wrap sm:grid sm:grid-cols-3 gap-1.5 rounded-2xl border border-slate-200 bg-slate-100 p-1.5"
       >
         <button
           id={`${idPrefix}-toggle-anterior`}
@@ -413,15 +998,14 @@ function KneeViewsSvg({
           role="tab"
           aria-selected={activeView === "anterior"}
           onClick={() => setActiveView("anterior")}
-          className={`flex items-center justify-center rounded-xl px-3 font-bold transition-colors cursor-pointer ${
-            mode === "client" ? "min-h-[56px] text-[1rem]" : "min-h-[42px] text-xs"
-          } ${
+          className={`flex flex-1 min-w-[104px] items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 font-bold transition-colors cursor-pointer ${tabBtnHeightClass} ${
             activeView === "anterior"
               ? "bg-[#0F766E] text-white shadow-xs"
               : "bg-white text-[#1E293B] hover:bg-slate-50"
           }`}
         >
-          {anteriorHeading}
+          <span>{tabAnteriorLabel}</span>
+          {renderBadgePill(anteriorCount, activeView === "anterior")}
         </button>
 
         <button
@@ -430,582 +1014,160 @@ function KneeViewsSvg({
           role="tab"
           aria-selected={activeView === "posterior"}
           onClick={() => setActiveView("posterior")}
-          className={`flex items-center justify-center rounded-xl px-3 font-bold transition-colors cursor-pointer ${
-            mode === "client" ? "min-h-[56px] text-[1rem]" : "min-h-[42px] text-xs"
-          } ${
+          className={`flex flex-1 min-w-[104px] items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 font-bold transition-colors cursor-pointer ${tabBtnHeightClass} ${
             activeView === "posterior"
               ? "bg-[#0F766E] text-white shadow-xs"
               : "bg-white text-[#1E293B] hover:bg-slate-50"
           }`}
         >
-          {posteriorHeading}
+          <span>{tabPosteriorLabel}</span>
+          {renderBadgePill(posteriorCount, activeView === "posterior")}
+        </button>
+
+        <button
+          id={`${idPrefix}-toggle-both`}
+          type="button"
+          role="tab"
+          aria-selected={activeView === "both"}
+          onClick={() => setActiveView("both")}
+          className={`flex flex-1 min-w-[130px] items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 font-bold transition-colors cursor-pointer ${tabBtnHeightClass} ${
+            activeView === "both"
+              ? "bg-[#0F766E] text-white shadow-xs"
+              : "bg-white text-[#1E293B] hover:bg-slate-50"
+          }`}
+        >
+          <span className="text-center leading-tight">{tabBothLabel}</span>
         </button>
       </div>
 
-      {/* ==================== ANTERIOR VIEW ==================== */}
-      <div
-        className={
-          activeView === "anterior"
-            ? "mx-auto w-full max-w-[360px] rounded-2xl border bg-white p-3 sm:p-4 shadow-xs"
-            : "hidden"
-        }
-        style={{
-          borderColor: isBilateral ? "#0D9488" : "#CBD5E1",
-          borderWidth: isBilateral ? "2px" : "1px",
-          backgroundColor: "#FFFFFF",
-        }}
-      >
-        <div className="mb-2 flex items-center justify-between gap-2">
-          <div className="flex flex-col">
-            <span
-              className="font-bold text-slate-900"
-              style={{ fontSize: mode === "client" ? "18px" : "14px" }}
-            >
-              {anteriorHeading}
-            </span>
-            <span className="text-xs text-slate-600">
-              {language === "th" ? "มองจากด้านหน้า" : "Front View"}
-            </span>
-          </div>
-          <span
-            className="rounded-full px-2.5 py-0.5 text-xs font-semibold"
-            style={{
-              backgroundColor: mode === "pt" ? "#CCFBF1" : "#F1F5F9",
-              color: mode === "pt" ? "#0F766E" : "#334155",
-            }}
-          >
-            {sideBadgeLabel}
-          </span>
-        </div>
-
-        <svg
-          viewBox="0 0 280 300"
-          className="w-full h-auto max-h-[300px] select-none"
-          role="group"
-          aria-label={
-            language === "th" ? "แผนภาพด้านหน้าเข่า" : "Anterior knee diagram"
+      {/* Separated View Cards (both SVGs always remain mounted in DOM) */}
+      <div className={cardsContainerClass}>
+        {/* ==================== ANTERIOR VIEW CARD ==================== */}
+        <div
+          data-view-card="anterior"
+          className={
+            showAnterior
+              ? `w-full rounded-2xl border bg-white p-3 sm:p-4 shadow-xs ${
+                  mode === "pt" && affectedSide === "bilateral"
+                    ? "border-2 border-[#0D9488]"
+                    : "border-slate-300"
+                }`
+              : "hidden"
           }
         >
-          {/* Bilateral echo contour when Bilateral selected in PT mode */}
-          {isBilateral && (
-            <path
-              d={legOutlinePath}
-              transform="translate(8, 3)"
-              fill="none"
-              stroke="#0D9488"
-              strokeWidth={1.5}
-              strokeDasharray="4 4"
-              opacity={0.45}
-              pointerEvents="none"
-            />
-          )}
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-col">
+              <span
+                className="font-bold text-slate-900"
+                style={{ fontSize: mode === "client" ? "18px" : "14px" }}
+              >
+                {anteriorHeading}
+              </span>
+              <span className="text-xs text-slate-600">
+                {language === "th" ? "มองจากด้านหน้า" : "Front View"}
+              </span>
+            </div>
+            <span className="rounded-full bg-[#F0FDFA] px-2.5 py-0.5 text-xs font-semibold text-[#0F766E] border border-[#99F6E4]">
+              {language === "th"
+                ? mode === "client"
+                  ? "ซ้ายมือ = เข่าขวา"
+                  : "ซ้ายมือ = ขวา (R)"
+                : "Viewer Left = Right (R)"}
+            </span>
+          </div>
 
-          {/* Base Anatomical Leg Silhouette */}
-          <path
-            d={legOutlinePath}
-            fill="#F8FAFC"
-            stroke={isBilateral ? "#0D9488" : "#94A3B8"}
-            strokeWidth={2}
-            pointerEvents="none"
-          />
-
-          {/* Diffuse Whole-Knee Halo Overlay */}
-          {diffuseApp.active && (
-            <path
-              d={legOutlinePath}
-              fill={diffuseApp.fill}
-              stroke={diffuseApp.stroke}
-              strokeWidth={2.5}
-              strokeDasharray="6 3"
-              pointerEvents="none"
-            />
-          )}
-
-          {/* Subtle Anatomical Landmarks: Distal Femur, Patella, Tibia, Fibula Head */}
-          <g pointerEvents="none" opacity={0.75}>
-            {/* Distal Femur */}
-            <path
-              d="M 118,28 L 116,96 C 108,108 106,120 112,128 C 122,135 158,135 168,128 C 174,120 172,108 164,96 L 162,28"
-              fill="none"
-              stroke="#CBD5E1"
-              strokeWidth={1.6}
-              strokeDasharray="4 3"
-            />
-            {/* Joint Line Reference */}
-            <line
-              x1={92}
-              y1={164}
-              x2={188}
-              y2={164}
-              stroke="#CBD5E1"
-              strokeWidth={1.2}
-              strokeDasharray="3 3"
-            />
-            {/* Proximal Tibia */}
-            <path
-              d="M 106,170 C 106,184 114,196 118,215 L 122,276 M 174,170 C 174,184 166,196 162,215 L 158,276"
-              fill="none"
-              stroke="#CBD5E1"
-              strokeWidth={1.6}
-              strokeDasharray="4 3"
-            />
-            {/* Fibula Head on Lateral Side */}
-            <path
-              d={
-                fibulaOnLeftAnterior
-                  ? "M 94,182 C 88,186 88,198 95,204 L 103,275"
-                  : "M 186,182 C 192,186 192,198 185,204 L 177,275"
-              }
-              fill="none"
-              stroke="#CBD5E1"
-              strokeWidth={1.4}
-              strokeDasharray="3 3"
-            />
-            {/* Patella Contour */}
-            <ellipse
-              cx={140}
-              cy={138}
-              rx={22}
-              ry={25}
+          <svg
+            viewBox="0 0 460 350"
+            className="svg-anatomy-frame w-full h-auto max-h-[370px] rounded-xl select-none"
+            role="group"
+            data-view="anterior"
+            aria-label={
+              language === "th"
+                ? "แผนภาพด้านหน้าเข่าทั้งสองข้าง"
+                : "Bilateral anterior knee diagram"
+            }
+          >
+            {/* Explicit crisp light canvas so SVG anatomy remains high-contrast in dark mode */}
+            <rect
+              x={0}
+              y={0}
+              width={460}
+              height={350}
+              rx={12}
               fill="#FFFFFF"
-              fillOpacity={0.65}
-              stroke="#94A3B8"
-              strokeWidth={1.5}
-            />
-            {/* Patellar Tendon Lines */}
-            <line
-              x1={131}
-              y1={163}
-              x2={133}
-              y2={198}
-              stroke="#CBD5E1"
-              strokeWidth={1.5}
-            />
-            <line
-              x1={149}
-              y1={163}
-              x2={147}
-              y2={198}
-              stroke="#CBD5E1"
-              strokeWidth={1.5}
-            />
-          </g>
-
-          {/* Orientation Badges: Lateral / Medial */}
-          {renderSideMarker(36, anteriorLeftZone as "medial" | "lateral", "left")}
-          {renderSideMarker(244, anteriorRightZone as "medial" | "lateral", "right")}
-
-          {/* Interactive Zone: Anterior Left Margin (Lateral or Medial) */}
-          <g
-            id={`${idPrefix}-${anteriorLeftZone}`}
-            data-zone-id={anteriorLeftZone}
-            data-view="anterior"
-            role="button"
-            tabIndex={0}
-            aria-pressed={antLeftApp.active}
-            aria-label={getZoneLabel(anteriorLeftZone, language)}
-            className="cursor-pointer focus:outline-2 focus:outline-[#0F766E]"
-            onClick={() => onZoneSelect(anteriorLeftZone)}
-            onKeyDown={(e) =>
-              handleSvgKeyDown(e, () => onZoneSelect(anteriorLeftZone))
-            }
-          >
-            <path
-              d={leftJointPath}
-              fill="transparent"
-              stroke="transparent"
-              strokeWidth={hitPaddingWidth}
-              pointerEvents="all"
-            />
-            <path
-              d={leftJointPath}
-              fill={antLeftApp.fill}
-              stroke={
-                activeEditingZone === anteriorLeftZone
-                  ? "#0F172A"
-                  : antLeftApp.stroke
-              }
-              strokeWidth={
-                activeEditingZone === anteriorLeftZone
-                  ? 3
-                  : antLeftApp.strokeWidth
-              }
-            />
-            {renderFindingBadge(92, 148, antLeftApp)}
-          </g>
-
-          {/* Interactive Zone: Anterior Right Margin (Medial or Lateral) */}
-          <g
-            id={`${idPrefix}-${anteriorRightZone}`}
-            data-zone-id={anteriorRightZone}
-            data-view="anterior"
-            role="button"
-            tabIndex={0}
-            aria-pressed={antRightApp.active}
-            aria-label={getZoneLabel(anteriorRightZone, language)}
-            className="cursor-pointer focus:outline-2 focus:outline-[#0F766E]"
-            onClick={() => onZoneSelect(anteriorRightZone)}
-            onKeyDown={(e) =>
-              handleSvgKeyDown(e, () => onZoneSelect(anteriorRightZone))
-            }
-          >
-            <path
-              d={rightJointPath}
-              fill="transparent"
-              stroke="transparent"
-              strokeWidth={hitPaddingWidth}
-              pointerEvents="all"
-            />
-            <path
-              d={rightJointPath}
-              fill={antRightApp.fill}
-              stroke={
-                activeEditingZone === anteriorRightZone
-                  ? "#0F172A"
-                  : antRightApp.stroke
-              }
-              strokeWidth={
-                activeEditingZone === anteriorRightZone
-                  ? 3
-                  : antRightApp.strokeWidth
-              }
-            />
-            {renderFindingBadge(188, 148, antRightApp)}
-          </g>
-
-          {/* Interactive Zone: Anterior (Patella / Peripatellar) */}
-          <g
-            id={`${idPrefix}-anterior`}
-            data-zone-id="anterior"
-            data-view="anterior"
-            role="button"
-            tabIndex={0}
-            aria-pressed={anteriorApp.active}
-            aria-label={getZoneLabel("anterior", language)}
-            className="cursor-pointer focus:outline-2 focus:outline-[#0F766E]"
-            onClick={() => onZoneSelect("anterior")}
-            onKeyDown={(e) => handleSvgKeyDown(e, () => onZoneSelect("anterior"))}
-          >
-            <ellipse
-              cx={140}
-              cy={142}
-              rx={35}
-              ry={42}
-              fill="transparent"
-              stroke="transparent"
-              strokeWidth={hitPaddingWidth}
-              pointerEvents="all"
-            />
-            <ellipse
-              cx={140}
-              cy={142}
-              rx={31}
-              ry={38}
-              fill={anteriorApp.fill}
-              stroke={
-                activeEditingZone === "anterior" ? "#0F172A" : anteriorApp.stroke
-              }
-              strokeWidth={
-                activeEditingZone === "anterior" ? 3 : anteriorApp.strokeWidth
-              }
-            />
-            <text
-              x={140}
-              y={146}
-              textAnchor="middle"
-              fontSize="11.5"
-              fontWeight="700"
-              fill={anteriorApp.active ? "#111827" : "#475569"}
               pointerEvents="none"
-            >
-              {language === "th" ? "หน้าเข่า" : "Anterior"}
-            </text>
-            {renderFindingBadge(140, 120, anteriorApp)}
-          </g>
-        </svg>
-      </div>
-
-      {/* ==================== POSTERIOR VIEW ==================== */}
-      <div
-        className={
-          activeView === "posterior"
-            ? "mx-auto w-full max-w-[360px] rounded-2xl border bg-white p-3 sm:p-4 shadow-xs"
-            : "hidden"
-        }
-        style={{
-          borderColor: isBilateral ? "#0D9488" : "#CBD5E1",
-          borderWidth: isBilateral ? "2px" : "1px",
-          backgroundColor: "#FFFFFF",
-        }}
-      >
-        <div className="mb-2 flex items-center justify-between gap-2">
-          <div className="flex flex-col">
-            <span
-              className="font-bold text-slate-900"
-              style={{ fontSize: mode === "client" ? "18px" : "14px" }}
-            >
-              {posteriorHeading}
-            </span>
-            <span className="text-xs text-slate-600">
-              {language === "th" ? "มองจากด้านหลัง" : "Back View"}
-            </span>
-          </div>
-          <span
-            className="rounded-full px-2.5 py-0.5 text-xs font-semibold"
-            style={{
-              backgroundColor: mode === "pt" ? "#CCFBF1" : "#F1F5F9",
-              color: mode === "pt" ? "#0F766E" : "#334155",
-            }}
-          >
-            {sideBadgeLabel}
-          </span>
+            />
+            {renderPelvisAndMidline("anterior")}
+            {renderLegAnatomy("left", "anterior", anteriorViewerLeftSide)}
+            {renderLegAnatomy("right", "anterior", anteriorViewerRightSide)}
+            {renderSideMarkerBadge(38, 194, "lateral", undefined, 96)}
+            {renderSideMarkerBadge(230, 194, "medial", 194, 266)}
+            {renderSideMarkerBadge(422, 194, "lateral", 364, undefined)}
+          </svg>
         </div>
 
-        <svg
-          viewBox="0 0 280 300"
-          className="w-full h-auto max-h-[300px] select-none"
-          role="group"
-          aria-label={
-            language === "th" ? "แผนภาพด้านหลังเข่า" : "Posterior knee diagram"
+        {/* ==================== POSTERIOR VIEW CARD ==================== */}
+        <div
+          data-view-card="posterior"
+          className={
+            showPosterior
+              ? `w-full rounded-2xl border bg-white p-3 sm:p-4 shadow-xs ${
+                  mode === "pt" && affectedSide === "bilateral"
+                    ? "border-2 border-[#0D9488]"
+                    : "border-slate-300"
+                }`
+              : "hidden"
           }
         >
-          {isBilateral && (
-            <path
-              d={legOutlinePath}
-              transform="translate(8, 3)"
-              fill="none"
-              stroke="#0D9488"
-              strokeWidth={1.5}
-              strokeDasharray="4 4"
-              opacity={0.45}
-              pointerEvents="none"
-            />
-          )}
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-col">
+              <span
+                className="font-bold text-slate-900"
+                style={{ fontSize: mode === "client" ? "18px" : "14px" }}
+              >
+                {posteriorHeading}
+              </span>
+              <span className="text-xs text-slate-600">
+                {language === "th" ? "มองจากด้านหลัง" : "Back View"}
+              </span>
+            </div>
+            <span className="rounded-full bg-[#F0FDFA] px-2.5 py-0.5 text-xs font-semibold text-[#0F766E] border border-[#99F6E4]">
+              {language === "th"
+                ? mode === "client"
+                  ? "ซ้ายมือ = เข่าซ้าย"
+                  : "ซ้ายมือ = ซ้าย (L)"
+                : "Viewer Left = Left (L)"}
+            </span>
+          </div>
 
-          {/* Base Anatomical Leg Silhouette */}
-          <path
-            d={legOutlinePath}
-            fill="#F8FAFC"
-            stroke={isBilateral ? "#0D9488" : "#94A3B8"}
-            strokeWidth={2}
-            pointerEvents="none"
-          />
-
-          {/* Diffuse Whole-Knee Halo Overlay */}
-          {diffuseApp.active && (
-            <path
-              d={legOutlinePath}
-              fill={diffuseApp.fill}
-              stroke={diffuseApp.stroke}
-              strokeWidth={2.5}
-              strokeDasharray="6 3"
-              pointerEvents="none"
-            />
-          )}
-
-          {/* Subtle Posterior Landmarks: Hamstring Tendons, Popliteal Creases, Calf Heads, Fibula */}
-          <g pointerEvents="none" opacity={0.75}>
-            {/* Hamstring Tendons */}
-            <path
-              d="M 114,28 C 114,68 112,96 105,126"
-              fill="none"
-              stroke="#CBD5E1"
-              strokeWidth={1.6}
-              strokeDasharray="4 3"
-            />
-            <path
-              d="M 166,28 C 166,68 168,96 175,126"
-              fill="none"
-              stroke="#CBD5E1"
-              strokeWidth={1.6}
-              strokeDasharray="4 3"
-            />
-            {/* Popliteal Creases */}
-            <path
-              d="M 98,144 Q 140,152 182,144"
-              fill="none"
-              stroke="#94A3B8"
-              strokeWidth={1.4}
-            />
-            <path
-              d="M 103,154 Q 140,160 177,154"
-              fill="none"
-              stroke="#CBD5E1"
-              strokeWidth={1.2}
-            />
-            {/* Gastrocnemius Heads */}
-            <path
-              d="M 110,174 C 102,202 108,236 128,255 L 134,278"
-              fill="none"
-              stroke="#CBD5E1"
-              strokeWidth={1.5}
-              strokeDasharray="4 3"
-            />
-            <path
-              d="M 170,174 C 178,202 172,236 152,255 L 146,278"
-              fill="none"
-              stroke="#CBD5E1"
-              strokeWidth={1.5}
-              strokeDasharray="4 3"
-            />
-            {/* Fibula Head on Lateral Side */}
-            <path
-              d={
-                fibulaOnLeftPosterior
-                  ? "M 94,182 C 88,186 88,198 95,204 L 103,275"
-                  : "M 186,182 C 192,186 192,198 185,204 L 177,275"
-              }
-              fill="none"
-              stroke="#CBD5E1"
-              strokeWidth={1.4}
-              strokeDasharray="3 3"
-            />
-          </g>
-
-          {/* Orientation Badges: Medial / Lateral */}
-          {renderSideMarker(36, posteriorLeftZone as "medial" | "lateral", "left")}
-          {renderSideMarker(244, posteriorRightZone as "medial" | "lateral", "right")}
-
-          {/* Interactive Zone: Posterior Left Margin */}
-          <g
-            id={`${idPrefix}-${posteriorLeftZone}-posterior`}
-            data-zone-id={posteriorLeftZone}
+          <svg
+            viewBox="0 0 460 350"
+            className="svg-anatomy-frame w-full h-auto max-h-[370px] rounded-xl select-none"
+            role="group"
             data-view="posterior"
-            role="button"
-            tabIndex={0}
-            aria-pressed={postLeftApp.active}
             aria-label={
               language === "th"
-                ? `${getZoneLabel(posteriorLeftZone, "th")} (ด้านหลัง)`
-                : `${getZoneLabel(posteriorLeftZone, "en")} (Posterior view)`
-            }
-            className="cursor-pointer focus:outline-2 focus:outline-[#0F766E]"
-            onClick={() => onZoneSelect(posteriorLeftZone)}
-            onKeyDown={(e) =>
-              handleSvgKeyDown(e, () => onZoneSelect(posteriorLeftZone))
+                ? "แผนภาพด้านหลังเข่าทั้งสองข้าง"
+                : "Bilateral posterior knee diagram"
             }
           >
-            <path
-              d={leftJointPath}
-              fill="transparent"
-              stroke="transparent"
-              strokeWidth={hitPaddingWidth}
-              pointerEvents="all"
-            />
-            <path
-              d={leftJointPath}
-              fill={postLeftApp.fill}
-              stroke={
-                activeEditingZone === posteriorLeftZone
-                  ? "#0F172A"
-                  : postLeftApp.stroke
-              }
-              strokeWidth={
-                activeEditingZone === posteriorLeftZone
-                  ? 3
-                  : postLeftApp.strokeWidth
-              }
-            />
-            {renderFindingBadge(92, 148, postLeftApp)}
-          </g>
-
-          {/* Interactive Zone: Posterior Right Margin */}
-          <g
-            id={`${idPrefix}-${posteriorRightZone}-posterior`}
-            data-zone-id={posteriorRightZone}
-            data-view="posterior"
-            role="button"
-            tabIndex={0}
-            aria-pressed={postRightApp.active}
-            aria-label={
-              language === "th"
-                ? `${getZoneLabel(posteriorRightZone, "th")} (ด้านหลัง)`
-                : `${getZoneLabel(posteriorRightZone, "en")} (Posterior view)`
-            }
-            className="cursor-pointer focus:outline-2 focus:outline-[#0F766E]"
-            onClick={() => onZoneSelect(posteriorRightZone)}
-            onKeyDown={(e) =>
-              handleSvgKeyDown(e, () => onZoneSelect(posteriorRightZone))
-            }
-          >
-            <path
-              d={rightJointPath}
-              fill="transparent"
-              stroke="transparent"
-              strokeWidth={hitPaddingWidth}
-              pointerEvents="all"
-            />
-            <path
-              d={rightJointPath}
-              fill={postRightApp.fill}
-              stroke={
-                activeEditingZone === posteriorRightZone
-                  ? "#0F172A"
-                  : postRightApp.stroke
-              }
-              strokeWidth={
-                activeEditingZone === posteriorRightZone
-                  ? 3
-                  : postRightApp.strokeWidth
-              }
-            />
-            {renderFindingBadge(188, 148, postRightApp)}
-          </g>
-
-          {/* Interactive Zone: Posterior (Popliteal Fossa) */}
-          <g
-            id={`${idPrefix}-posterior`}
-            data-zone-id="posterior"
-            data-view="posterior"
-            role="button"
-            tabIndex={0}
-            aria-pressed={posteriorApp.active}
-            aria-label={getZoneLabel("posterior", language)}
-            className="cursor-pointer focus:outline-2 focus:outline-[#0F766E]"
-            onClick={() => onZoneSelect("posterior")}
-            onKeyDown={(e) =>
-              handleSvgKeyDown(e, () => onZoneSelect("posterior"))
-            }
-          >
-            <ellipse
-              cx={140}
-              cy={148}
-              rx={34}
-              ry={40}
-              fill="transparent"
-              stroke="transparent"
-              strokeWidth={hitPaddingWidth}
-              pointerEvents="all"
-            />
-            <ellipse
-              cx={140}
-              cy={148}
-              rx={30}
-              ry={36}
-              fill={posteriorApp.fill}
-              stroke={
-                activeEditingZone === "posterior"
-                  ? "#0F172A"
-                  : posteriorApp.stroke
-              }
-              strokeWidth={
-                activeEditingZone === "posterior" ? 3 : posteriorApp.strokeWidth
-              }
-            />
-            <text
-              x={140}
-              y={152}
-              textAnchor="middle"
-              fontSize="11.5"
-              fontWeight="700"
-              fill={posteriorApp.active ? "#111827" : "#475569"}
+            <rect
+              x={0}
+              y={0}
+              width={460}
+              height={350}
+              rx={12}
+              fill="#FFFFFF"
               pointerEvents="none"
-            >
-              {language === "th" ? "หลังเข่า" : "Posterior"}
-            </text>
-            {renderFindingBadge(140, 126, posteriorApp)}
-          </g>
-        </svg>
+            />
+            {renderPelvisAndMidline("posterior")}
+            {renderLegAnatomy("left", "posterior", posteriorViewerLeftSide)}
+            {renderLegAnatomy("right", "posterior", posteriorViewerRightSide)}
+            {renderSideMarkerBadge(38, 194, "lateral", undefined, 96)}
+            {renderSideMarkerBadge(230, 194, "medial", 194, 266)}
+            {renderSideMarkerBadge(422, 194, "lateral", 364, undefined)}
+          </svg>
+        </div>
       </div>
     </div>
   );
@@ -1018,6 +1180,9 @@ function KneeViewsSvg({
 function ClientKneeChartInner({
   selectedZones,
   onChange,
+  selectedZonesBySide,
+  onChangeBySide,
+  affectedSide,
   language = "th",
   fontScale = "normal",
   onSelectNoPain,
@@ -1027,21 +1192,157 @@ function ClientKneeChartInner({
   const baseFontPx = isXLarge ? 22 : 18;
   const subFontPx = isXLarge ? 18 : 16;
 
-  const selectedSet = React.useMemo(
-    () => new Set(selectedZones),
-    [selectedZones]
+  const [activeSide, setActiveSide] = React.useState<AffectedSide>(
+    affectedSide ?? "right"
   );
+  const [localBySide, setLocalBySide] = React.useState<{
+    left: string[];
+    right: string[];
+  }>({ left: [], right: [] });
+  const [hasLocalSideSelection, setHasLocalSideSelection] =
+    React.useState<boolean>(false);
 
-  const toggleZone = (zoneId: string) => {
-    if (selectedSet.has(zoneId)) {
-      onChange(selectedZones.filter((z) => z !== zoneId));
+  React.useEffect(() => {
+    if (affectedSide) {
+      setActiveSide(affectedSide);
+    }
+  }, [affectedSide]);
+
+  const isControlledBySide = selectedZonesBySide !== undefined;
+
+  const hasExplicitSideData = React.useMemo(() => {
+    if (isControlledBySide) {
+      return (
+        selectedZonesBySide.left.length > 0 ||
+        selectedZonesBySide.right.length > 0
+      );
+    }
+    return hasLocalSideSelection && selectedZones.length > 0;
+  }, [
+    isControlledBySide,
+    selectedZonesBySide,
+    hasLocalSideSelection,
+    selectedZones.length,
+  ]);
+
+  const effectiveBySide = React.useMemo<{
+    left: string[];
+    right: string[];
+  }>(() => {
+    if (isControlledBySide) {
+      // Keep visual/logic sync when caller passes empty bySide alongside legacy flat selectedZones
+      if (
+        selectedZonesBySide.left.length === 0 &&
+        selectedZonesBySide.right.length === 0 &&
+        selectedZones.length > 0
+      ) {
+        return { left: [...selectedZones], right: [...selectedZones] };
+      }
+      return {
+        left: dedupeZones(selectedZonesBySide.left),
+        right: dedupeZones(selectedZonesBySide.right),
+      };
+    }
+    if (noPainSelected || selectedZones.length === 0) {
+      return { left: [], right: [] };
+    }
+    if (hasLocalSideSelection) {
+      const allowed = new Set(selectedZones);
+      return {
+        left: localBySide.left.filter((z) => allowed.has(z)),
+        right: localBySide.right.filter((z) => allowed.has(z)),
+      };
+    }
+    // Legacy flat selectedZones without side info
+    return { left: [...selectedZones], right: [...selectedZones] };
+  }, [
+    isControlledBySide,
+    selectedZonesBySide,
+    selectedZones,
+    noPainSelected,
+    hasLocalSideSelection,
+    localBySide,
+  ]);
+
+  const commitBySide = (nextBySide: { left: string[]; right: string[] }) => {
+    const clean = {
+      left: dedupeZones(nextBySide.left),
+      right: dedupeZones(nextBySide.right),
+    };
+    setLocalBySide(clean);
+    setHasLocalSideSelection(clean.left.length > 0 || clean.right.length > 0);
+    onChangeBySide?.(clean);
+    onChange(dedupeZones([...clean.right, ...clean.left]));
+  };
+
+  const toggleZoneForTargetSide = (zoneId: string, targetSide: AffectedSide) => {
+    const curLeft = effectiveBySide.left;
+    const curRight = effectiveBySide.right;
+
+    if (targetSide === "right") {
+      const has = curRight.includes(zoneId);
+      const nextRight = has
+        ? curRight.filter((z) => z !== zoneId)
+        : [...curRight, zoneId];
+      commitBySide({ left: curLeft, right: nextRight });
+      return;
+    }
+
+    if (targetSide === "left") {
+      const has = curLeft.includes(zoneId);
+      const nextLeft = has
+        ? curLeft.filter((z) => z !== zoneId)
+        : [...curLeft, zoneId];
+      commitBySide({ left: nextLeft, right: curRight });
+      return;
+    }
+
+    // Bilateral: if present on BOTH legs, remove from both; otherwise add to both
+    const onBoth = curLeft.includes(zoneId) && curRight.includes(zoneId);
+    if (onBoth) {
+      commitBySide({
+        left: curLeft.filter((z) => z !== zoneId),
+        right: curRight.filter((z) => z !== zoneId),
+      });
     } else {
-      onChange([...selectedZones, zoneId]);
+      commitBySide({
+        left: curLeft.includes(zoneId) ? curLeft : [...curLeft, zoneId],
+        right: curRight.includes(zoneId) ? curRight : [...curRight, zoneId],
+      });
     }
   };
 
-  const getZoneAppearance = (zoneId: KneeZone): SvgZoneAppearance => {
-    const active = selectedSet.has(zoneId);
+  const handleSvgSelect = (zoneId: KneeZone, legSide: LegSide) => {
+    setActiveSide(legSide);
+    toggleZoneForTargetSide(zoneId, legSide);
+  };
+
+  const handleSelectNoPain = () => {
+    setLocalBySide({ left: [], right: [] });
+    setHasLocalSideSelection(false);
+    onChangeBySide?.({ left: [], right: [] });
+    onSelectNoPain?.();
+  };
+
+  const isZoneActiveOnSide = (zoneId: string, side: LegSide): boolean => {
+    return effectiveBySide[side].includes(zoneId);
+  };
+
+  const isZoneActiveForSelectedSide = (zoneId: string): boolean => {
+    if (activeSide === "bilateral") {
+      return (
+        effectiveBySide.right.includes(zoneId) &&
+        effectiveBySide.left.includes(zoneId)
+      );
+    }
+    return effectiveBySide[activeSide].includes(zoneId);
+  };
+
+  const getZoneAppearance = (
+    zoneId: KneeZone,
+    side: LegSide
+  ): SvgZoneAppearance => {
+    const active = isZoneActiveOnSide(zoneId, side);
     return {
       active,
       fill: active ? "rgba(239, 68, 68, 0.45)" : "rgba(241, 245, 249, 0.72)",
@@ -1052,52 +1353,163 @@ function ClientKneeChartInner({
     };
   };
 
-  const diffuseActive = selectedSet.has("diffuse");
+  const countVisibleSelections = (allowedZones: Set<string>): number => {
+    if (hasExplicitSideData) {
+      return (
+        effectiveBySide.right.filter((z) => allowedZones.has(z)).length +
+        effectiveBySide.left.filter((z) => allowedZones.has(z)).length
+      );
+    }
+    return dedupeZones(selectedZones).filter((z) => allowedZones.has(z)).length;
+  };
 
-  const summaryNames = selectedZones.map((id) => getZoneLabel(id, language));
-  const summaryText =
-    selectedZones.length > 0
-      ? summaryNames.join(", ")
-      : noPainSelected
-        ? language === "th"
-          ? "ไม่มีอาการปวดวันนี้"
-          : "No pain today"
-        : language === "th"
-          ? "ยังไม่ได้เลือกตำแหน่ง"
-          : "None selected yet";
+  const anteriorCount = countVisibleSelections(ANTERIOR_VISIBLE_ZONES);
+  const posteriorCount = countVisibleSelections(POSTERIOR_VISIBLE_ZONES);
+
+  const diffuseActive = isZoneActiveForSelectedSide("diffuse");
+
+  const totalSelectedCount = hasExplicitSideData
+    ? effectiveBySide.right.length + effectiveBySide.left.length
+    : selectedZones.length;
+
+  const summaryText = React.useMemo(() => {
+    if (totalSelectedCount === 0) {
+      if (noPainSelected) {
+        return language === "th" ? "ไม่มีอาการปวดวันนี้" : "No pain today";
+      }
+      return language === "th" ? "ยังไม่ได้เลือกตำแหน่ง" : "None selected yet";
+    }
+
+    if (hasExplicitSideData) {
+      const parts: string[] = [];
+      if (effectiveBySide.right.length > 0) {
+        const names = effectiveBySide.right
+          .map((id) => getZoneLabel(id, language))
+          .join(", ");
+        parts.push(
+          language === "th" ? `เข่าขวา: ${names}` : `Right Knee: ${names}`
+        );
+      }
+      if (effectiveBySide.left.length > 0) {
+        const names = effectiveBySide.left
+          .map((id) => getZoneLabel(id, language))
+          .join(", ");
+        parts.push(
+          language === "th" ? `เข่าซ้าย: ${names}` : `Left Knee: ${names}`
+        );
+      }
+      return parts.join(" · ");
+    }
+
+    return selectedZones.map((id) => getZoneLabel(id, language)).join(", ");
+  }, [
+    totalSelectedCount,
+    noPainSelected,
+    language,
+    hasExplicitSideData,
+    effectiveBySide,
+    selectedZones,
+  ]);
+
+  const renderSideChipBadges = (zoneId: string) => {
+    if (!hasExplicitSideData) return null;
+    const onRight = effectiveBySide.right.includes(zoneId);
+    const onLeft = effectiveBySide.left.includes(zoneId);
+    if (!onRight && !onLeft) return null;
+    return (
+      <span className="inline-flex flex-wrap items-center gap-1">
+        {onRight ? (
+          <span className="rounded-md bg-[#CCFBF1] px-2 py-0.5 text-[0.72em] font-bold text-[#0F766E] border border-[#0D9488]">
+            {language === "th" ? "ขวา" : "R"}
+          </span>
+        ) : null}
+        {onLeft ? (
+          <span className="rounded-md bg-[#E0F2FE] px-2 py-0.5 text-[0.72em] font-bold text-[#0369A1] border border-[#0284C7]">
+            {language === "th" ? "ซ้าย" : "L"}
+          </span>
+        ) : null}
+      </span>
+    );
+  };
 
   return (
     <div
-      className="flex flex-col gap-4"
+      className="flex flex-col gap-4 text-[#111827]"
       style={{
         fontSize: `${baseFontPx}px`,
-        color: "#111827",
       }}
       data-font-scale={fontScale}
     >
-      {/* Dual Anatomical Views */}
+      {/* Bilateral Separated Anatomical Views (Front / Back / Both) */}
       <KneeViewsSvg
         mode="client"
         language={language}
+        affectedSide={activeSide}
         getZoneAppearance={getZoneAppearance}
-        onZoneSelect={(z) => toggleZone(z)}
+        onZoneSelect={handleSvgSelect}
+        anteriorCount={anteriorCount}
+        posteriorCount={posteriorCount}
       />
+
+      {/* Senior-Friendly (>=56px) Side Selector for Companion Buttons */}
+      <div className="flex flex-col gap-2">
+        <div
+          className="font-semibold text-[#374151]"
+          style={{ fontSize: `${subFontPx}px` }}
+        >
+          {language === "th"
+            ? "เลือกข้างเข่าที่ต้องการระบุ (หรือแตะบนรูปด้านบนโดยตรง):"
+            : "Choose which knee to mark (or tap directly on the diagram above):"}
+        </div>
+        <div
+          className="flex flex-wrap gap-2"
+          role="group"
+          aria-label={
+            language === "th" ? "เลือกข้างเข่า" : "Select knee side"
+          }
+        >
+          {(["right", "left", "bilateral"] as AffectedSide[]).map((side) => {
+            const active = activeSide === side;
+            return (
+              <button
+                key={side}
+                id={`client-side-btn-${side}`}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setActiveSide(side)}
+                className={`min-h-[56px] flex-1 basis-[96px] rounded-2xl px-3 py-2.5 text-center font-bold leading-snug transition-colors cursor-pointer ${
+                  active
+                    ? "bg-[#115E59] text-white border-2 border-[#0F4C47]"
+                    : "bg-white text-[#111827] border-2 border-[#CBD5E1] hover:bg-[#F0FDFA]"
+                }`}
+                style={{
+                  minHeight: "56px",
+                  fontSize: isXLarge ? "19px" : "16px",
+                }}
+              >
+                {language === "th"
+                  ? CLIENT_SIDE_LABELS[side].th
+                  : CLIENT_SIDE_LABELS[side].en}
+              </button>
+            );
+          })}
+        </div>
+      </div>
 
       {/* Dedicated Prominent Diffuse Pill/Button */}
       <button
         id="client-zone-svg-diffuse"
         type="button"
         aria-pressed={diffuseActive}
-        onClick={() => toggleZone("diffuse")}
-        className="w-full min-h-[56px] rounded-2xl px-5 py-3 font-bold transition-colors flex items-center justify-center gap-3"
+        onClick={() => toggleZoneForTargetSide("diffuse", activeSide)}
+        className={`w-full min-h-[56px] rounded-2xl px-5 py-3 font-bold transition-colors flex items-center justify-center gap-3 cursor-pointer ${
+          diffuseActive
+            ? "bg-[#FEF2F2] text-[#111827] border-[2.5px] border-[#B91C1C]"
+            : "bg-white text-[#111827] border-2 border-[#CBD5E1] hover:bg-[#F3F4F6]"
+        }`}
         style={{
           minHeight: "56px",
           fontSize: `${baseFontPx}px`,
-          backgroundColor: diffuseActive
-            ? "rgba(239, 68, 68, 0.45)"
-            : "#FFFFFF",
-          border: diffuseActive ? "2.5px solid #B91C1C" : "2px solid #CBD5E1",
-          color: "#111827",
         }}
       >
         <span
@@ -1113,6 +1525,7 @@ function ClientKneeChartInner({
         <span>
           {language === "th" ? "ปวดทั่วทั้งเข่า" : "Diffuse (All Over)"}
         </span>
+        {renderSideChipBadges("diffuse")}
       </button>
 
       {/* High-Contrast Live Summary Strip */}
@@ -1121,36 +1534,26 @@ function ClientKneeChartInner({
         data-testid="client-zone-summary"
         role="status"
         aria-live="polite"
-        className="rounded-2xl px-4 py-3.5 font-bold"
+        className={`rounded-2xl border-2 px-4 py-3.5 font-bold ${
+          totalSelectedCount > 0
+            ? "border-[#B91C1C] bg-[#FEF2F2] text-[#111827]"
+            : noPainSelected
+              ? "border-[#047857] bg-[#ECFDF5] text-[#111827]"
+              : "border-[#CBD5E1] bg-[#F8FAFC] text-[#111827]"
+        }`}
         style={{
           fontSize: `${baseFontPx}px`,
-          backgroundColor:
-            selectedZones.length > 0
-              ? "#FEF2F2"
-              : noPainSelected
-                ? "#ECFDF5"
-                : "#F8FAFC",
-          border:
-            selectedZones.length > 0
-              ? "2px solid #B91C1C"
-              : noPainSelected
-                ? "2px solid #047857"
-                : "2px solid #CBD5E1",
-          color: "#111827",
         }}
       >
-        <span>
-          {language === "th" ? "ตำแหน่งที่เลือก: " : "Selected: "}
-        </span>
+        <span>{language === "th" ? "ตำแหน่งที่เลือก: " : "Selected: "}</span>
         <span
-          style={{
-            color:
-              selectedZones.length > 0
-                ? "#991B1B"
-                : noPainSelected
-                  ? "#047857"
-                  : "#374151",
-          }}
+          className={
+            totalSelectedCount > 0
+              ? "text-[#991B1B]"
+              : noPainSelected
+                ? "text-[#047857]"
+                : "text-[#374151]"
+          }
         >
           {summaryText}
         </span>
@@ -1159,8 +1562,8 @@ function ClientKneeChartInner({
       {/* Companion Row of Large (>= 56px) Accessible Text Buttons */}
       <div className="flex flex-col gap-2">
         <div
-          className="font-semibold"
-          style={{ fontSize: `${subFontPx}px`, color: "#374151" }}
+          className="font-semibold text-[#374151]"
+          style={{ fontSize: `${subFontPx}px` }}
         >
           {language === "th"
             ? "หรือเลือกจากปุ่มข้อความด้านล่าง (เลือกได้หลายตำแหน่ง):"
@@ -1169,7 +1572,7 @@ function ClientKneeChartInner({
 
         <div className="flex flex-col gap-3">
           {KNEE_ZONES.filter((zone) => zone.id !== "diffuse").map((zone) => {
-            const active = selectedSet.has(zone.id);
+            const active = isZoneActiveForSelectedSide(zone.id);
             const label = language === "th" ? zone.label_th : zone.label_en;
             return (
               <button
@@ -1177,19 +1580,21 @@ function ClientKneeChartInner({
                 id={`client-zone-btn-${zone.id}`}
                 type="button"
                 aria-pressed={active}
-                onClick={() => toggleZone(zone.id)}
-                className="min-h-[56px] rounded-2xl px-4 py-3 text-left font-bold transition-colors flex items-center justify-between gap-3"
+                onClick={() => toggleZoneForTargetSide(zone.id, activeSide)}
+                className={`min-h-[56px] rounded-2xl px-4 py-3 text-left font-bold transition-colors flex items-center justify-between gap-3 cursor-pointer ${
+                  active
+                    ? "bg-[#FEF2F2] text-[#111827] border-[2.5px] border-[#B91C1C]"
+                    : "bg-white text-[#111827] border-2 border-[#CBD5E1] hover:bg-[#F3F4F6]"
+                }`}
                 style={{
                   minHeight: "56px",
                   fontSize: `${baseFontPx}px`,
-                  backgroundColor: active
-                    ? "rgba(239, 68, 68, 0.45)"
-                    : "#FFFFFF",
-                  border: active ? "2.5px solid #B91C1C" : "2px solid #CBD5E1",
-                  color: "#111827",
                 }}
               >
-                <span>{label}</span>
+                <span className="flex flex-wrap items-center gap-2">
+                  <span>{label}</span>
+                  {renderSideChipBadges(zone.id)}
+                </span>
                 <span
                   className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border"
                   style={{
@@ -1209,16 +1614,15 @@ function ClientKneeChartInner({
               id="client-zone-btn-no-pain"
               type="button"
               aria-pressed={noPainSelected}
-              onClick={onSelectNoPain}
-              className="min-h-[56px] rounded-2xl px-4 py-3 text-left font-bold transition-colors flex items-center justify-between gap-3"
+              onClick={handleSelectNoPain}
+              className={`min-h-[56px] rounded-2xl px-4 py-3 text-left font-bold transition-colors flex items-center justify-between gap-3 cursor-pointer ${
+                noPainSelected
+                  ? "bg-[#ECFDF5] text-[#111827] border-[2.5px] border-[#047857]"
+                  : "bg-white text-[#111827] border-2 border-[#CBD5E1] hover:bg-[#F3F4F6]"
+              }`}
               style={{
                 minHeight: "56px",
                 fontSize: `${baseFontPx}px`,
-                backgroundColor: noPainSelected ? "#ECFDF5" : "#FFFFFF",
-                border: noPainSelected
-                  ? "2.5px solid #047857"
-                  : "2px solid #CBD5E1",
-                color: "#111827",
               }}
             >
               <span>
@@ -1268,19 +1672,31 @@ function PTKneeChartInner({
     setFindingSide(affectedSide);
   }, [affectedSide]);
 
-  const handleSelectZone = (zone: KneeZone) => {
-    setActiveZone(zone);
-    // Load existing note if a finding exists for this zone + side
+  const loadDraftForZoneAndSide = (zone: KneeZone, side: AffectedSide) => {
     const existing = findings.find(
-      (f) => f.zone === zone && (f.side ?? affectedSide) === findingSide
+      (f) => f.zone === zone && (f.side ?? affectedSide) === side
     );
     setNoteDraft(existing?.note ?? "");
     setSelectedSeverity(existing?.severity ?? "moderate");
     setFocusedType(existing?.finding_type ?? null);
   };
 
-  const getZoneAppearance = (zoneId: KneeZone): SvgZoneAppearance => {
-    const zoneFindings = findings.filter((f) => f.zone === zoneId);
+  const handleSelectZone = (zone: KneeZone, clickedSide?: LegSide) => {
+    const nextSide: AffectedSide = clickedSide ?? findingSide;
+    setActiveZone(zone);
+    setFindingSide(nextSide);
+    loadDraftForZoneAndSide(zone, nextSide);
+  };
+
+  const getZoneAppearance = (
+    zoneId: KneeZone,
+    side: LegSide
+  ): SvgZoneAppearance => {
+    const zoneFindings = findings.filter((f) => {
+      if (f.zone !== zoneId) return false;
+      const effectiveFindingSide = f.side ?? affectedSide;
+      return effectiveFindingSide === side || effectiveFindingSide === "bilateral";
+    });
     const active = zoneFindings.length > 0;
     const primaryType = zoneFindings[0]?.finding_type;
     const primaryMeta = primaryType ? FINDING_META[primaryType] : null;
@@ -1382,6 +1798,24 @@ function PTKneeChartInner({
       )
     : [];
 
+  const anteriorCount = findings.filter((f) =>
+    ANTERIOR_VISIBLE_ZONES.has(f.zone)
+  ).length;
+  const posteriorCount = findings.filter((f) =>
+    POSTERIOR_VISIBLE_ZONES.has(f.zone)
+  ).length;
+
+  const getTaggerSideLabel = (s: AffectedSide): string => {
+    if (language === "th") {
+      if (s === "left") return "ซ้าย (L)";
+      if (s === "right") return "ขวา (R)";
+      return "สองข้าง (L+R)";
+    }
+    if (s === "left") return "Left (L)";
+    if (s === "right") return "Right (R)";
+    return "Both (L+R)";
+  };
+
   return (
     <div className="flex flex-col gap-3 text-slate-900">
       {/* Top Bar: Left / Right / Bilateral Side Selector */}
@@ -1406,11 +1840,11 @@ function PTKneeChartInner({
                   type="button"
                   aria-pressed={active}
                   onClick={() => onAffectedSideChange?.(side)}
-                  className="rounded-md px-3 py-1.5 text-xs font-semibold transition-colors"
-                  style={{
-                    backgroundColor: active ? "#0D9488" : "transparent",
-                    color: active ? "#FFFFFF" : "#334155",
-                  }}
+                  className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                    active
+                      ? "bg-[#0D9488] text-white"
+                      : "bg-transparent text-slate-700 hover:bg-slate-100"
+                  }`}
                 >
                   {language === "th" ? SIDE_LABELS[side].th : SIDE_LABELS[side].en}
                 </button>
@@ -1449,7 +1883,7 @@ function PTKneeChartInner({
         })}
       </div>
 
-      {/* Dual Anatomical SVG Views */}
+      {/* Bilateral Separated Anatomical SVG Views */}
       <KneeViewsSvg
         mode="pt"
         language={language}
@@ -1457,6 +1891,9 @@ function PTKneeChartInner({
         getZoneAppearance={getZoneAppearance}
         onZoneSelect={handleSelectZone}
         activeEditingZone={activeZone}
+        activeEditingSide={activeZone ? findingSide : null}
+        anteriorCount={anteriorCount}
+        posteriorCount={posteriorCount}
       />
 
       {/* Zone Quick Select Pills (including Diffuse) */}
@@ -1472,20 +1909,13 @@ function PTKneeChartInner({
               type="button"
               aria-pressed={isEditing}
               onClick={() => handleSelectZone(zone.id as KneeZone)}
-              className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors"
-              style={{
-                backgroundColor: isEditing
-                  ? "#0F172A"
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                isEditing
+                  ? "bg-slate-900 text-white border-[1.5px] border-slate-900 dark:bg-teal-600 dark:border-teal-400"
                   : count > 0
-                    ? "#F0FDFA"
-                    : "#FFFFFF",
-                color: isEditing ? "#FFFFFF" : "#1E293B",
-                border: isEditing
-                  ? "1.5px solid #0F172A"
-                  : count > 0
-                    ? "1.5px solid #0D9488"
-                    : "1px solid #CBD5E1",
-              }}
+                    ? "bg-teal-50 text-slate-900 border-[1.5px] border-[#0D9488]"
+                    : "bg-white text-slate-800 border border-slate-300 hover:bg-slate-50"
+              }`}
             >
               <span>{language === "th" ? zone.label_th : zone.label_en}</span>
               {count > 0 ? (
@@ -1504,7 +1934,7 @@ function PTKneeChartInner({
         })}
       </div>
 
-      {/* Compact Inline Clinical Finding Tagger */}
+      {/* Compact Inline Clinical Finding Tagger (always includes side selector) */}
       {activeZone ? (
         <div
           id="pt-inline-finding-tagger"
@@ -1525,51 +1955,33 @@ function PTKneeChartInner({
             </div>
 
             <div className="flex items-center gap-1.5">
-              {affectedSide === "bilateral" ? (
-                <div
-                  className="inline-flex rounded-md border border-slate-300 bg-white p-0.5"
-                  aria-label={language === "th" ? "ข้างที่พบอาการ" : "Finding side"}
-                >
-                  {(["left", "right", "bilateral"] as AffectedSide[]).map(
-                    (s) => (
-                      <button
-                        key={s}
-                        id={`pt-tagger-side-${s}`}
-                        type="button"
-                        onClick={() => {
-                          setFindingSide(s);
-                          const existing = findings.find(
-                            (f) =>
-                              f.zone === activeZone &&
-                              (f.side ?? affectedSide) === s
-                          );
-                          setNoteDraft(existing?.note ?? "");
-                          setSelectedSeverity(existing?.severity ?? "moderate");
-                          setFocusedType(existing?.finding_type ?? null);
-                        }}
-                        className="rounded px-2 py-0.5 text-[11px] font-semibold"
-                        style={{
-                          backgroundColor:
-                            findingSide === s ? "#0D9488" : "transparent",
-                          color: findingSide === s ? "#FFFFFF" : "#475569",
-                        }}
-                      >
-                        {s === "left"
-                          ? "L"
-                          : s === "right"
-                            ? "R"
-                            : "L+R"}
-                      </button>
-                    )
-                  )}
-                </div>
-              ) : (
-                <span className="rounded bg-white px-2 py-0.5 text-xs font-medium text-slate-700 border border-slate-200">
-                  {language === "th"
-                    ? SIDE_LABELS[findingSide].th
-                    : SIDE_LABELS[findingSide].en}
-                </span>
-              )}
+              <div
+                className="inline-flex rounded-md border border-slate-300 bg-white p-0.5"
+                role="group"
+                aria-label={
+                  language === "th" ? "ข้างที่พบอาการ" : "Finding side"
+                }
+              >
+                {(["left", "right", "bilateral"] as AffectedSide[]).map((s) => (
+                  <button
+                    key={s}
+                    id={`pt-tagger-side-${s}`}
+                    type="button"
+                    aria-pressed={findingSide === s}
+                    onClick={() => {
+                      setFindingSide(s);
+                      loadDraftForZoneAndSide(activeZone, s);
+                    }}
+                    className={`rounded px-2 py-0.5 text-[11px] font-semibold transition-colors cursor-pointer ${
+                      findingSide === s
+                        ? "bg-[#0D9488] text-white"
+                        : "bg-transparent text-slate-600 hover:bg-slate-100"
+                    }`}
+                  >
+                    {getTaggerSideLabel(s)}
+                  </button>
+                ))}
+              </div>
               <button
                 type="button"
                 aria-label={
@@ -1578,7 +1990,7 @@ function PTKneeChartInner({
                     : "Close zone tagger"
                 }
                 onClick={() => setActiveZone(null)}
-                className="rounded p-1 text-slate-500 hover:bg-slate-200"
+                className="rounded p-1 text-slate-500 hover:bg-slate-200 cursor-pointer"
               >
                 <X size={14} />
               </button>
@@ -1599,7 +2011,7 @@ function PTKneeChartInner({
                   type="button"
                   aria-pressed={isSelected}
                   onClick={() => toggleFindingType(type)}
-                  className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors"
+                  className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer"
                   style={{
                     backgroundColor: isSelected ? meta.dotColor : "#FFFFFF",
                     color: isSelected ? "#FFFFFF" : meta.badgeText,
@@ -1632,14 +2044,20 @@ function PTKneeChartInner({
                       type="button"
                       aria-pressed={active}
                       onClick={() => handleSeverityChange(sev)}
-                      className="rounded-md px-2 py-1 text-xs font-semibold"
-                      style={{
-                        backgroundColor: active ? meta.bg : "#FFFFFF",
-                        color: active ? meta.text : "#475569",
-                        border: active
-                          ? `1.5px solid ${meta.border}`
-                          : "1px solid #CBD5E1",
-                      }}
+                      className={`rounded-md px-2 py-1 text-xs font-semibold cursor-pointer ${
+                        active
+                          ? ""
+                          : "bg-white text-slate-600 border border-slate-300 hover:bg-slate-50"
+                      }`}
+                      style={
+                        active
+                          ? {
+                              backgroundColor: meta.bg,
+                              color: meta.text,
+                              border: `1.5px solid ${meta.border}`,
+                            }
+                          : undefined
+                      }
                     >
                       {language === "th" ? meta.th : meta.en}
                     </button>
@@ -1667,8 +2085,8 @@ function PTKneeChartInner({
           <Info size={14} className="shrink-0 text-teal-700" />
           <span>
             {language === "th"
-              ? "คลิกตำแหน่งบนภาพข้อเข่าหรือปุ่มด้านบนเพื่อระบุอาการทางคลินิก"
-              : "Click any zone on the knee diagram or chips above to tag clinical findings."}
+              ? "คลิกตำแหน่งบนภาพข้อเข่าซ้าย/ขวาหรือปุ่มด้านบนเพื่อระบุอาการทางคลินิก"
+              : "Click any zone on the left or right knee diagram or chips above to tag clinical findings."}
           </span>
         </div>
       )}
@@ -1686,7 +2104,7 @@ function PTKneeChartInner({
               id="pt-clear-findings-btn"
               type="button"
               onClick={() => onChange([])}
-              className="inline-flex items-center gap-1 rounded px-2 py-0.5 text-xs font-medium text-slate-600 hover:bg-slate-100"
+              className="inline-flex items-center gap-1 rounded px-2 py-0.5 text-xs font-medium text-slate-600 hover:bg-slate-100 cursor-pointer"
             >
               <RotateCcw size={12} />
               {language === "th" ? "ล้างทั้งหมด" : "Clear all"}
@@ -1713,7 +2131,11 @@ function PTKneeChartInner({
                     {getZoneLabel(finding.zone, language)}
                   </span>
                   <span className="opacity-75">
-                    ({language === "th" ? SIDE_LABELS[sideVal].th : SIDE_LABELS[sideVal].en})
+                    (
+                    {language === "th"
+                      ? SIDE_LABELS[sideVal].th
+                      : SIDE_LABELS[sideVal].en}
+                    )
                   </span>
                   <span>·</span>
                   <span className="font-semibold">
@@ -1738,7 +2160,7 @@ function PTKneeChartInner({
                         : `Remove ${getZoneLabel(finding.zone, "en")} ${meta.short_en}`
                     }
                     onClick={() => removeFindingAt(idx)}
-                    className="ml-0.5 rounded-full p-0.5 hover:bg-black/10"
+                    className="ml-0.5 rounded-full p-0.5 hover:bg-black/10 cursor-pointer"
                   >
                     <X size={12} />
                   </button>

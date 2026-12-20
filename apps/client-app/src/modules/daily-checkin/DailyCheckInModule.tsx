@@ -1,7 +1,11 @@
 import * as React from "react";
 import { CheckCircle2, ClipboardEdit } from "lucide-react";
 import { getConditionPlugin, type ConditionPlugin } from "@knee-oa/body-chart";
-import type { KneeZone, SymptomQuality } from "@knee-oa/core-engine";
+import type {
+  KneeZone,
+  PainZonesBySide,
+  SymptomQuality,
+} from "@knee-oa/core-engine";
 import {
   getLocalDateString,
   useDataRepository,
@@ -83,6 +87,9 @@ export function DailyCheckInModule({
     });
   const [vitalSignsErrors, setVitalSignsErrors] = React.useState<string[]>([]);
   const [painZones, setPainZones] = React.useState<string[]>([]);
+  const [painZonesBySide, setPainZonesBySide] = React.useState<
+    PainZonesBySide | undefined
+  >(undefined);
   const [noPainSelected, setNoPainSelected] = React.useState<boolean>(false);
   const [nprs, setNprs] = React.useState<number>(0);
   const [symptomQualities, setSymptomQualities] = React.useState<
@@ -108,6 +115,7 @@ export function DailyCheckInModule({
         setVitalSignsDraft({ ...EMPTY_CLIENT_VITAL_SIGNS_DRAFT });
         setVitalSignsErrors([]);
         setPainZones([]);
+        setPainZonesBySide(undefined);
         setNoPainSelected(false);
         setNprs(0);
         setSymptomQualities([]);
@@ -124,6 +132,14 @@ export function DailyCheckInModule({
       setVitalSignsDraft(clientVitalSignsValueToDraft(c.vital_signs));
       setVitalSignsErrors([]);
       setPainZones([...c.pain_zones]);
+      setPainZonesBySide(
+        c.pain_zones_by_side
+          ? {
+              left: [...c.pain_zones_by_side.left],
+              right: [...c.pain_zones_by_side.right],
+            }
+          : undefined
+      );
       setNoPainSelected(c.pain_zones.length === 0 && c.nprs === 0);
       setNprs(
         typeof c.nprs === "number" && Number.isFinite(c.nprs)
@@ -234,10 +250,26 @@ export function DailyCheckInModule({
     }
   };
 
+  const handleChangeZonesBySide = (bySide: {
+    left: string[];
+    right: string[];
+  }): void => {
+    markDirty();
+    const cleanLeft = Array.from(new Set(bySide.left)) as KneeZone[];
+    const cleanRight = Array.from(new Set(bySide.right)) as KneeZone[];
+    setPainZonesBySide({ left: cleanLeft, right: cleanRight });
+    const merged = Array.from(new Set([...cleanRight, ...cleanLeft]));
+    setPainZones(merged);
+    if (merged.length > 0) {
+      setNoPainSelected(false);
+    }
+  };
+
   const handleSelectNoPain = (): void => {
     markDirty();
     setNoPainSelected(true);
     setPainZones([]);
+    setPainZonesBySide({ left: [], right: [] });
     setNprs(0);
   };
 
@@ -359,6 +391,15 @@ export function DailyCheckInModule({
         patient_id: activePatientId,
         date: todayDate,
         pain_zones: painZones as KneeZone[],
+        ...(painZonesBySide &&
+        (painZonesBySide.left.length > 0 || painZonesBySide.right.length > 0)
+          ? {
+              pain_zones_by_side: {
+                left: [...painZonesBySide.left],
+                right: [...painZonesBySide.right],
+              },
+            }
+          : {}),
         nprs,
         symptom_qualities: symptomQualities,
         red_flag_fever: redFlagFever,
@@ -509,9 +550,12 @@ export function DailyCheckInModule({
           fontScale={fontScale}
           plugin={plugin}
           selectedZones={painZones}
+          selectedZonesBySide={painZonesBySide}
+          affectedSide={overview?.baseline?.affected_side ?? undefined}
           noPainSelected={noPainSelected}
           stepError={stepValidationError}
           onChangeZones={handleChangeZones}
+          onChangeBySide={handleChangeZonesBySide}
           onSelectNoPain={handleSelectNoPain}
         />
       )}
@@ -537,6 +581,7 @@ export function DailyCheckInModule({
           acuteSwellingWarmth={Boolean(acuteSwellingWarmth)}
           vitalSigns={clientVitalSignsDraftToValue(vitalSignsDraft)}
           painZones={painZones}
+          painZonesBySide={painZonesBySide}
           noPainSelected={noPainSelected}
           nprs={nprs}
           symptomQualities={symptomQualities}
