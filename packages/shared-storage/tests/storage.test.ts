@@ -905,4 +905,59 @@ describe("@knee-oa/shared-storage", () => {
 
     repo.dispose();
   });
+
+  it("round-trips client body_chart_findings through submitDailyCheckIn and getTodayLog in localAdapter", async () => {
+    const repo = createLocalDataRepository({
+      storageKey: makeUniqueKey("findings_roundtrip"),
+      enableDevBridge: false,
+    });
+    const today = getLocalDateString();
+
+    const record = await repo.submitDailyCheckIn({
+      patient_id: "pat_somchai_01",
+      date: today,
+      pain_zones: ["anterior", "medial"],
+      pain_zones_by_side: { right: ["anterior"], left: ["medial"] },
+      body_chart_findings: [
+        {
+          zone: "anterior",
+          side: "right",
+          finding_type: "swelling",
+          severity: "moderate",
+          note: "บวมเล็กน้อยตอนเย็น",
+        },
+        {
+          zone: "medial",
+          side: "left",
+          finding_type: "pain",
+          severity: "mild",
+        },
+      ],
+      nprs: 3,
+      symptom_qualities: ["dull"],
+      red_flag_fever: false,
+      red_flag_severe_night_pain: false,
+      acute_swelling_warmth: false,
+    });
+
+    expect(record.checkin.body_chart_findings).toHaveLength(2);
+    const loaded = await repo.getTodayLog("pat_somchai_01", today);
+    expect(loaded?.checkin.body_chart_findings).toEqual([
+      {
+        zone: "anterior",
+        side: "right",
+        finding_type: "swelling",
+        severity: "moderate",
+        note: "บวมเล็กน้อยตอนเย็น",
+      },
+      {
+        zone: "medial",
+        side: "left",
+        finding_type: "pain",
+        severity: "mild",
+      },
+    ]);
+
+    repo.dispose();
+  });
 });

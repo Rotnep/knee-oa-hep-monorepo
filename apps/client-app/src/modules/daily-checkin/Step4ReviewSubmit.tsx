@@ -4,11 +4,14 @@ import type { ConditionPlugin } from "@knee-oa/body-chart";
 import {
   evaluateVitalSigns,
   normalizeVitalSigns,
+  type AffectedSide,
+  type ClinicalZoneFinding,
   type PTVitalSigns,
   type PainfulRomRange,
   type SymptomQuality,
 } from "@knee-oa/core-engine";
 import {
+  FINDING_TYPE_LABELS,
   SYMPTOM_QUALITY_LABELS,
   ZONE_LABELS,
   getPainLevelMeta,
@@ -27,6 +30,7 @@ export interface Step4ReviewSubmitProps {
   vitalSigns?: PTVitalSigns | null;
   painZones: string[];
   painZonesBySide?: { left: string[]; right: string[] };
+  bodyChartFindings?: ClinicalZoneFinding[];
   noPainSelected: boolean;
   nprs: number;
   symptomQualities: SymptomQuality[];
@@ -60,6 +64,7 @@ export function Step4ReviewSubmit({
   vitalSigns,
   painZones,
   painZonesBySide,
+  bodyChartFindings,
   noPainSelected,
   nprs,
   symptomQualities,
@@ -300,7 +305,79 @@ export function Step4ReviewSubmit({
           </button>
         </div>
 
-        {painZonesBySide &&
+        {bodyChartFindings && bodyChartFindings.length > 0 ? (
+          <div className="flex flex-col gap-3">
+            {(["right", "left", "bilateral"] as AffectedSide[]).map((side) => {
+              const sideFindings = bodyChartFindings.filter(
+                (f) => (f.side ?? "right") === side
+              );
+              if (sideFindings.length === 0) return null;
+              const sideHeading =
+                side === "right"
+                  ? language === "th"
+                    ? "เข่าขวา"
+                    : "Right Knee"
+                  : side === "left"
+                    ? language === "th"
+                      ? "เข่าซ้าย"
+                      : "Left Knee"
+                    : language === "th"
+                      ? "ทั้งสองข้าง"
+                      : "Both Knees";
+              return (
+                <div key={side} className="flex flex-wrap items-center gap-2.5">
+                  <span className="inline-flex items-center rounded-lg border-2 border-[#115E59] bg-[#F0FDFA] px-3 py-1.5 text-[0.95em] font-bold text-[#115E59]">
+                    {sideHeading}
+                  </span>
+                  {sideFindings.map((f, idx) => {
+                    const meta = FINDING_TYPE_LABELS[f.finding_type];
+                    const sevLabel =
+                      f.severity === "mild"
+                        ? language === "th"
+                          ? "เล็กน้อย"
+                          : "Mild"
+                        : f.severity === "severe"
+                          ? language === "th"
+                            ? "รุนแรง"
+                            : "Severe"
+                          : f.severity === "moderate"
+                            ? language === "th"
+                              ? "ปานกลาง"
+                              : "Moderate"
+                            : null;
+                    return (
+                      <span
+                        key={`${side}-${f.zone}-${f.finding_type}-${idx}`}
+                        className="inline-flex flex-wrap items-center gap-1.5 rounded-xl px-3.5 py-2 text-[0.95em] font-bold"
+                        style={{
+                          backgroundColor: meta.badgeBg,
+                          color: meta.badgeText,
+                          border: `2px solid ${meta.badgeBorder}`,
+                        }}
+                      >
+                        <span
+                          className="inline-block h-2.5 w-2.5 shrink-0 rounded-full"
+                          style={{ backgroundColor: meta.dotColor }}
+                        />
+                        <span>{resolveZoneDisplayLabel(f.zone, plugin, language)}</span>
+                        <span>·</span>
+                        <span>{language === "th" ? meta.label_th : meta.label_en}</span>
+                        {sevLabel ? (
+                          <span className="rounded bg-white/80 px-1.5 py-0.5 text-[0.85em] font-semibold">
+                            {sevLabel}
+                          </span>
+                        ) : null}
+                        {f.note?.trim() ? (
+                          <span className="font-normal italic">“{f.note.trim()}”</span>
+                        ) : null}
+                      </span>
+                    );
+                  })}
+                </div>
+              );
+            })}
+          </div>
+        ) : painZonesBySide &&
         (painZonesBySide.right.length > 0 || painZonesBySide.left.length > 0) ? (
           <div className="flex flex-col gap-3">
             {(["right", "left"] as const).map((side) => {

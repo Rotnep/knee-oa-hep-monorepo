@@ -715,6 +715,14 @@ export class SupabaseDataRepository implements DataRepository {
             },
           }
         : {}),
+      ...(Array.isArray(input.body_chart_findings) &&
+      input.body_chart_findings.length > 0
+        ? {
+            body_chart_findings: input.body_chart_findings.map((f) => ({
+              ...f,
+            })),
+          }
+        : {}),
       ...(input.painful_rom_ranges && input.painful_rom_ranges.length > 0
         ? { painful_rom_ranges: Array.from(new Set(input.painful_rom_ranges)) }
         : {}),

@@ -2,6 +2,8 @@ import * as React from "react";
 import { CheckCircle2, ClipboardEdit } from "lucide-react";
 import { getConditionPlugin, type ConditionPlugin } from "@knee-oa/body-chart";
 import type {
+  AffectedSide,
+  ClinicalZoneFinding,
   KneeZone,
   PainZonesBySide,
   PainfulRomRange,
@@ -91,6 +93,9 @@ export function DailyCheckInModule({
   const [painZonesBySide, setPainZonesBySide] = React.useState<
     PainZonesBySide | undefined
   >(undefined);
+  const [bodyChartFindings, setBodyChartFindings] = React.useState<
+    ClinicalZoneFinding[]
+  >([]);
   const [noPainSelected, setNoPainSelected] = React.useState<boolean>(false);
   const [nprs, setNprs] = React.useState<number>(0);
   const [symptomQualities, setSymptomQualities] = React.useState<
@@ -120,6 +125,7 @@ export function DailyCheckInModule({
         setVitalSignsErrors([]);
         setPainZones([]);
         setPainZonesBySide(undefined);
+        setBodyChartFindings([]);
         setNoPainSelected(false);
         setNprs(0);
         setSymptomQualities([]);
@@ -145,6 +151,44 @@ export function DailyCheckInModule({
             }
           : undefined
       );
+      if (Array.isArray(c.body_chart_findings) && c.body_chart_findings.length > 0) {
+        setBodyChartFindings(c.body_chart_findings.map((f) => ({ ...f })));
+      } else if (
+        c.pain_zones_by_side &&
+        (c.pain_zones_by_side.left.length > 0 ||
+          c.pain_zones_by_side.right.length > 0)
+      ) {
+        const leftSet = new Set(c.pain_zones_by_side.left);
+        const rightSet = new Set(c.pain_zones_by_side.right);
+        const ordered = Array.from(
+          new Set([...c.pain_zones_by_side.right, ...c.pain_zones_by_side.left])
+        );
+        setBodyChartFindings(
+          ordered.map((zone) => {
+            const onRight = rightSet.has(zone);
+            const onLeft = leftSet.has(zone);
+            const side: AffectedSide =
+              onRight && onLeft ? "bilateral" : onRight ? "right" : "left";
+            return {
+              zone,
+              side,
+              finding_type: "pain",
+              severity: "moderate",
+            };
+          })
+        );
+      } else if (c.pain_zones.length > 0) {
+        setBodyChartFindings(
+          Array.from(new Set(c.pain_zones)).map((zone) => ({
+            zone,
+            side: "bilateral" as AffectedSide,
+            finding_type: "pain",
+            severity: "moderate",
+          }))
+        );
+      } else {
+        setBodyChartFindings([]);
+      }
       setNoPainSelected(c.pain_zones.length === 0 && c.nprs === 0);
       setNprs(
         typeof c.nprs === "number" && Number.isFinite(c.nprs)
@@ -273,11 +317,39 @@ export function DailyCheckInModule({
     }
   };
 
+  const handleChangeBodyChartFindings = (
+    nextFindings: ClinicalZoneFinding[]
+  ): void => {
+    markDirty();
+    const cloned = nextFindings.map((f) => ({ ...f }));
+    setBodyChartFindings(cloned);
+    const left: KneeZone[] = [];
+    const right: KneeZone[] = [];
+    const fallbackSide: AffectedSide =
+      overview?.baseline?.affected_side ?? "right";
+    for (const f of cloned) {
+      const s = f.side ?? fallbackSide;
+      if (s === "left" || s === "bilateral") {
+        if (!left.includes(f.zone)) left.push(f.zone);
+      }
+      if (s === "right" || s === "bilateral") {
+        if (!right.includes(f.zone)) right.push(f.zone);
+      }
+    }
+    setPainZonesBySide({ left, right });
+    const merged = Array.from(new Set([...right, ...left]));
+    setPainZones(merged);
+    if (merged.length > 0) {
+      setNoPainSelected(false);
+    }
+  };
+
   const handleSelectNoPain = (): void => {
     markDirty();
     setNoPainSelected(true);
     setPainZones([]);
     setPainZonesBySide({ left: [], right: [] });
+    setBodyChartFindings([]);
     setNprs(0);
   };
 
@@ -415,6 +487,11 @@ export function DailyCheckInModule({
                 left: [...painZonesBySide.left],
                 right: [...painZonesBySide.right],
               },
+            }
+          : {}),
+        ...(bodyChartFindings.length > 0
+          ? {
+              body_chart_findings: bodyChartFindings.map((f) => ({ ...f })),
             }
           : {}),
         ...(painfulRomRanges.length > 0
@@ -571,11 +648,13 @@ export function DailyCheckInModule({
           plugin={plugin}
           selectedZones={painZones}
           selectedZonesBySide={painZonesBySide}
+          findings={bodyChartFindings}
           affectedSide={overview?.baseline?.affected_side ?? undefined}
           noPainSelected={noPainSelected}
           stepError={stepValidationError}
           onChangeZones={handleChangeZones}
           onChangeBySide={handleChangeZonesBySide}
+          onChangeFindings={handleChangeBodyChartFindings}
           onSelectNoPain={handleSelectNoPain}
         />
       )}
@@ -604,6 +683,7 @@ export function DailyCheckInModule({
           vitalSigns={clientVitalSignsDraftToValue(vitalSignsDraft)}
           painZones={painZones}
           painZonesBySide={painZonesBySide}
+          bodyChartFindings={bodyChartFindings}
           noPainSelected={noPainSelected}
           nprs={nprs}
           symptomQualities={symptomQualities}

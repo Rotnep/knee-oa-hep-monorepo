@@ -506,7 +506,17 @@ describe("SupabaseDataRepository (Production Adapter)", () => {
     const record = await repo.submitDailyCheckIn({
       patient_id: "pat_somchai_01",
       date: today,
-      pain_zones: ["anterior"],
+      pain_zones: ["anterior", "medial"],
+      pain_zones_by_side: { right: ["anterior"], left: ["medial"] },
+      body_chart_findings: [
+        {
+          zone: "anterior",
+          side: "right",
+          finding_type: "swelling",
+          severity: "moderate",
+          note: "Swollen after walking",
+        },
+      ],
       painful_rom_ranges: ["inner_range", "deep_flexion"],
       nprs: 3,
       symptom_qualities: ["dull"],
@@ -519,10 +529,28 @@ describe("SupabaseDataRepository (Production Adapter)", () => {
       "inner_range",
       "deep_flexion",
     ]);
+    expect(record.checkin.body_chart_findings).toEqual([
+      {
+        zone: "anterior",
+        side: "right",
+        finding_type: "swelling",
+        severity: "moderate",
+        note: "Swollen after walking",
+      },
+    ]);
     const logs = await repo.listDailyLogs("pat_somchai_01");
     expect(logs[0]?.checkin.painful_rom_ranges).toEqual([
       "inner_range",
       "deep_flexion",
+    ]);
+    expect(logs[0]?.checkin.body_chart_findings).toEqual([
+      {
+        zone: "anterior",
+        side: "right",
+        finding_type: "swelling",
+        severity: "moderate",
+        note: "Swollen after walking",
+      },
     ]);
   });
 });

@@ -1258,4 +1258,61 @@ describe("Phase 2 & 3: ROM Range Adaptation, Equipment/Position Filtering & Alte
       )
     ).toBe(true);
   });
+
+  it("validates client body_chart_findings and triggers REFER_PT_REASSESS on body chart numbness", () => {
+    const validCheckIn = validateDailyCheckIn(
+      makeCheckIn({
+        pain_zones: ["medial", "anterior"],
+        body_chart_findings: [
+          {
+            zone: "medial",
+            side: "right",
+            finding_type: "swelling",
+            severity: "moderate",
+            note: "Mild effusion",
+          },
+          {
+            zone: "anterior",
+            side: "left",
+            finding_type: "pain",
+            severity: "mild",
+          },
+        ],
+      })
+    );
+    expect(validCheckIn.valid).toBe(true);
+
+    const invalidCheckIn = validateDailyCheckIn(
+      makeCheckIn({
+        body_chart_findings: [
+          {
+            zone: "invalid_zone" as never,
+            finding_type: "bruising" as never,
+          },
+        ],
+      })
+    );
+    expect(invalidCheckIn.valid).toBe(false);
+    expect(invalidCheckIn.errors.length).toBeGreaterThanOrEqual(2);
+
+    const neuroEval = evaluateKneeOAHEP(
+      makeBaseline({ max_allowed_tier: 3 }),
+      makeCheckIn({
+        nprs: 2,
+        pain_zones: ["lateral"],
+        symptom_qualities: ["dull"],
+        body_chart_findings: [
+          {
+            zone: "lateral",
+            side: "right",
+            finding_type: "numbness",
+            severity: "moderate",
+          },
+        ],
+      })
+    );
+    expect(neuroEval.status).toBe("REFER_PT_REASSESS");
+    expect(neuroEval.safety_gate.rule_triggered).toBe("neuro_out_of_scope");
+    expect(neuroEval.safety_gate.triggered_factors).toContain("symptom_numb");
+  });
 });

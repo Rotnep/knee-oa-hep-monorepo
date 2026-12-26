@@ -303,6 +303,7 @@ export interface ClientDailyCheckIn {
   date: string;
   pain_zones: KneeZone[];
   pain_zones_by_side?: PainZonesBySide;
+  body_chart_findings?: ClinicalZoneFinding[];
   painful_rom_ranges?: PainfulRomRange[];
   nprs: number;
   symptom_qualities: SymptomQuality[];
@@ -1145,6 +1146,58 @@ export function validateDailyCheckIn(
           }
         }
       }
+    }
+  }
+
+  if (
+    input.body_chart_findings !== undefined &&
+    input.body_chart_findings !== null
+  ) {
+    if (!Array.isArray(input.body_chart_findings)) {
+      errors.push("body_chart_findings must be an array.");
+    } else {
+      input.body_chart_findings.forEach((finding, idx) => {
+        if (!isRecord(finding)) {
+          errors.push(`body_chart_findings[${idx}] must be an object.`);
+          return;
+        }
+        if (finding.id !== undefined && typeof finding.id !== "string") {
+          errors.push(`body_chart_findings[${idx}].id must be a string.`);
+        }
+        if (typeof finding.zone !== "string" || !VALID_ZONES.has(finding.zone)) {
+          errors.push(
+            `body_chart_findings[${idx}].zone must be a valid KneeZone.`
+          );
+        }
+        if (
+          typeof finding.finding_type !== "string" ||
+          !VALID_FINDINGS.has(finding.finding_type)
+        ) {
+          errors.push(
+            `body_chart_findings[${idx}].finding_type must be a valid ClinicalFindingType.`
+          );
+        }
+        if (
+          finding.side !== undefined &&
+          (typeof finding.side !== "string" || !VALID_SIDES.has(finding.side))
+        ) {
+          errors.push(
+            `body_chart_findings[${idx}].side must be "left", "right", or "bilateral".`
+          );
+        }
+        if (
+          finding.severity !== undefined &&
+          (typeof finding.severity !== "string" ||
+            !VALID_SEVERITIES.has(finding.severity))
+        ) {
+          errors.push(
+            `body_chart_findings[${idx}].severity must be "mild", "moderate", or "severe".`
+          );
+        }
+        if (finding.note !== undefined && typeof finding.note !== "string") {
+          errors.push(`body_chart_findings[${idx}].note must be a string.`);
+        }
+      });
     }
   }
 

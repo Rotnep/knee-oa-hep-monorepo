@@ -31,7 +31,10 @@ export interface ClientBodyChartProps {
   onChange: (zones: string[]) => void;
   selectedZonesBySide?: { left: string[]; right: string[] };
   onChangeBySide?: (bySide: { left: string[]; right: string[] }) => void;
+  findings?: ClinicalZoneFinding[];
+  onChangeFindings?: (findings: ClinicalZoneFinding[]) => void;
   affectedSide?: AffectedSide;
+  onAffectedSideChange?: (side: AffectedSide) => void;
   language?: "th" | "en";
   fontScale?: "normal" | "xlarge";
   onSelectNoPain?: () => void;

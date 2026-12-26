@@ -893,4 +893,107 @@ describe("DailyCheckInModule", () => {
       );
     });
   });
+
+  it("persists PT-parity multi-symptom body_chart_findings in Step 2, renders them in Step 4 review, and triggers REFER_PT_REASSESS on numbness", async () => {
+    const repo = createTestRepo();
+    const patient = await repo.createPatient({
+      full_name_th: "คุณทดสอบ หลายอาการ",
+      full_name_en: "Multi Symptom Patient",
+      age: 66,
+    });
+    await repo.savePTBaseline({
+      patient_id: patient.patient_id,
+      affected_side: "right",
+      max_allowed_tier: 2,
+    });
+
+    const { container, onNavigate, unmount } = renderWizard(repo, {
+      activePatientId: patient.patient_id,
+      language: "th",
+    });
+
+    await screen.findByTestId("wizard-step-1");
+    fireEvent.click(container.querySelector("#btn-fever-no") as HTMLElement);
+    fireEvent.click(container.querySelector("#btn-night-pain-no") as HTMLElement);
+    fireEvent.click(container.querySelector("#btn-swelling-no") as HTMLElement);
+    fireEvent.click(container.querySelector("#btn-wizard-next") as HTMLElement);
+
+    // Step 2: tap right anterior -> swap pain for swelling, severe, note
+    await screen.findByTestId("wizard-step-2");
+    fireEvent.click(
+      container.querySelector("#client-zone-svg-right-anterior") as Element
+    );
+    fireEvent.click(container.querySelector("#client-finding-type-pain") as HTMLElement);
+    fireEvent.click(container.querySelector("#client-finding-type-swelling") as HTMLElement);
+    fireEvent.click(container.querySelector("#client-severity-severe") as HTMLElement);
+    fireEvent.change(
+      container.querySelector("#client-finding-note-input") as HTMLInputElement,
+      { target: { value: "บวมตึงตอนเย็น" } }
+    );
+    fireEvent.click(container.querySelector("#btn-wizard-next") as HTMLElement);
+
+    await screen.findByTestId("wizard-step-3");
+    fireEvent.click(container.querySelector("#btn-nprs-3") as HTMLElement);
+    fireEvent.click(container.querySelector("#btn-wizard-next") as HTMLElement);
+
+    // Step 4 review renders color-coded symptom + severity + note
+    await screen.findByTestId("wizard-step-4");
+    const reviewZones = screen.getByTestId("review-zones-card");
+    expect(reviewZones).toHaveTextContent("เข่าขวา");
+    expect(reviewZones).toHaveTextContent("ด้านหน้าเข่า");
+    expect(reviewZones).toHaveTextContent("บวม / มีน้ำในข้อ");
+    expect(reviewZones).toHaveTextContent("รุนแรง");
+    expect(reviewZones).toHaveTextContent("บวมตึงตอนเย็น");
+
+    fireEvent.click(container.querySelector("#btn-submit-checkin") as HTMLElement);
+    await waitFor(() => {
+      expect(onNavigate).toHaveBeenCalledWith("hep-plan");
+    });
+
+    const saved = await repo.getTodayLog(patient.patient_id, getLocalDateString());
+    expect(saved?.checkin.body_chart_findings).toEqual([
+      {
+        zone: "anterior",
+        side: "right",
+        finding_type: "swelling",
+        severity: "severe",
+        note: "บวมตึงตอนเย็น",
+      },
+    ]);
+    expect(saved?.inference.status).toBe("CLEARED");
+    unmount();
+
+    // Tag numbness on Step 2 body chart -> REFER_PT_REASSESS
+    const second = renderWizard(repo, {
+      activePatientId: patient.patient_id,
+      language: "th",
+    });
+    await screen.findByTestId("wizard-step-1");
+    fireEvent.click(second.container.querySelector("#btn-wizard-next") as HTMLElement);
+    await screen.findByTestId("wizard-step-2");
+    fireEvent.click(
+      second.container.querySelector("#client-zone-svg-right-lateral") as Element
+    );
+    fireEvent.click(
+      second.container.querySelector("#client-finding-type-numbness") as HTMLElement
+    );
+    fireEvent.click(second.container.querySelector("#btn-wizard-next") as HTMLElement);
+    await screen.findByTestId("wizard-step-3");
+    fireEvent.click(second.container.querySelector("#btn-wizard-next") as HTMLElement);
+    await screen.findByTestId("wizard-step-4");
+    fireEvent.click(
+      second.container.querySelector("#btn-submit-checkin") as HTMLElement
+    );
+
+    await waitFor(async () => {
+      const updated = await repo.getTodayLog(
+        patient.patient_id,
+        getLocalDateString()
+      );
+      expect(updated?.inference.status).toBe("REFER_PT_REASSESS");
+      expect(updated?.inference.safety_gate.rule_triggered).toBe(
+        "neuro_out_of_scope"
+      );
+    });
+  });
 });

@@ -722,10 +722,17 @@ function buildFeatureVector(
     ? checkIn.symptom_qualities
     : [];
 
+  const checkInFindingZones = Array.isArray(checkIn?.body_chart_findings)
+    ? checkIn.body_chart_findings
+        .map((finding) => finding?.zone)
+        .filter((z) => typeof z === "string")
+    : [];
   const effectivePainZones =
     painZones.length > 0
       ? painZones
-      : resolved.pt_body_chart_findings.map((finding) => finding.zone);
+      : checkInFindingZones.length > 0
+        ? checkInFindingZones
+        : resolved.pt_body_chart_findings.map((finding) => finding.zone);
 
   const lldDiff = resolved.pt_lld?.diff_cm ?? null;
   const lldType = resolved.pt_lld?.type ?? "none";
@@ -1169,7 +1176,10 @@ export function evaluateKneeOAHEP(baseline, checkIn) {
   }
 
   // 1C. REFER_PT_REASSESS (Neurological / Out-of-Scope Screen)
-  const hasNumb = symptomQualities.includes("numb");
+  const hasBodyChartNumbness =
+    Array.isArray(checkIn?.body_chart_findings) &&
+    checkIn.body_chart_findings.some((f) => f?.finding_type === "numbness");
+  const hasNumb = symptomQualities.includes("numb") || hasBodyChartNumbness;
   const hasRadiating = symptomQualities.includes("radiating");
 
   if (hasNumb || hasRadiating) {

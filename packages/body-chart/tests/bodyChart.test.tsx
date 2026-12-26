@@ -142,6 +142,7 @@ describe("Condition Plugin Registry", () => {
 function ControlledClientHarness({
   initialZones = [],
   initialBySide,
+  initialFindings,
   affectedSide,
   language = "th",
   fontScale = "normal",
@@ -149,6 +150,7 @@ function ControlledClientHarness({
 }: {
   initialZones?: string[];
   initialBySide?: { left: string[]; right: string[] };
+  initialFindings?: ClinicalZoneFinding[];
   affectedSide?: AffectedSide;
   language?: "th" | "en";
   fontScale?: "normal" | "xlarge";
@@ -158,6 +160,12 @@ function ControlledClientHarness({
   const [bySide, setBySide] = React.useState<
     { left: string[]; right: string[] } | undefined
   >(initialBySide);
+  const [findings, setFindings] = React.useState<
+    ClinicalZoneFinding[] | undefined
+  >(initialFindings);
+  const [sideState, setSideState] = React.useState<AffectedSide | undefined>(
+    affectedSide
+  );
   const [noPain, setNoPain] = React.useState<boolean>(false);
 
   return (
@@ -165,7 +173,9 @@ function ControlledClientHarness({
       <KneeClientChart
         selectedZones={zones}
         selectedZonesBySide={bySide}
-        affectedSide={affectedSide}
+        findings={findings}
+        affectedSide={sideState}
+        onAffectedSideChange={setSideState}
         onChange={(next) => {
           setNoPain(false);
           setZones(next);
@@ -173,6 +183,10 @@ function ControlledClientHarness({
         onChangeBySide={(nextBySide) => {
           setNoPain(false);
           setBySide(nextBySide);
+        }}
+        onChangeFindings={(nextFindings) => {
+          setNoPain(false);
+          setFindings(nextFindings);
         }}
         language={language}
         fontScale={fontScale}
@@ -182,6 +196,7 @@ function ControlledClientHarness({
             ? () => {
                 setZones([]);
                 setBySide({ left: [], right: [] });
+                setFindings([]);
                 setNoPain(true);
               }
             : undefined
@@ -189,6 +204,7 @@ function ControlledClientHarness({
       />
       <pre data-testid="client-zones-flat">{JSON.stringify(zones)}</pre>
       <pre data-testid="client-zones-by-side">{JSON.stringify(bySide ?? null)}</pre>
+      <pre data-testid="client-findings-json">{JSON.stringify(findings ?? null)}</pre>
     </div>
   );
 }
@@ -286,17 +302,24 @@ describe("KneeClientChart / Bilateral Client Mode", () => {
     expect(leftAnt).toHaveAttribute("aria-pressed", "false");
     expect(summary).toHaveTextContent("ตำแหน่งที่เลือก: เข่าขวา: ด้านหน้าเข่า");
 
-    // Verify red coral active fill & bold border on SVG path
+    // Verify FINDING_META.pain fill (active editing zone uses bold dark outline #0F172A)
     expect(
-      rightAnt.querySelectorAll(
-        '[fill="rgba(239, 68, 68, 0.45)"][stroke="#B91C1C"]'
-      )
+      rightAnt.querySelectorAll('[fill="rgba(220, 38, 38, 0.32)"]')
+    ).toHaveLength(1);
+    expect(
+      rightAnt.querySelectorAll('path[stroke="#0F172A"]')
     ).toHaveLength(1);
 
-    // 2. Tap Left leg medial on SVG -> Left leg gets medial independently
+    // 2. Tap Left leg medial on SVG -> Left leg gets medial independently; right anterior adopts #DC2626 stroke
     const leftMed = container.querySelector("#client-zone-svg-left-medial")!;
     const rightMed = container.querySelector("#client-zone-svg-right-medial")!;
     fireEvent.click(leftMed);
+
+    expect(
+      rightAnt.querySelectorAll(
+        '[fill="rgba(220, 38, 38, 0.32)"][stroke="#DC2626"]'
+      )
+    ).toHaveLength(1);
 
     expect(leftMed).toHaveAttribute("aria-pressed", "true");
     expect(rightMed).toHaveAttribute("aria-pressed", "false");
@@ -699,8 +722,8 @@ describe("KneePTChart / Bilateral PT Mode", () => {
       expect(overlays).toHaveLength(1);
       const overlay = overlays[0];
       expect(overlay).toHaveAttribute("data-side", "right");
-      expect(overlay).toHaveAttribute("fill", "rgba(239, 68, 68, 0.45)");
-      expect(overlay).toHaveAttribute("stroke", "#B91C1C");
+      expect(overlay).toHaveAttribute("fill", "rgba(220, 38, 38, 0.32)");
+      expect(overlay).toHaveAttribute("stroke", "#0F172A");
 
       const d = overlay.getAttribute("d") ?? "";
       const ys = extractPathYs(d);
@@ -829,5 +852,109 @@ describe("KneePTChart / Bilateral PT Mode", () => {
     expect(
       container.querySelectorAll('[data-diffuse-overlay="knee-joint"][data-side="left"]')
     ).toHaveLength(2);
+  });
+
+  it("provides full PT-app parity in Client mode with pure Thai copy, 1-tap pain default, 5-symptom tagger, colored SVG fills/badges, and findings list editing", () => {
+    const { container } = render(
+      <ControlledClientHarness initialFindings={[]} affectedSide="right" language="th" />
+    );
+
+    // 1. Top affected side selector & 5-symptom legend render above SVG
+    expect(container).toHaveTextContent("ข้างที่มีอาการ");
+    for (const label of [
+      "ปวด",
+      "กดเจ็บ",
+      "บวม / มีน้ำในข้อ",
+      "กล้ามเนื้อตึงตัว",
+      "ชา / เส้นประสาท",
+    ]) {
+      expect(container.textContent).toContain(label);
+    }
+
+    // Primary leg highlight stroke (#0D9488) present on right leg gradient stop
+    const antSvg = container.querySelector('svg[data-view="anterior"]')!;
+    const stops = Array.from(antSvg.querySelectorAll("defs stop"));
+    expect(stops.some((s) => s.getAttribute("stop-color") === "#0D9488")).toBe(
+      true
+    );
+
+    // 2. Tap right anterior -> auto-adds default "pain" finding and opens inline tagger
+    fireEvent.click(container.querySelector("#client-zone-svg-right-anterior")!);
+    expect(
+      container.querySelector("#client-inline-finding-tagger")
+    ).toBeInTheDocument();
+    expect(container.querySelector("#client-finding-type-pain")).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+
+    // Pure Thai check even with inline tagger & findings list open (exclude test harness JSON <pre>)
+    const chartRoot = container.querySelector('[data-font-scale]')!;
+    expect(chartRoot.textContent).not.toMatch(
+      /\b(Medial|Lateral|Anterior|Posterior|Diffuse|Right|Left)\b/i
+    );
+    expect(chartRoot.textContent).not.toMatch(/\([RL]\)/);
+
+    // Unique DOM IDs check
+    const ids = Array.from(container.querySelectorAll("[id]")).map((el) => el.id);
+    expect(ids.length).toBe(new Set(ids).size);
+
+    // 3. Toggle pain OFF and swelling ON -> blue fill rgba(37, 99, 235, 0.30) + count badge "1"
+    fireEvent.click(container.querySelector("#client-finding-type-pain")!);
+    fireEvent.click(container.querySelector("#client-finding-type-swelling")!);
+    fireEvent.click(container.querySelector("#client-severity-severe")!);
+    fireEvent.change(container.querySelector("#client-finding-note-input")!, {
+      target: { value: "บวมหลังเดินตลาด" },
+    });
+
+    const rightAnt = container.querySelector("#client-zone-svg-right-anterior")!;
+    expect(
+      rightAnt.querySelectorAll('[fill="rgba(37, 99, 235, 0.30)"]')
+    ).toHaveLength(1);
+    expect(rightAnt.textContent).toContain("1");
+
+    const parsed1 = JSON.parse(
+      screen.getByTestId("client-findings-json").textContent ?? "[]"
+    ) as ClinicalZoneFinding[];
+    expect(parsed1).toEqual([
+      {
+        zone: "anterior",
+        side: "right",
+        finding_type: "swelling",
+        severity: "severe",
+        note: "บวมหลังเดินตลาด",
+      },
+    ]);
+
+    // 4. Findings list inline edit (severity -> mild, note update)
+    const list = screen.getByTestId("client-findings-list");
+    expect(list).toHaveTextContent("รายการจุดอาการที่บันทึก (1)");
+    fireEvent.click(screen.getByTestId("client-finding-sev-0-mild"));
+    fireEvent.change(screen.getByTestId("client-finding-note-0"), {
+      target: { value: "บวมนิดเดียว" },
+    });
+
+    const parsed2 = JSON.parse(
+      screen.getByTestId("client-findings-json").textContent ?? "[]"
+    ) as ClinicalZoneFinding[];
+    expect(parsed2[0]).toMatchObject({
+      severity: "mild",
+      note: "บวมนิดเดียว",
+    });
+
+    // 5. Remove single item and verify clear all + no-pain flow
+    fireEvent.click(container.querySelector("#client-zone-btn-medial")!);
+    expect(screen.getByTestId("client-findings-list")).toHaveTextContent(
+      "รายการจุดอาการที่บันทึก (2)"
+    );
+    fireEvent.click(container.querySelector("#client-remove-finding-0")!);
+    expect(screen.getByTestId("client-findings-list")).toHaveTextContent(
+      "รายการจุดอาการที่บันทึก (1)"
+    );
+    fireEvent.click(container.querySelector("#client-clear-findings-btn")!);
+    expect(screen.queryByTestId("client-findings-list")).toBeNull();
+    expect(screen.getByTestId("client-zone-summary")).toHaveTextContent(
+      "ยังไม่ได้เลือกตำแหน่ง"
+    );
   });
 });

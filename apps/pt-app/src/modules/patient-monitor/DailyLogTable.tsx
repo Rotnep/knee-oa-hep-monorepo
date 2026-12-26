@@ -13,6 +13,7 @@ import {
 } from "@knee-oa/core-engine";
 import type { DailyLogRecord } from "@knee-oa/shared-storage";
 import {
+  FINDING_TYPE_LABELS,
   STATUS_LABELS,
   SYMPTOM_QUALITY_LABELS,
   ZONE_LABELS,
@@ -228,12 +229,85 @@ export function DailyLogTable({
                     )}
                   </div>
 
-                  {/* Pain Zones */}
+                  {/* Pain Zones / Body Chart Findings */}
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span className="font-medium text-slate-500">
                       {language === "th" ? "บริเวณที่ปวด:" : "Pain Zones:"}
                     </span>
-                    {checkin.pain_zones.length === 0 ? (
+                    {Array.isArray(checkin.body_chart_findings) &&
+                    checkin.body_chart_findings.length > 0 ? (
+                      checkin.body_chart_findings.map((f, idx) => {
+                        const typeMeta = FINDING_TYPE_LABELS[f.finding_type];
+                        const zoneEntry = ZONE_LABELS[f.zone as KneeZoneKey];
+                        const zoneLabel = zoneEntry
+                          ? language === "th"
+                            ? zoneEntry.short_th
+                            : zoneEntry.short_en
+                          : f.zone;
+                        const sideLabel =
+                          f.side === "left"
+                            ? language === "th"
+                              ? "ซ้าย"
+                              : "Left"
+                            : f.side === "right"
+                              ? language === "th"
+                                ? "ขวา"
+                                : "Right"
+                              : f.side === "bilateral"
+                                ? language === "th"
+                                  ? "สองข้าง"
+                                  : "Both"
+                                : null;
+                        const sevLabel =
+                          f.severity === "mild"
+                            ? language === "th"
+                              ? "เล็กน้อย"
+                              : "Mild"
+                            : f.severity === "severe"
+                              ? language === "th"
+                                ? "รุนแรง"
+                                : "Severe"
+                              : f.severity === "moderate"
+                                ? language === "th"
+                                  ? "ปานกลาง"
+                                  : "Moderate"
+                                : null;
+                        return (
+                          <span
+                            key={`${f.zone}-${f.side ?? "r"}-${f.finding_type}-${idx}`}
+                            className="inline-flex flex-wrap items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold"
+                            style={{
+                              backgroundColor: typeMeta.badgeBg,
+                              color: typeMeta.badgeText,
+                              border: `1px solid ${typeMeta.badgeBorder}`,
+                            }}
+                          >
+                            <span
+                              className="inline-block h-1.5 w-1.5 shrink-0 rounded-full"
+                              style={{ backgroundColor: typeMeta.dotColor }}
+                            />
+                            <span>{zoneLabel}</span>
+                            {sideLabel ? <span>({sideLabel})</span> : null}
+                            <span>·</span>
+                            <span>
+                              {language === "th"
+                                ? typeMeta.label_th
+                                : typeMeta.label_en}
+                            </span>
+                            {sevLabel ? (
+                              <span className="rounded bg-white/80 px-1 text-[10px] font-medium">
+                                {sevLabel}
+                              </span>
+                            ) : null}
+                            {f.note?.trim() ? (
+                              <span className="font-normal italic">
+                                “{f.note.trim()}”
+                              </span>
+                            ) : null}
+                          </span>
+                        );
+                      })
+                    ) : checkin.pain_zones.length === 0 ? (
                       <span className="inline-flex items-center rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-medium text-emerald-700">
                         {language === "th" ? "ไม่ปวด" : "No pain"}
                       </span>

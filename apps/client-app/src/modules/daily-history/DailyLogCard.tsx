@@ -14,6 +14,7 @@ import {
 } from "@knee-oa/core-engine";
 import type { DailyLogRecord } from "@knee-oa/shared-storage";
 import {
+  FINDING_TYPE_LABELS,
   STATUS_LABELS,
   SYMPTOM_QUALITY_LABELS,
   ZONE_LABELS,
@@ -193,11 +194,83 @@ export function DailyLogCard({
             className="mt-1 h-5 w-5 shrink-0 text-[#0F766E]"
             aria-hidden="true"
           />
-          <div className="min-w-0 text-[1em] leading-[1.55] break-words">
-            <span className="font-bold text-[#111827]">
-              {language === "th" ? "ตำแหน่งที่ปวด: " : "Pain Areas: "}
-            </span>
-            <span className="text-[#111827]">{zoneText}</span>
+          <div className="min-w-0 space-y-2 text-[1em] leading-[1.55] break-words">
+            <div>
+              <span className="font-bold text-[#111827]">
+                {language === "th" ? "ตำแหน่งที่ปวด: " : "Pain Areas: "}
+              </span>
+              <span className="text-[#111827]">{zoneText}</span>
+            </div>
+            {Array.isArray(checkin.body_chart_findings) &&
+              checkin.body_chart_findings.length > 0 && (
+                <div className="flex flex-wrap gap-2">
+                  {checkin.body_chart_findings.map((f, idx) => {
+                    const meta = FINDING_TYPE_LABELS[f.finding_type];
+                    const zoneEntry = ZONE_LABELS[f.zone as KneeZoneKey];
+                    const zoneLabel = zoneEntry
+                      ? language === "th"
+                        ? zoneEntry.label_th
+                        : zoneEntry.label_en
+                      : f.zone;
+                    const sideLabel =
+                      f.side === "left"
+                        ? language === "th"
+                          ? "ซ้าย"
+                          : "Left"
+                        : f.side === "right"
+                          ? language === "th"
+                            ? "ขวา"
+                            : "Right"
+                          : f.side === "bilateral"
+                            ? language === "th"
+                              ? "สองข้าง"
+                              : "Both"
+                            : "";
+                    const sevLabel =
+                      f.severity === "mild"
+                        ? language === "th"
+                          ? "เล็กน้อย"
+                          : "Mild"
+                        : f.severity === "severe"
+                          ? language === "th"
+                            ? "รุนแรง"
+                            : "Severe"
+                          : f.severity === "moderate"
+                            ? language === "th"
+                              ? "ปานกลาง"
+                              : "Moderate"
+                            : null;
+                    return (
+                      <span
+                        key={`${f.zone}-${f.side ?? "r"}-${f.finding_type}-${idx}`}
+                        className="inline-flex flex-wrap items-center gap-1.5 rounded-full px-3 py-1 text-[0.88em] font-bold"
+                        style={{
+                          backgroundColor: meta.badgeBg,
+                          color: meta.badgeText,
+                          border: `1px solid ${meta.badgeBorder}`,
+                        }}
+                      >
+                        <span
+                          className="inline-block h-2 w-2 shrink-0 rounded-full"
+                          style={{ backgroundColor: meta.dotColor }}
+                        />
+                        <span>{zoneLabel}</span>
+                        {sideLabel ? <span>({sideLabel})</span> : null}
+                        <span>·</span>
+                        <span>{language === "th" ? meta.label_th : meta.label_en}</span>
+                        {sevLabel ? (
+                          <span className="rounded bg-white/80 px-1.5 text-[0.88em] font-semibold">
+                            {sevLabel}
+                          </span>
+                        ) : null}
+                        {f.note?.trim() ? (
+                          <span className="font-normal italic">“{f.note.trim()}”</span>
+                        ) : null}
+                      </span>
+                    );
+                  })}
+                </div>
+              )}
           </div>
         </div>
 

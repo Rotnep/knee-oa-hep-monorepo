@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Check, Info, RotateCcw, X } from "lucide-react";
+import { Check, FileText, Info, RotateCcw, Trash2, X } from "lucide-react";
 import type {
   AffectedSide,
   ClinicalFindingType,
@@ -346,12 +346,11 @@ function KneeViewsSvg({
   const posteriorViewerRightSide: LegSide = "right";
 
   const isLegHighlightedAsPrimary = (legSide: LegSide): boolean => {
-    if (mode !== "pt") return false;
     return affectedSide === "bilateral" || affectedSide === legSide;
   };
 
   const isEditingTarget = (zone: KneeZone, legSide: LegSide): boolean => {
-    if (mode !== "pt" || activeEditingZone !== zone) return false;
+    if (activeEditingZone !== zone) return false;
     if (activeEditingSide === "bilateral") return true;
     return activeEditingSide === legSide;
   };
@@ -452,7 +451,7 @@ function KneeViewsSvg({
     cy: number,
     app: SvgZoneAppearance
   ) => {
-    if (mode !== "pt" || app.findingCount <= 0) return null;
+    if (app.findingCount <= 0) return null;
     const dots = app.findingDots.slice(0, 3);
     const pillW = Math.max(22, 13 + dots.length * 6);
     return (
@@ -1423,7 +1422,7 @@ function KneeViewsSvg({
           className={
             showAnterior
               ? `w-full rounded-2xl border bg-white p-3 sm:p-4 shadow-xs ${
-                  mode === "pt" && affectedSide === "bilateral"
+                  affectedSide === "bilateral"
                     ? "border-2 border-[#0D9488]"
                     : "border-slate-300"
                 }`
@@ -1492,7 +1491,7 @@ function KneeViewsSvg({
           className={
             showPosterior
               ? `w-full rounded-2xl border bg-white p-3 sm:p-4 shadow-xs ${
-                  mode === "pt" && affectedSide === "bilateral"
+                  affectedSide === "bilateral"
                     ? "border-2 border-[#0D9488]"
                     : "border-slate-300"
                 }`
@@ -1559,15 +1558,55 @@ function KneeViewsSvg({
 }
 
 /* ============================================================================
- * Client Mode Implementation (Senior-Friendly Geriatric UX)
+ * Client Mode Implementation (PT-Parity Multi-Symptom Chart + Senior Touch UX)
  * ========================================================================== */
+
+function deriveBySideFromFindings(
+  list: ClinicalZoneFinding[],
+  fallbackSide: AffectedSide
+): { left: string[]; right: string[] } {
+  const left: string[] = [];
+  const right: string[] = [];
+  for (const f of list) {
+    const s = f.side ?? fallbackSide;
+    if (s === "left" || s === "bilateral") left.push(f.zone);
+    if (s === "right" || s === "bilateral") right.push(f.zone);
+  }
+  return { left: dedupeZones(left), right: dedupeZones(right) };
+}
+
+function synthesizeFindingsFromBySide(bySide: {
+  left: string[];
+  right: string[];
+}): ClinicalZoneFinding[] {
+  const leftSet = new Set(bySide.left);
+  const rightSet = new Set(bySide.right);
+  const orderedZones = dedupeZones([...bySide.right, ...bySide.left]);
+  const out: ClinicalZoneFinding[] = [];
+  for (const zone of orderedZones) {
+    const onRight = rightSet.has(zone);
+    const onLeft = leftSet.has(zone);
+    const side: AffectedSide =
+      onRight && onLeft ? "bilateral" : onRight ? "right" : "left";
+    out.push({
+      zone: zone as KneeZone,
+      side,
+      finding_type: "pain",
+      severity: "moderate",
+    });
+  }
+  return out;
+}
 
 function ClientKneeChartInner({
   selectedZones,
   onChange,
   selectedZonesBySide,
   onChangeBySide,
+  findings,
+  onChangeFindings,
   affectedSide,
+  onAffectedSideChange,
   language = "th",
   fontScale = "normal",
   onSelectNoPain,
@@ -1575,183 +1614,397 @@ function ClientKneeChartInner({
 }: ClientBodyChartProps): React.JSX.Element {
   const isXLarge = fontScale === "xlarge";
   const baseFontPx = isXLarge ? 22 : 18;
-  const subFontPx = isXLarge ? 18 : 16;
+  const subFontPx = isXLarge ? 17 : 15;
 
   const [activeSide, setActiveSide] = React.useState<AffectedSide>(
     affectedSide ?? "right"
   );
-  const [localBySide, setLocalBySide] = React.useState<{
-    left: string[];
-    right: string[];
-  }>({ left: [], right: [] });
-  const [hasLocalSideSelection, setHasLocalSideSelection] =
+  const [activeZone, setActiveZone] = React.useState<KneeZone | null>(null);
+  const [findingSide, setFindingSide] = React.useState<AffectedSide>(
+    affectedSide ?? "right"
+  );
+  const [selectedSeverity, setSelectedSeverity] =
+    React.useState<FindingSeverity>("moderate");
+  const [noteDraft, setNoteDraft] = React.useState<string>("");
+  const [focusedType, setFocusedType] =
+    React.useState<ClinicalFindingType | null>(null);
+  const [localFindings, setLocalFindings] = React.useState<
+    ClinicalZoneFinding[]
+  >([]);
+  const [hasLocalInteraction, setHasLocalInteraction] =
     React.useState<boolean>(false);
 
   React.useEffect(() => {
     if (affectedSide) {
       setActiveSide(affectedSide);
+      setFindingSide(affectedSide);
     }
   }, [affectedSide]);
 
+  const isControlledFindings = findings !== undefined;
   const isControlledBySide = selectedZonesBySide !== undefined;
 
-  const hasExplicitSideData = React.useMemo(() => {
-    if (isControlledBySide) {
-      return (
-        selectedZonesBySide.left.length > 0 ||
-        selectedZonesBySide.right.length > 0
-      );
+  const effectiveFindings = React.useMemo<ClinicalZoneFinding[]>(() => {
+    if (noPainSelected) return [];
+    if (
+      isControlledFindings &&
+      (findings.length > 0 || selectedZones.length === 0)
+    ) {
+      return findings;
     }
-    return hasLocalSideSelection && selectedZones.length > 0;
-  }, [
-    isControlledBySide,
-    selectedZonesBySide,
-    hasLocalSideSelection,
-    selectedZones.length,
-  ]);
-
-  const effectiveBySide = React.useMemo<{
-    left: string[];
-    right: string[];
-  }>(() => {
+    if (!isControlledFindings && hasLocalInteraction) {
+      return localFindings;
+    }
     if (isControlledBySide) {
-      // Keep visual/logic sync when caller passes empty bySide alongside legacy flat selectedZones
       if (
         selectedZonesBySide.left.length === 0 &&
         selectedZonesBySide.right.length === 0 &&
         selectedZones.length > 0
       ) {
-        return { left: [...selectedZones], right: [...selectedZones] };
+        return dedupeZones(selectedZones).map((zone) => ({
+          zone: zone as KneeZone,
+          side: "bilateral" as AffectedSide,
+          finding_type: "pain" as ClinicalFindingType,
+          severity: "moderate" as FindingSeverity,
+        }));
       }
-      return {
-        left: dedupeZones(selectedZonesBySide.left),
-        right: dedupeZones(selectedZonesBySide.right),
-      };
+      return synthesizeFindingsFromBySide(selectedZonesBySide);
     }
-    if (noPainSelected || selectedZones.length === 0) {
-      return { left: [], right: [] };
+    if (selectedZones.length > 0) {
+      return dedupeZones(selectedZones).map((zone) => ({
+        zone: zone as KneeZone,
+        side: "bilateral" as AffectedSide,
+        finding_type: "pain" as ClinicalFindingType,
+        severity: "moderate" as FindingSeverity,
+      }));
     }
-    if (hasLocalSideSelection) {
-      const allowed = new Set(selectedZones);
-      return {
-        left: localBySide.left.filter((z) => allowed.has(z)),
-        right: localBySide.right.filter((z) => allowed.has(z)),
-      };
-    }
-    // Legacy flat selectedZones without side info
-    return { left: [...selectedZones], right: [...selectedZones] };
+    return [];
   }, [
+    noPainSelected,
+    isControlledFindings,
+    findings,
+    hasLocalInteraction,
+    localFindings,
     isControlledBySide,
     selectedZonesBySide,
     selectedZones,
-    noPainSelected,
-    hasLocalSideSelection,
-    localBySide,
   ]);
 
-  const commitBySide = (nextBySide: { left: string[]; right: string[] }) => {
-    const clean = {
-      left: dedupeZones(nextBySide.left),
-      right: dedupeZones(nextBySide.right),
-    };
-    setLocalBySide(clean);
-    setHasLocalSideSelection(clean.left.length > 0 || clean.right.length > 0);
-    onChangeBySide?.(clean);
-    onChange(dedupeZones([...clean.right, ...clean.left]));
+  const hasExplicitSideData = React.useMemo(() => {
+    if (isControlledFindings && findings.length > 0) return true;
+    if (
+      isControlledBySide &&
+      (selectedZonesBySide.left.length > 0 ||
+        selectedZonesBySide.right.length > 0)
+    ) {
+      return true;
+    }
+    return hasLocalInteraction && effectiveFindings.length > 0;
+  }, [
+    isControlledFindings,
+    findings,
+    isControlledBySide,
+    selectedZonesBySide,
+    hasLocalInteraction,
+    effectiveFindings.length,
+  ]);
+
+  const effectiveBySide = React.useMemo(
+    () => deriveBySideFromFindings(effectiveFindings, activeSide),
+    [effectiveFindings, activeSide]
+  );
+
+  const commitFindings = (nextFindings: ClinicalZoneFinding[]) => {
+    const clean = nextFindings.map((f) => ({ ...f }));
+    const nextBySide = deriveBySideFromFindings(clean, activeSide);
+    const nextFlat = dedupeZones([...nextBySide.right, ...nextBySide.left]);
+    setLocalFindings(clean);
+    setHasLocalInteraction(clean.length > 0);
+    onChangeFindings?.(clean);
+    onChangeBySide?.(nextBySide);
+    onChange(nextFlat);
   };
 
-  const toggleZoneForTargetSide = (zoneId: string, targetSide: AffectedSide) => {
-    const curLeft = effectiveBySide.left;
-    const curRight = effectiveBySide.right;
+  const loadDraftForZoneAndSide = (
+    list: ClinicalZoneFinding[],
+    zone: KneeZone,
+    side: AffectedSide
+  ) => {
+    const existing = list.find(
+      (f) => f.zone === zone && (f.side ?? activeSide) === side
+    );
+    setNoteDraft(existing?.note ?? "");
+    setSelectedSeverity(existing?.severity ?? "moderate");
+    setFocusedType(existing?.finding_type ?? null);
+  };
 
-    if (targetSide === "right") {
-      const has = curRight.includes(zoneId);
-      const nextRight = has
-        ? curRight.filter((z) => z !== zoneId)
-        : [...curRight, zoneId];
-      commitBySide({ left: curLeft, right: nextRight });
+  const handleSideSelect = (side: AffectedSide) => {
+    setActiveSide(side);
+    onAffectedSideChange?.(side);
+  };
+
+  const handleSelectZone = (zone: KneeZone, clickedSide?: LegSide) => {
+    const targetSide: AffectedSide = clickedSide ?? activeSide;
+    if (clickedSide) {
+      setActiveSide(clickedSide);
+      onAffectedSideChange?.(clickedSide);
+    }
+
+    const existingForTarget = effectiveFindings.filter(
+      (f) => f.zone === zone && (f.side ?? activeSide) === targetSide
+    );
+    const hasLeft = effectiveFindings.some(
+      (f) =>
+        f.zone === zone &&
+        ((f.side ?? activeSide) === "left" ||
+          (f.side ?? activeSide) === "bilateral")
+    );
+    const hasRight = effectiveFindings.some(
+      (f) =>
+        f.zone === zone &&
+        ((f.side ?? activeSide) === "right" ||
+          (f.side ?? activeSide) === "bilateral")
+    );
+
+    const needsAutoAdd =
+      targetSide === "bilateral"
+        ? !hasLeft || !hasRight
+        : existingForTarget.length === 0;
+
+    if (needsAutoAdd) {
+      const base =
+        targetSide === "bilateral"
+          ? effectiveFindings.filter(
+              (f) =>
+                !(
+                  f.zone === zone &&
+                  (f.side === "left" || f.side === "right") &&
+                  f.finding_type === "pain" &&
+                  !f.note?.trim()
+                )
+            )
+          : effectiveFindings;
+      const alreadyHasExact = base.some(
+        (f) =>
+          f.zone === zone &&
+          (f.side ?? activeSide) === targetSide &&
+          f.finding_type === "pain"
+      );
+      const next: ClinicalZoneFinding[] = alreadyHasExact
+        ? base
+        : [
+            ...base,
+            {
+              zone,
+              side: targetSide,
+              finding_type: "pain",
+              severity: "moderate",
+            },
+          ];
+      setActiveZone(zone);
+      setFindingSide(targetSide);
+      setFocusedType("pain");
+      setSelectedSeverity("moderate");
+      setNoteDraft("");
+      commitFindings(next);
       return;
     }
 
-    if (targetSide === "left") {
-      const has = curLeft.includes(zoneId);
-      const nextLeft = has
-        ? curLeft.filter((z) => z !== zoneId)
-        : [...curLeft, zoneId];
-      commitBySide({ left: nextLeft, right: curRight });
+    // Case B: Already editing this exact zone+side with a single plain "pain" finding (no note) -> toggle off cleanly
+    if (
+      activeZone === zone &&
+      findingSide === targetSide &&
+      existingForTarget.length === 1 &&
+      existingForTarget[0].finding_type === "pain" &&
+      !existingForTarget[0].note?.trim()
+    ) {
+      const next = effectiveFindings.filter(
+        (f) => !(f.zone === zone && (f.side ?? activeSide) === targetSide)
+      );
+      setActiveZone(null);
+      setFocusedType(null);
+      setNoteDraft("");
+      commitFindings(next);
       return;
     }
 
-    // Bilateral: if present on BOTH legs, remove from both; otherwise add to both
-    const onBoth = curLeft.includes(zoneId) && curRight.includes(zoneId);
-    if (onBoth) {
-      commitBySide({
-        left: curLeft.filter((z) => z !== zoneId),
-        right: curRight.filter((z) => z !== zoneId),
-      });
-    } else {
-      commitBySide({
-        left: curLeft.includes(zoneId) ? curLeft : [...curLeft, zoneId],
-        right: curRight.includes(zoneId) ? curRight : [...curRight, zoneId],
-      });
-    }
-  };
-
-  const handleSvgSelect = (zoneId: KneeZone, legSide: LegSide) => {
-    setActiveSide(legSide);
-    toggleZoneForTargetSide(zoneId, legSide);
+    // Case C: Already has findings -> open inline tagger and load existing values
+    setActiveZone(zone);
+    setFindingSide(targetSide);
+    loadDraftForZoneAndSide(effectiveFindings, zone, targetSide);
   };
 
   const handleSelectNoPain = () => {
-    setLocalBySide({ left: [], right: [] });
-    setHasLocalSideSelection(false);
+    setActiveZone(null);
+    setFocusedType(null);
+    setNoteDraft("");
+    setLocalFindings([]);
+    setHasLocalInteraction(false);
+    onChangeFindings?.([]);
     onChangeBySide?.({ left: [], right: [] });
     onSelectNoPain?.();
   };
 
-  const isZoneActiveOnSide = (zoneId: string, side: LegSide): boolean => {
-    return effectiveBySide[side].includes(zoneId);
+  const toggleFindingType = (findingType: ClinicalFindingType) => {
+    if (!activeZone) return;
+    const existingIdx = effectiveFindings.findIndex(
+      (f) =>
+        f.zone === activeZone &&
+        (f.side ?? activeSide) === findingSide &&
+        f.finding_type === findingType
+    );
+
+    if (existingIdx >= 0) {
+      const next = effectiveFindings.filter((_, idx) => idx !== existingIdx);
+      commitFindings(next);
+      if (focusedType === findingType) {
+        setFocusedType(null);
+      }
+    } else {
+      const trimmedNote = noteDraft.trim();
+      const newFinding: ClinicalZoneFinding = {
+        zone: activeZone,
+        side: findingSide,
+        finding_type: findingType,
+        severity: selectedSeverity,
+        ...(trimmedNote ? { note: trimmedNote } : {}),
+      };
+      commitFindings([...effectiveFindings, newFinding]);
+      setFocusedType(findingType);
+    }
   };
 
-  const isZoneActiveForSelectedSide = (zoneId: string): boolean => {
-    if (activeSide === "bilateral") {
-      return (
-        effectiveBySide.right.includes(zoneId) &&
-        effectiveBySide.left.includes(zoneId)
-      );
-    }
-    return effectiveBySide[activeSide].includes(zoneId);
+  const handleSeverityChange = (severity: FindingSeverity) => {
+    setSelectedSeverity(severity);
+    if (!activeZone) return;
+
+    const hasActiveInZone = effectiveFindings.some(
+      (f) => f.zone === activeZone && (f.side ?? activeSide) === findingSide
+    );
+    if (!hasActiveInZone) return;
+
+    const next = effectiveFindings.map((f) => {
+      const matches =
+        f.zone === activeZone && (f.side ?? activeSide) === findingSide;
+      if (!matches) return f;
+      if (focusedType && f.finding_type !== focusedType) return f;
+      return { ...f, severity };
+    });
+    commitFindings(next);
+  };
+
+  const handleNoteChange = (nextNote: string) => {
+    setNoteDraft(nextNote);
+    if (!activeZone) return;
+
+    const hasActiveInZone = effectiveFindings.some(
+      (f) => f.zone === activeZone && (f.side ?? activeSide) === findingSide
+    );
+    if (!hasActiveInZone) return;
+
+    const trimmed = nextNote.trim();
+    const next = effectiveFindings.map((f) => {
+      const matches =
+        f.zone === activeZone && (f.side ?? activeSide) === findingSide;
+      if (!matches) return f;
+      if (focusedType && f.finding_type !== focusedType) return f;
+      if (!trimmed) {
+        const { note: _removed, ...rest } = f;
+        return rest;
+      }
+      return { ...f, note: nextNote };
+    });
+    commitFindings(next);
+  };
+
+  const handleListSeverityUpdate = (
+    index: number,
+    severity: FindingSeverity
+  ) => {
+    const next = effectiveFindings.map((item, idx) =>
+      idx === index ? { ...item, severity } : item
+    );
+    commitFindings(next);
+  };
+
+  const handleListNoteUpdate = (index: number, noteText: string) => {
+    const next = effectiveFindings.map((item, idx) => {
+      if (idx !== index) return item;
+      if (noteText.trim() === "") {
+        const { note: _removed, ...rest } = item;
+        return rest;
+      }
+      return { ...item, note: noteText };
+    });
+    commitFindings(next);
+  };
+
+  const removeFindingAt = (idxToRemove: number) => {
+    commitFindings(effectiveFindings.filter((_, idx) => idx !== idxToRemove));
   };
 
   const getZoneAppearance = (
     zoneId: KneeZone,
     side: LegSide
   ): SvgZoneAppearance => {
-    const active = isZoneActiveOnSide(zoneId, side);
+    const zoneFindings = effectiveFindings.filter((f) => {
+      if (f.zone !== zoneId) return false;
+      const effectiveFindingSide = f.side ?? activeSide;
+      return effectiveFindingSide === side || effectiveFindingSide === "bilateral";
+    });
+    const active = zoneFindings.length > 0;
+    const primaryType = zoneFindings[0]?.finding_type;
+    const primaryMeta = primaryType ? FINDING_META[primaryType] : null;
+    const dotColors = Array.from(
+      new Set(zoneFindings.map((f) => FINDING_META[f.finding_type].dotColor))
+    );
+
     return {
       active,
-      fill: active ? "rgba(239, 68, 68, 0.45)" : "rgba(241, 245, 249, 0.72)",
-      stroke: active ? "#B91C1C" : "#64748B",
-      strokeWidth: active ? 3 : 1.5,
-      findingDots: [],
-      findingCount: 0,
+      fill: primaryMeta
+        ? primaryMeta.zoneFill
+        : "rgba(241, 245, 249, 0.72)",
+      stroke: primaryMeta ? primaryMeta.dotColor : "#64748B",
+      strokeWidth: active ? 2.5 : 1.5,
+      findingDots: dotColors,
+      findingCount: zoneFindings.length,
     };
   };
 
-  const countVisibleSelections = (allowedZones: Set<string>): number => {
-    if (hasExplicitSideData) {
-      return (
-        effectiveBySide.right.filter((z) => allowedZones.has(z)).length +
-        effectiveBySide.left.filter((z) => allowedZones.has(z)).length
-      );
+  const activeZoneFindings = activeZone
+    ? effectiveFindings.filter(
+        (f) => f.zone === activeZone && (f.side ?? activeSide) === findingSide
+      )
+    : [];
+
+  const anteriorCount = effectiveFindings.filter((f) =>
+    ANTERIOR_VISIBLE_ZONES.has(f.zone)
+  ).length;
+  const posteriorCount = effectiveFindings.filter((f) =>
+    POSTERIOR_VISIBLE_ZONES.has(f.zone)
+  ).length;
+
+  const getClientTaggerSideLabel = (s: AffectedSide): string => {
+    if (language === "th") {
+      if (s === "left") return "ซ้าย";
+      if (s === "right") return "ขวา";
+      return "สองข้าง";
     }
-    return dedupeZones(selectedZones).filter((z) => allowedZones.has(z)).length;
+    if (s === "left") return "Left";
+    if (s === "right") return "Right";
+    return "Both";
   };
 
-  const anteriorCount = countVisibleSelections(ANTERIOR_VISIBLE_ZONES);
-  const posteriorCount = countVisibleSelections(POSTERIOR_VISIBLE_ZONES);
-
-  const diffuseActive = isZoneActiveForSelectedSide("diffuse");
+  const formatClientSideTag = (s: AffectedSide): string => {
+    if (language === "th") {
+      if (s === "left") return "ซ้าย";
+      if (s === "right") return "ขวา";
+      return "สองข้าง";
+    }
+    if (s === "left") return "Left";
+    if (s === "right") return "Right";
+    return "Both Knees";
+  };
 
   const totalSelectedCount = hasExplicitSideData
     ? effectiveBySide.right.length + effectiveBySide.left.length
@@ -1796,64 +2049,30 @@ function ClientKneeChartInner({
     selectedZones,
   ]);
 
-  const renderSideChipBadges = (zoneId: string) => {
-    if (!hasExplicitSideData) return null;
-    const onRight = effectiveBySide.right.includes(zoneId);
-    const onLeft = effectiveBySide.left.includes(zoneId);
-    if (!onRight && !onLeft) return null;
-    return (
-      <span className="inline-flex flex-wrap items-center gap-1">
-        {onRight ? (
-          <span className="rounded-md bg-[#CCFBF1] px-2 py-0.5 text-[0.72em] font-bold text-[#0F766E] border border-[#0D9488]">
-            {language === "th" ? "ขวา" : "R"}
-          </span>
-        ) : null}
-        {onLeft ? (
-          <span className="rounded-md bg-[#E0F2FE] px-2 py-0.5 text-[0.72em] font-bold text-[#0369A1] border border-[#0284C7]">
-            {language === "th" ? "ซ้าย" : "L"}
-          </span>
-        ) : null}
-      </span>
-    );
-  };
-
   return (
     <div
-      className="flex flex-col gap-4 text-[#111827]"
+      className="flex flex-col gap-3 text-slate-900"
       style={{
         fontSize: `${baseFontPx}px`,
       }}
       data-font-scale={fontScale}
     >
-      {/* Bilateral Separated Anatomical Views (Front / Back / Both) */}
-      <KneeViewsSvg
-        mode="client"
-        language={language}
-        affectedSide={activeSide}
-        getZoneAppearance={getZoneAppearance}
-        onZoneSelect={handleSvgSelect}
-        anteriorCount={anteriorCount}
-        posteriorCount={posteriorCount}
-      />
-
-      {/* Senior-Friendly (>=56px) Side Selector for Companion Buttons */}
-      <div className="flex flex-col gap-2">
-        <div
-          className="font-semibold text-[#374151]"
+      {/* 1. Top Bar: Affected Knee Side Selector (PT-parity placement, >=56px touch targets) */}
+      <div className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-slate-50 p-2.5 sm:flex-row sm:items-center sm:justify-between">
+        <span
+          className="font-bold text-slate-700"
           style={{ fontSize: `${subFontPx}px` }}
         >
-          {language === "th"
-            ? "เลือกข้างเข่าที่ต้องการระบุ (หรือแตะบนรูปด้านบนโดยตรง):"
-            : "Choose which knee to mark (or tap directly on the diagram above):"}
-        </div>
+          {language === "th" ? "ข้างที่มีอาการ" : "Affected Side"}
+        </span>
         <div
-          className="flex flex-wrap gap-2"
+          className="flex flex-wrap gap-1.5 sm:inline-flex sm:rounded-xl sm:border sm:border-slate-200 sm:bg-white sm:p-1"
           role="group"
           aria-label={
-            language === "th" ? "เลือกข้างเข่า" : "Select knee side"
+            language === "th" ? "เลือกข้างเข่าที่มีอาการ" : "Select knee side"
           }
         >
-          {(["right", "left", "bilateral"] as AffectedSide[]).map((side) => {
+          {(["left", "right", "bilateral"] as AffectedSide[]).map((side) => {
             const active = activeSide === side;
             return (
               <button
@@ -1861,15 +2080,15 @@ function ClientKneeChartInner({
                 id={`client-side-btn-${side}`}
                 type="button"
                 aria-pressed={active}
-                onClick={() => setActiveSide(side)}
-                className={`min-h-[56px] flex-1 basis-[96px] rounded-2xl px-3 py-2.5 text-center font-bold leading-snug transition-colors cursor-pointer ${
+                onClick={() => handleSideSelect(side)}
+                className={`min-h-[56px] flex-1 basis-[92px] rounded-xl px-3.5 py-2 text-center font-bold leading-snug transition-colors cursor-pointer sm:flex-initial sm:basis-auto ${
                   active
-                    ? "bg-[#115E59] text-white border-2 border-[#0F4C47]"
-                    : "bg-white text-[#111827] border-2 border-[#CBD5E1] hover:bg-[#F0FDFA]"
+                    ? "bg-[#0F766E] text-white shadow-xs"
+                    : "bg-white text-slate-800 border border-slate-200 hover:bg-slate-100 sm:border-transparent"
                 }`}
                 style={{
                   minHeight: "56px",
-                  fontSize: isXLarge ? "19px" : "16px",
+                  fontSize: isXLarge ? "18px" : "15px",
                 }}
               >
                 {language === "th"
@@ -1881,45 +2100,286 @@ function ClientKneeChartInner({
         </div>
       </div>
 
-      {/* Dedicated Prominent Diffuse Pill/Button */}
-      <button
-        id="client-zone-svg-diffuse"
-        type="button"
-        aria-pressed={diffuseActive}
-        onClick={() => toggleZoneForTargetSide("diffuse", activeSide)}
-        className={`w-full min-h-[56px] rounded-2xl px-5 py-3 font-bold transition-colors flex items-center justify-center gap-3 cursor-pointer ${
-          diffuseActive
-            ? "bg-[#FEF2F2] text-[#111827] border-[2.5px] border-[#B91C1C]"
-            : "bg-white text-[#111827] border-2 border-[#CBD5E1] hover:bg-[#F3F4F6]"
-        }`}
-        style={{
-          minHeight: "56px",
-          fontSize: `${baseFontPx}px`,
-        }}
+      {/* 2. Color-Coded 5-Finding Legend (PT-parity) */}
+      <div
+        className="flex flex-wrap items-center gap-1.5"
+        aria-label={
+          language === "th" ? "สัญลักษณ์อาการ" : "Symptom legend"
+        }
       >
-        <span
-          className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border"
-          style={{
-            backgroundColor: diffuseActive ? "#B91C1C" : "#F1F5F9",
-            borderColor: diffuseActive ? "#B91C1C" : "#94A3B8",
-            color: "#FFFFFF",
-          }}
-        >
-          {diffuseActive ? <Check size={16} strokeWidth={3} /> : null}
-        </span>
-        <span>
-          {language === "th" ? "ปวดทั่วทั้งเข่า" : "Diffuse (All Over)"}
-        </span>
-        {renderSideChipBadges("diffuse")}
-      </button>
+        {FINDING_ORDER.map((key) => {
+          const meta = FINDING_META[key];
+          return (
+            <span
+              key={key}
+              className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-semibold"
+              style={{
+                backgroundColor: meta.badgeBg,
+                color: meta.badgeText,
+                border: `1px solid ${meta.badgeBorder}`,
+                fontSize: isXLarge ? "15px" : "13px",
+              }}
+            >
+              <span
+                className="inline-block h-2.5 w-2.5 shrink-0 rounded-full"
+                style={{ backgroundColor: meta.dotColor }}
+              />
+              {language === "th" ? meta.label_th : meta.label_en}
+            </span>
+          );
+        })}
+      </div>
 
-      {/* High-Contrast Live Summary Strip */}
+      {/* 3. Bilateral Separated Anatomical SVG Views (Front / Back / Show Both) */}
+      <KneeViewsSvg
+        mode="client"
+        language={language}
+        affectedSide={activeSide}
+        getZoneAppearance={getZoneAppearance}
+        onZoneSelect={handleSelectZone}
+        activeEditingZone={activeZone}
+        activeEditingSide={activeZone ? findingSide : null}
+        anteriorCount={anteriorCount}
+        posteriorCount={posteriorCount}
+      />
+
+      {/* 4. Compact Wrapping Zone Quick-Select Pills (PT-parity, >=56px touch targets) + No Pain */}
+      <div className="flex flex-wrap items-center gap-2">
+        {KNEE_ZONES.map((zone) => {
+          const count = effectiveFindings.filter((f) => f.zone === zone.id).length;
+          const isEditing = activeZone === zone.id;
+          const isDiffuse = zone.id === "diffuse";
+          return (
+            <button
+              key={zone.id}
+              id={
+                isDiffuse
+                  ? "client-zone-svg-diffuse"
+                  : `client-zone-btn-${zone.id}`
+              }
+              type="button"
+              aria-pressed={isEditing || count > 0}
+              onClick={() => handleSelectZone(zone.id as KneeZone)}
+              className={`min-h-[56px] inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 font-bold transition-colors cursor-pointer ${
+                isEditing
+                  ? "bg-slate-900 text-white border-2 border-slate-900 dark:bg-teal-600 dark:border-teal-400"
+                  : count > 0
+                    ? "bg-teal-50 text-slate-900 border-2 border-[#0D9488]"
+                    : "bg-white text-slate-800 border-2 border-slate-300 hover:bg-slate-50"
+              }`}
+              style={{
+                minHeight: "56px",
+                fontSize: isXLarge ? "18px" : "15px",
+              }}
+            >
+              <span>{language === "th" ? zone.label_th : zone.label_en}</span>
+              {count > 0 ? (
+                <span
+                  className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full px-1.5 text-[12px] font-bold"
+                  style={{
+                    backgroundColor: isEditing ? "#0D9488" : "#0F766E",
+                    color: "#FFFFFF",
+                  }}
+                >
+                  {count}
+                </span>
+              ) : null}
+            </button>
+          );
+        })}
+
+        {onSelectNoPain ? (
+          <button
+            id="client-zone-btn-no-pain"
+            type="button"
+            aria-pressed={noPainSelected}
+            onClick={handleSelectNoPain}
+            className={`min-h-[56px] inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 font-bold transition-colors cursor-pointer ${
+              noPainSelected
+                ? "bg-[#ECFDF5] text-[#047857] border-2 border-[#047857]"
+                : "bg-white text-[#111827] border-2 border-slate-300 hover:bg-slate-50"
+            }`}
+            style={{
+              minHeight: "56px",
+              fontSize: isXLarge ? "18px" : "15px",
+            }}
+          >
+            {noPainSelected ? <Check size={18} strokeWidth={3} /> : null}
+            <span>{language === "th" ? "วันนี้ไม่ปวด" : "No pain today"}</span>
+          </button>
+        ) : null}
+      </div>
+
+      {/* 5. Compact Inline Symptom Tagger (PT-parity) */}
+      {activeZone ? (
+        <div
+          id="client-inline-finding-tagger"
+          className="rounded-xl border border-teal-200 bg-teal-50/50 p-3.5 flex flex-col gap-3"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span
+              className="font-bold text-slate-900"
+              style={{ fontSize: isXLarge ? "19px" : "16px" }}
+            >
+              {language === "th"
+                ? `บันทึกอาการ: ${getZoneLabel(activeZone, "th")}`
+                : `Tag Zone: ${getZoneLabel(activeZone, "en")}`}
+            </span>
+
+            <div className="flex items-center gap-1.5">
+              <div
+                className="inline-flex rounded-lg border border-slate-300 bg-white p-0.5"
+                role="group"
+                aria-label={
+                  language === "th" ? "ข้างที่พบอาการ" : "Finding side"
+                }
+              >
+                {(["left", "right", "bilateral"] as AffectedSide[]).map((s) => (
+                  <button
+                    key={s}
+                    id={`client-tagger-side-${s}`}
+                    type="button"
+                    aria-pressed={findingSide === s}
+                    onClick={() => {
+                      setFindingSide(s);
+                      loadDraftForZoneAndSide(effectiveFindings, activeZone, s);
+                    }}
+                    className={`min-h-[38px] rounded-md px-2.5 py-1 font-bold transition-colors cursor-pointer ${
+                      findingSide === s
+                        ? "bg-[#0F766E] text-white"
+                        : "bg-transparent text-slate-700 hover:bg-slate-100"
+                    }`}
+                    style={{ fontSize: isXLarge ? "15px" : "13px" }}
+                  >
+                    {getClientTaggerSideLabel(s)}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                aria-label={
+                  language === "th"
+                    ? "ปิดหน้าต่างบันทึกอาการ"
+                    : "Close zone tagger"
+                }
+                onClick={() => setActiveZone(null)}
+                className="inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-lg text-slate-600 hover:bg-slate-200 cursor-pointer"
+              >
+                <X size={18} />
+              </button>
+            </div>
+          </div>
+
+          {/* 5 Color-Coded Finding Type Chips */}
+          <div className="flex flex-wrap gap-2">
+            {FINDING_ORDER.map((type) => {
+              const meta = FINDING_META[type];
+              const isSelected = activeZoneFindings.some(
+                (f) => f.finding_type === type
+              );
+              return (
+                <button
+                  key={type}
+                  id={`client-finding-type-${type}`}
+                  type="button"
+                  aria-pressed={isSelected}
+                  onClick={() => toggleFindingType(type)}
+                  className="min-h-[44px] inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 font-bold transition-colors cursor-pointer"
+                  style={{
+                    backgroundColor: isSelected ? meta.dotColor : "#FFFFFF",
+                    color: isSelected ? "#FFFFFF" : meta.badgeText,
+                    border: `1.5px solid ${isSelected ? meta.dotColor : meta.badgeBorder}`,
+                    fontSize: isXLarge ? "16px" : "14px",
+                  }}
+                >
+                  {isSelected ? <Check size={14} strokeWidth={3} /> : null}
+                  <span>
+                    {language === "th" ? meta.label_th : meta.label_en}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Severity + Optional Note Row */}
+          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span
+                className="font-semibold text-slate-700"
+                style={{ fontSize: isXLarge ? "16px" : "14px" }}
+              >
+                {language === "th" ? "ระดับ:" : "Severity:"}
+              </span>
+              {(["mild", "moderate", "severe"] as FindingSeverity[]).map(
+                (sev) => {
+                  const active = selectedSeverity === sev;
+                  const meta = SEVERITY_LABELS[sev];
+                  return (
+                    <button
+                      key={sev}
+                      id={`client-severity-${sev}`}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => handleSeverityChange(sev)}
+                      className={`min-h-[40px] rounded-lg px-3 py-1.5 font-bold cursor-pointer ${
+                        active
+                          ? ""
+                          : "bg-white text-slate-700 border border-slate-300 hover:bg-slate-50"
+                      }`}
+                      style={{
+                        fontSize: isXLarge ? "15px" : "13px",
+                        ...(active
+                          ? {
+                              backgroundColor: meta.bg,
+                              color: meta.text,
+                              border: `1.5px solid ${meta.border}`,
+                            }
+                          : {}),
+                      }}
+                    >
+                      {language === "th" ? meta.th : meta.en}
+                    </button>
+                  );
+                }
+              )}
+            </div>
+
+            <input
+              id="client-finding-note-input"
+              type="text"
+              value={noteDraft}
+              onChange={(e) => handleNoteChange(e.target.value)}
+              placeholder={
+                language === "th"
+                  ? "หมายเหตุสั้นๆ (ไม่บังคับ)..."
+                  : "Optional short note..."
+              }
+              className="min-h-[42px] flex-1 min-w-[180px] rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-900 placeholder:text-slate-400 focus:border-teal-600 focus:outline-none"
+              style={{ fontSize: isXLarge ? "16px" : "14px" }}
+            />
+          </div>
+        </div>
+      ) : (
+        <div
+          className="flex items-center gap-2 rounded-xl border border-dashed border-slate-300 bg-slate-50 px-3.5 py-2.5 text-slate-700"
+          style={{ fontSize: isXLarge ? "16px" : "14px" }}
+        >
+          <Info size={16} className="shrink-0 text-teal-700" />
+          <span>
+            {language === "th"
+              ? "แตะตำแหน่งบนภาพข้อเข่าซ้าย/ขวา หรือปุ่มด้านบนเพื่อบันทึกอาการ (แตะ 1 ครั้งระบบจะบันทึกอาการปวดให้ทันที)"
+              : "Tap any zone on the left or right knee diagram or buttons above to record symptoms."}
+          </span>
+        </div>
+      )}
+
+      {/* 6. High-Contrast Live Summary Strip */}
       <div
         id="client-zone-summary"
         data-testid="client-zone-summary"
         role="status"
         aria-live="polite"
-        className={`rounded-2xl border-2 px-4 py-3.5 font-bold ${
+        className={`rounded-xl border-2 px-4 py-3 font-bold ${
           totalSelectedCount > 0
             ? "border-[#B91C1C] bg-[#FEF2F2] text-[#111827]"
             : noPainSelected
@@ -1927,7 +2387,7 @@ function ClientKneeChartInner({
               : "border-[#CBD5E1] bg-[#F8FAFC] text-[#111827]"
         }`}
         style={{
-          fontSize: `${baseFontPx}px`,
+          fontSize: isXLarge ? "19px" : "16px",
         }}
       >
         <span>{language === "th" ? "ตำแหน่งที่เลือก: " : "Selected: "}</span>
@@ -1944,89 +2404,174 @@ function ClientKneeChartInner({
         </span>
       </div>
 
-      {/* Companion Row of Large (>= 56px) Accessible Text Buttons */}
-      <div className="flex flex-col gap-2">
+      {/* 7. Structured Recorded Symptom Cards List (PT FindingsSummaryList parity) */}
+      {effectiveFindings.length > 0 ? (
         <div
-          className="font-semibold text-[#374151]"
-          style={{ fontSize: `${subFontPx}px` }}
+          className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5"
+          data-testid="client-findings-list"
         >
-          {language === "th"
-            ? "หรือเลือกจากปุ่มข้อความด้านล่าง (เลือกได้หลายตำแหน่ง):"
-            : "Or tap zone buttons below (multi-select):"}
-        </div>
-
-        <div className="flex flex-col gap-3">
-          {KNEE_ZONES.filter((zone) => zone.id !== "diffuse").map((zone) => {
-            const active = isZoneActiveForSelectedSide(zone.id);
-            const label = language === "th" ? zone.label_th : zone.label_en;
-            return (
-              <button
-                key={zone.id}
-                id={`client-zone-btn-${zone.id}`}
-                type="button"
-                aria-pressed={active}
-                onClick={() => toggleZoneForTargetSide(zone.id, activeSide)}
-                className={`min-h-[56px] rounded-2xl px-4 py-3 text-left font-bold transition-colors flex items-center justify-between gap-3 cursor-pointer ${
-                  active
-                    ? "bg-[#FEF2F2] text-[#111827] border-[2.5px] border-[#B91C1C]"
-                    : "bg-white text-[#111827] border-2 border-[#CBD5E1] hover:bg-[#F3F4F6]"
-                }`}
-                style={{
-                  minHeight: "56px",
-                  fontSize: `${baseFontPx}px`,
-                }}
-              >
-                <span className="flex flex-wrap items-center gap-2">
-                  <span>{label}</span>
-                  {renderSideChipBadges(zone.id)}
-                </span>
-                <span
-                  className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border"
-                  style={{
-                    backgroundColor: active ? "#B91C1C" : "#F8FAFC",
-                    borderColor: active ? "#B91C1C" : "#94A3B8",
-                    color: "#FFFFFF",
-                  }}
-                >
-                  {active ? <Check size={16} strokeWidth={3} /> : null}
-                </span>
-              </button>
-            );
-          })}
-
-          {onSelectNoPain ? (
-            <button
-              id="client-zone-btn-no-pain"
-              type="button"
-              aria-pressed={noPainSelected}
-              onClick={handleSelectNoPain}
-              className={`min-h-[56px] rounded-2xl px-4 py-3 text-left font-bold transition-colors flex items-center justify-between gap-3 cursor-pointer ${
-                noPainSelected
-                  ? "bg-[#ECFDF5] text-[#111827] border-[2.5px] border-[#047857]"
-                  : "bg-white text-[#111827] border-2 border-[#CBD5E1] hover:bg-[#F3F4F6]"
-              }`}
-              style={{
-                minHeight: "56px",
-                fontSize: `${baseFontPx}px`,
-              }}
+          <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+            <h3
+              className="font-bold text-slate-800"
+              style={{ fontSize: isXLarge ? "17px" : "15px" }}
             >
-              <span>
-                {language === "th" ? "วันนี้ไม่ปวด" : "No pain today"}
-              </span>
-              <span
-                className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border"
-                style={{
-                  backgroundColor: noPainSelected ? "#047857" : "#F8FAFC",
-                  borderColor: noPainSelected ? "#047857" : "#94A3B8",
-                  color: "#FFFFFF",
-                }}
-              >
-                {noPainSelected ? <Check size={16} strokeWidth={3} /> : null}
-              </span>
+              {language === "th"
+                ? `รายการจุดอาการที่บันทึก (${effectiveFindings.length})`
+                : `Recorded Symptom Findings (${effectiveFindings.length})`}
+            </h3>
+            <button
+              type="button"
+              id="client-clear-findings-btn"
+              onClick={() => {
+                setActiveZone(null);
+                setFocusedType(null);
+                setNoteDraft("");
+                commitFindings([]);
+              }}
+              className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 font-semibold text-slate-600 hover:bg-red-50 hover:text-red-600 cursor-pointer"
+              style={{ fontSize: isXLarge ? "15px" : "13px" }}
+            >
+              <RotateCcw size={14} />
+              <span>{language === "th" ? "ล้างทั้งหมด" : "Clear all"}</span>
             </button>
-          ) : null}
+          </div>
+
+          <ul className="flex flex-col gap-2.5">
+            {effectiveFindings.map((finding, idx) => {
+              const typeMeta = FINDING_META[finding.finding_type];
+              const effectiveSide = finding.side ?? activeSide;
+              const currentSeverity: FindingSeverity =
+                finding.severity ?? "moderate";
+              const zoneLabel = getZoneLabel(finding.zone, language);
+              return (
+                <li
+                  key={`${finding.zone}-${effectiveSide}-${finding.finding_type}-${idx}`}
+                  data-testid={`client-finding-row-${idx}`}
+                  className="rounded-xl border border-slate-200 bg-white p-3 shadow-2xs"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span
+                        className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-bold"
+                        style={{
+                          backgroundColor: typeMeta.badgeBg,
+                          color: typeMeta.badgeText,
+                          border: `1px solid ${typeMeta.badgeBorder}`,
+                          fontSize: isXLarge ? "15px" : "13px",
+                        }}
+                      >
+                        <span
+                          className="inline-block h-2 w-2 rounded-full"
+                          style={{ backgroundColor: typeMeta.dotColor }}
+                        />
+                        {language === "th"
+                          ? typeMeta.label_th
+                          : typeMeta.label_en}
+                      </span>
+
+                      <span
+                        className="font-bold text-slate-900"
+                        style={{ fontSize: isXLarge ? "17px" : "15px" }}
+                      >
+                        {zoneLabel}
+                      </span>
+
+                      <span
+                        className="rounded-md border border-slate-200 bg-slate-100 px-2 py-0.5 font-semibold text-slate-700"
+                        style={{ fontSize: isXLarge ? "14px" : "12px" }}
+                      >
+                        {formatClientSideTag(effectiveSide)}
+                      </span>
+                    </div>
+
+                    <button
+                      type="button"
+                      id={`client-remove-finding-${idx}`}
+                      aria-label={
+                        language === "th"
+                          ? `ลบอาการ ${zoneLabel} ${typeMeta.short_th}`
+                          : `Remove ${zoneLabel} ${typeMeta.short_en}`
+                      }
+                      onClick={() => removeFindingAt(idx)}
+                      className="inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2.5 py-1 font-semibold text-slate-600 hover:bg-red-50 hover:text-red-600 cursor-pointer"
+                      style={{ fontSize: isXLarge ? "15px" : "13px" }}
+                    >
+                      <Trash2 size={14} />
+                      <span>{language === "th" ? "ลบ" : "Remove"}</span>
+                    </button>
+                  </div>
+
+                  {/* Quick Inline Severity & Note Row */}
+                  <div className="mt-2.5 flex flex-col gap-2 sm:flex-row sm:items-center">
+                    <div
+                      className="inline-flex shrink-0 flex-wrap items-center gap-1"
+                      role="group"
+                      aria-label={
+                        language === "th" ? "ระดับความรุนแรง" : "Severity"
+                      }
+                    >
+                      {(["mild", "moderate", "severe"] as FindingSeverity[]).map(
+                        (sev) => {
+                          const sevStyle = SEVERITY_LABELS[sev];
+                          const active = currentSeverity === sev;
+                          return (
+                            <button
+                              key={sev}
+                              type="button"
+                              data-testid={`client-finding-sev-${idx}-${sev}`}
+                              aria-pressed={active}
+                              onClick={() => handleListSeverityUpdate(idx, sev)}
+                              className={`min-h-[36px] rounded-md px-2.5 py-1 font-bold transition-colors cursor-pointer ${
+                                active
+                                  ? ""
+                                  : "bg-slate-50 text-slate-700 border border-slate-300 hover:bg-slate-100"
+                              }`}
+                              style={{
+                                fontSize: isXLarge ? "14px" : "12px",
+                                ...(active
+                                  ? {
+                                      backgroundColor: sevStyle.bg,
+                                      color: sevStyle.text,
+                                      border: `1.5px solid ${sevStyle.border}`,
+                                    }
+                                  : {}),
+                              }}
+                            >
+                              {language === "th" ? sevStyle.th : sevStyle.en}
+                            </button>
+                          );
+                        }
+                      )}
+                    </div>
+
+                    <div className="relative flex-1 min-w-[160px]">
+                      <FileText
+                        size={14}
+                        className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400"
+                      />
+                      <input
+                        type="text"
+                        data-testid={`client-finding-note-${idx}`}
+                        value={finding.note ?? ""}
+                        onChange={(e) =>
+                          handleListNoteUpdate(idx, e.target.value)
+                        }
+                        placeholder={
+                          language === "th"
+                            ? "หมายเหตุเพิ่มเติม (ไม่บังคับ)..."
+                            : "Optional note..."
+                        }
+                        className="min-h-[38px] w-full rounded-lg border border-slate-200 bg-slate-50 py-1.5 pl-8 pr-2.5 text-slate-900 placeholder:text-slate-400 focus:border-teal-600 focus:bg-white focus:outline-none"
+                        style={{ fontSize: isXLarge ? "15px" : "13px" }}
+                      />
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
         </div>
-      </div>
+      ) : null}
     </div>
   );
 }
