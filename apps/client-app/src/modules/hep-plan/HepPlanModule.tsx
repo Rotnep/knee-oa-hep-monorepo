@@ -505,6 +505,7 @@ export function HepPlanModule({
               isCompleted={completedSet.has(exercise.id)}
               isToggling={pendingExerciseId === exercise.id}
               language={language}
+              baseline={inference.resolved_baseline}
               onToggleComplete={(exId) => void handleToggleExercise(exId)}
             />
           ))}

@@ -815,4 +815,82 @@ describe("DailyCheckInModule", () => {
       )
     ).toBe(true);
   });
+
+  it("submits NPRS 7 gentle Tier 1 trial when outer_range is clear, and LOCK_HEP when outer_range hurts", async () => {
+    const repo = createTestRepo();
+    const patient = await repo.createPatient({
+      full_name_th: "คุณทดสอบ ปวดระดับเจ็ด",
+      full_name_en: "NPRS 7 CheckIn",
+      age: 68,
+    });
+    await repo.savePTBaseline({
+      patient_id: patient.patient_id,
+      max_allowed_tier: 3,
+      pt_mmt_quad: 3.5,
+      pt_arom_flex: 105,
+      pt_prom_flex: 110,
+    });
+
+    const { container, onNavigate, unmount } = renderWizard(repo, {
+      activePatientId: patient.patient_id,
+      language: "th",
+    });
+
+    await screen.findByTestId("wizard-step-1");
+    fireEvent.click(container.querySelector("#btn-fever-no") as HTMLElement);
+    fireEvent.click(container.querySelector("#btn-night-pain-no") as HTMLElement);
+    fireEvent.click(container.querySelector("#btn-swelling-no") as HTMLElement);
+    fireEvent.click(container.querySelector("#btn-wizard-next") as HTMLElement);
+
+    await screen.findByTestId("wizard-step-2");
+    fireEvent.click(
+      container.querySelector("#client-zone-svg-right-anterior") as Element
+    );
+    fireEvent.click(container.querySelector("#btn-wizard-next") as HTMLElement);
+
+    await screen.findByTestId("wizard-step-3");
+    fireEvent.click(container.querySelector("#btn-nprs-7") as HTMLElement);
+    expect(screen.getByTestId("step3-high-pain-banner")).toHaveTextContent(
+      "7–8"
+    );
+    expect(screen.getByTestId("btn-rom-pain-outer_range")).toHaveTextContent(
+      "ตอนเริ่มขยับเข่าช่วงแรก"
+    );
+    fireEvent.click(container.querySelector("#btn-wizard-next") as HTMLElement);
+
+    await screen.findByTestId("wizard-step-4");
+    fireEvent.click(container.querySelector("#btn-submit-checkin") as HTMLElement);
+    await waitFor(() => {
+      expect(onNavigate).toHaveBeenCalledWith("hep-plan");
+    });
+
+    const gentleLog = await repo.getTodayLog(patient.patient_id, getLocalDateString());
+    expect(gentleLog?.inference.status).toBe("CLEARED");
+    expect(gentleLog?.inference.effective_max_tier).toBe(1);
+    unmount();
+
+    // Re-open check-in and select outer_range pain with NPRS 7 -> LOCK_HEP
+    const second = renderWizard(repo, {
+      activePatientId: patient.patient_id,
+      language: "th",
+    });
+    await screen.findByTestId("wizard-step-1");
+    fireEvent.click(second.container.querySelector("#btn-wizard-next") as HTMLElement);
+    await screen.findByTestId("wizard-step-2");
+    fireEvent.click(second.container.querySelector("#btn-wizard-next") as HTMLElement);
+    await screen.findByTestId("wizard-step-3");
+    fireEvent.click(screen.getByTestId("btn-rom-pain-outer_range"));
+    fireEvent.click(second.container.querySelector("#btn-wizard-next") as HTMLElement);
+    await screen.findByTestId("wizard-step-4");
+    fireEvent.click(
+      second.container.querySelector("#btn-submit-checkin") as HTMLElement
+    );
+    await waitFor(async () => {
+      const lockedLog = await repo.getTodayLog(patient.patient_id, getLocalDateString());
+      expect(lockedLog?.inference.status).toBe("LOCK_HEP");
+      expect(lockedLog?.inference.safety_gate.rule_triggered).toBe(
+        "high_pain_no_safe_exercise"
+      );
+    });
+  });
 });

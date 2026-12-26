@@ -422,6 +422,8 @@ export interface SafetyGateAudit {
     | "pt_clinical_hold"
     | "surgical_red_flag"
     | "neuro_out_of_scope"
+    | "high_pain_no_safe_exercise"
+    | "no_suitable_exercise"
     | "none";
   urgency: "URGENT" | "MODERATE" | "LOW";
   triggered_factors: string[];

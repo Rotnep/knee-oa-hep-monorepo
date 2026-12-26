@@ -395,6 +395,16 @@ const FEATURE_HUMAN_LABELS: Record<string, { th: string; en: string; unit?: stri
   pt_priority_hip_hamstring: { th: "เป้าหมายเสริมสะโพก/แฮมสตริง", en: "Priority: Hip & Hamstrings", kind: "bool" },
   pt_priority_functional_ckc: { th: "เป้าหมายฝึกใช้งานลงน้ำหนัก", en: "Priority: Functional CKC", kind: "bool" },
   pt_priority_balance: { th: "เป้าหมายฝึกการทรงตัว", en: "Priority: Balance & Stability", kind: "bool" },
+  rom_pain_outer_range: { th: "ปวดช่วงเริ่มขยับ/ช่วงองศาแรก", en: "Pain at Initial / Outer Range", kind: "bool" },
+  rom_pain_mid_range: { th: "ปวดช่วงงอ-เหยียดกลาง", en: "Pain in Mid-Range Arc", kind: "bool" },
+  rom_pain_inner_range: { th: "ปวดช่วงเหยียดเข่าใกล้ตรงสุด", en: "Pain in Inner Range", kind: "bool" },
+  rom_pain_deep_flexion: { th: "ปวดขณะงอเข่าลึก", en: "Pain in Deep Flexion", kind: "bool" },
+  pt_pain_free_flex_limited: { th: "จำกัดมุมงอเข่าเพื่อไม่ให้ปวด", en: "Limited Pain-Free Flexion Cap", kind: "bool" },
+  ctx_no_band_or_step: { th: "ไม่มีอุปกรณ์ยางยืดหรือแท่นก้าว", en: "Bodyweight / Home Gear Only", kind: "bool" },
+  ctx_avoid_standing: { th: "หลีกเลี่ยงท่ายืนฝึก", en: "Standing Position Avoided", kind: "bool" },
+  ctx_avoid_supine: { th: "หลีกเลี่ยงท่านอนหงาย", en: "Supine Position Avoided", kind: "bool" },
+  ctx_avoid_prone: { th: "หลีกเลี่ยงท่านอนคว่ำ", en: "Prone Position Avoided", kind: "bool" },
+  pat_acute_swelling: { th: "เข่าบวม แดง หรืออุ่นร้อน", en: "Acute Knee Swelling / Warmth", kind: "bool" },
 };
 
 export function formatDecisionStepHuman(
@@ -750,6 +760,66 @@ const FEATURE_META: Record<
     kind: "binary",
     unit: "",
   },
+  rom_pain_outer_range: {
+    th: "ปวดช่วงเริ่มขยับ/ช่วงองศาแรก",
+    en: "Pain at Initial / Outer Range",
+    kind: "binary",
+    unit: "",
+  },
+  rom_pain_mid_range: {
+    th: "ปวดช่วงงอ-เหยียดกลาง",
+    en: "Pain in Mid-Range Arc",
+    kind: "binary",
+    unit: "",
+  },
+  rom_pain_inner_range: {
+    th: "ปวดช่วงเหยียดเข่าใกล้ตรงสุด",
+    en: "Pain in Inner Range",
+    kind: "binary",
+    unit: "",
+  },
+  rom_pain_deep_flexion: {
+    th: "ปวดขณะงอเข่าลึก",
+    en: "Pain in Deep Flexion",
+    kind: "binary",
+    unit: "",
+  },
+  pt_pain_free_flex_limited: {
+    th: "จำกัดมุมงอเข่าเพื่อไม่ให้ปวด",
+    en: "Limited Pain-Free Flexion Cap",
+    kind: "binary",
+    unit: "",
+  },
+  ctx_no_band_or_step: {
+    th: "ไม่มีอุปกรณ์ยางยืดหรือแท่นก้าว",
+    en: "Bodyweight / Home Gear Only",
+    kind: "binary",
+    unit: "",
+  },
+  ctx_avoid_standing: {
+    th: "หลีกเลี่ยงท่ายืนฝึก",
+    en: "Standing Position Avoided",
+    kind: "binary",
+    unit: "",
+  },
+  ctx_avoid_supine: {
+    th: "หลีกเลี่ยงท่านอนหงาย",
+    en: "Supine Position Avoided",
+    kind: "binary",
+    unit: "",
+  },
+  ctx_avoid_prone: {
+    th: "หลีกเลี่ยงท่านอนคว่ำ",
+    en: "Prone Position Avoided",
+    kind: "binary",
+    unit: "",
+  },
+  pat_acute_swelling: {
+    th: "เข่าบวม แดง หรืออุ่นร้อน",
+    en: "Acute Knee Swelling / Warmth",
+    kind: "binary",
+    unit: "",
+  },
 };
 
 function formatCleanThreshold(threshold: number, unit: string): string {
@@ -895,7 +965,9 @@ export function formatPainfulRomRange(
         ? "ช่วงกลาง (30°–70°)"
         : "Mid Range (30°–70°)";
     case "outer_range":
-      return language === "th" ? "ช่วงยืดยาวสุด" : "Outer Range (End Stretch)";
+      return language === "th"
+        ? "ช่วงเริ่มขยับ / ช่วงองศาแรก (Outer Range)"
+        : "Initial / Outer Range";
     case "deep_flexion":
       return language === "th"
         ? "ช่วงงอเข่าลึก (>90°)"

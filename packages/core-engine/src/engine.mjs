@@ -439,8 +439,34 @@ function buildSelectionReason(ex, profile, origin, replacedEx) {
   };
 }
 
-function computeEffectiveMaxTier(resolved, vitalSignsEval, acuteSwellingWarmth) {
+function isSafeForHighPainGentle(ex) {
+  return (
+    ex.tier === 1 &&
+    ex.wb_load === "unloaded" &&
+    ex.pfj_load === "low" &&
+    ex.contraction_type !== "stretch" &&
+    ex.knee_flexion_arc_deg[1] <= 90 &&
+    (ex.muscle_work_range === "isometric" ||
+      ex.muscle_work_range === "outer_range" ||
+      ex.id === "ex_ankle_pumps" ||
+      ex.id === "ex_knee_seated_dangle" ||
+      ex.id === "ex_hip_supine_abd_slide")
+  );
+}
+
+function hasInitialRangePainConstraint(profile) {
+  return (
+    profile.avoided_rom_ranges.includes("outer_range") ||
+    (profile.max_safe_flexion_deg !== null &&
+      profile.max_safe_flexion_deg <= 10)
+  );
+}
+
+function computeEffectiveMaxTier(resolved, vitalSignsEval, acuteSwellingWarmth, nprs = null) {
   let effectiveMaxTier = resolved.max_allowed_tier ?? 1;
+  if (nprs !== null && nprs >= 7) {
+    effectiveMaxTier = 1;
+  }
   if (acuteSwellingWarmth) {
     effectiveMaxTier = Math.min(effectiveMaxTier, 1);
   }
@@ -482,12 +508,26 @@ export function getAlternativeExercises(exerciseId, baseline, checkIn) {
     normalizeVitalSigns(resolved.pt_vital_signs);
   const vitalSignsEval = evaluateVitalSigns(mergedVitals);
   const acuteSwellingWarmth = checkIn?.acute_swelling_warmth === true;
+  const hasRecordedNprs =
+    checkIn != null &&
+    checkIn.nprs !== null &&
+    checkIn.nprs !== undefined &&
+    Number.isFinite(Number(checkIn.nprs));
+  const nprs = hasRecordedNprs
+    ? Math.min(10, Math.max(0, Math.round(Number(checkIn.nprs))))
+    : null;
   const effectiveMaxTier = computeEffectiveMaxTier(
     resolved,
     vitalSignsEval,
-    acuteSwellingWarmth
+    acuteSwellingWarmth,
+    nprs
   );
   const profile = buildPrescriptionProfile(resolved, checkIn, effectiveMaxTier);
+  const hasInitialRangePain = hasInitialRangePainConstraint(profile);
+  if (nprs !== null && (nprs >= 9 || (nprs >= 7 && (hasInitialRangePain || acuteSwellingWarmth)))) {
+    return [];
+  }
+  const highPainGentleMode = nprs !== null && nprs >= 7 && nprs <= 8;
   const abs = resolved.pt_absolute;
   const excludedSet = new Set(abs?.excluded_exercise_ids ?? []);
   const restriction = abs?.movement_restriction ?? "none";
@@ -500,6 +540,7 @@ export function getAlternativeExercises(exerciseId, baseline, checkIn) {
     if (rawEx.id === sourceEx.id) continue;
     if (excludedSet.has(rawEx.id)) continue;
     if (rawEx.tier > effectiveMaxTier) continue;
+    if (highPainGentleMode && !isSafeForHighPainGentle(rawEx)) continue;
     if (acuteSwellingWarmth && rawEx.id === "ex_knee_heel_slide") continue;
     if (
       resolved.pt_deformity === "recurvatum" &&
@@ -667,7 +708,13 @@ function applyCustomDosage(exercise, override) {
   return copy;
 }
 
-function buildFeatureVector(resolved, checkIn, nprs) {
+function buildFeatureVector(
+  resolved,
+  checkIn,
+  nprs,
+  prescriptionProfile = null,
+  acuteSwellingWarmth = false
+) {
   const painZones = Array.isArray(checkIn?.pain_zones)
     ? checkIn.pain_zones
     : [];
@@ -693,6 +740,23 @@ function buildFeatureVector(resolved, checkIn, nprs) {
 
   const hasPriority = (p) =>
     resolved.pt_primary_priority === p || resolved.pt_secondary_priority === p
+      ? 1
+      : 0;
+
+  const avoidedRanges = prescriptionProfile?.avoided_rom_ranges ?? [];
+  const avoidedPositions = prescriptionProfile?.avoided_positions ?? [];
+  const allowedEquipment = prescriptionProfile?.allowed_equipment ?? null;
+  const noBandOrStep =
+    allowedEquipment !== null &&
+    allowedEquipment.length > 0 &&
+    !allowedEquipment.includes("band") &&
+    !allowedEquipment.includes("step")
+      ? 1
+      : 0;
+  const painFreeFlexLimited =
+    prescriptionProfile?.max_safe_flexion_deg !== null &&
+    prescriptionProfile?.max_safe_flexion_deg !== undefined &&
+    prescriptionProfile.max_safe_flexion_deg <= 70
       ? 1
       : 0;
 
@@ -741,6 +805,16 @@ function buildFeatureVector(resolved, checkIn, nprs) {
     pt_priority_hip_hamstring: hasPriority("hip_hamstring_strength"),
     pt_priority_functional_ckc: hasPriority("functional_ckc"),
     pt_priority_balance: hasPriority("balance_stability"),
+    rom_pain_outer_range: avoidedRanges.includes("outer_range") ? 1 : 0,
+    rom_pain_mid_range: avoidedRanges.includes("mid_range") ? 1 : 0,
+    rom_pain_inner_range: avoidedRanges.includes("inner_range") ? 1 : 0,
+    rom_pain_deep_flexion: avoidedRanges.includes("deep_flexion") ? 1 : 0,
+    pt_pain_free_flex_limited: painFreeFlexLimited,
+    ctx_no_band_or_step: noBandOrStep,
+    ctx_avoid_standing: avoidedPositions.includes("standing") ? 1 : 0,
+    ctx_avoid_supine: avoidedPositions.includes("supine") ? 1 : 0,
+    ctx_avoid_prone: avoidedPositions.includes("prone") ? 1 : 0,
+    pat_acute_swelling: acuteSwellingWarmth ? 1 : 0,
   };
 }
 
@@ -836,11 +910,12 @@ export function evaluateKneeOAHEP(baseline, checkIn) {
       Object.keys(customDosageMap).length > 0
   );
 
-  // Compute active clinical safety ceiling (always <= ptMaxAllowedTier or Tier 1 if unset)
+  // Compute active clinical safety ceiling (always <= ptMaxAllowedTier or Tier 1 if unset; NPRS 7-8 caps at Tier 1)
   const effectiveMaxTier = computeEffectiveMaxTier(
     resolved,
     vitalSignsEval,
-    acuteSwellingWarmth
+    acuteSwellingWarmth,
+    nprs
   );
   const prescriptionProfile = buildPrescriptionProfile(
     resolved,
@@ -928,7 +1003,13 @@ export function evaluateKneeOAHEP(baseline, checkIn) {
     );
   }
 
-  const featureVector = buildFeatureVector(resolved, checkIn, nprs);
+  const featureVector = buildFeatureVector(
+    resolved,
+    checkIn,
+    nprs,
+    prescriptionProfile,
+    acuteSwellingWarmth
+  );
 
   const buildHaltedResult = ({
     status,
@@ -939,6 +1020,10 @@ export function evaluateKneeOAHEP(baseline, checkIn) {
     triggersEn,
     guidanceTh,
     guidanceEn,
+    leafNodeId = null,
+    leafSummaryEn = null,
+    leafSummaryTh = null,
+    decisionPathSteps = [],
   }) => ({
     status,
     condition_id: resolved.condition_id,
@@ -977,10 +1062,10 @@ export function evaluateKneeOAHEP(baseline, checkIn) {
     capped_out_exercises: [],
     recommended_exercises: [],
     prescription_profile: prescriptionProfile,
-    leaf_node_id: null,
-    leaf_clinical_summary_en: null,
-    leaf_clinical_summary_th: null,
-    decision_path: [],
+    leaf_node_id: leafNodeId,
+    leaf_clinical_summary_en: leafSummaryEn,
+    leaf_clinical_summary_th: leafSummaryTh,
+    decision_path: decisionPathSteps,
     feature_vector: featureVector,
   });
 
@@ -1016,10 +1101,11 @@ export function evaluateKneeOAHEP(baseline, checkIn) {
   }
 
   // 1B. Critical Vital Signs Red Flag + Symptomatic / Surgical Red Flags -> LOCK_HEP
+  // Extreme pain (NPRS >= 9) always locks; NPRS 7-8 without fever/night pain proceeds to Stage 1D.
   const hasVitalDanger = vitalSignsEval.status === "danger";
   const hasSurgicalDanger = Boolean(resolved.pt_surgical_history?.wound_or_dvt_flag);
   const hasSymptomRedFlag =
-    redFlagFever || redFlagNightPain || (nprs !== null && nprs >= 7);
+    redFlagFever || redFlagNightPain || (nprs !== null && nprs >= 9);
 
   if (hasVitalDanger || hasSurgicalDanger || hasSymptomRedFlag) {
     const triggeredFactors = [];
@@ -1047,7 +1133,7 @@ export function evaluateKneeOAHEP(baseline, checkIn) {
       triggersEn.push("Severe night pain disrupting sleep");
     }
     if (nprs !== null && nprs >= 7) {
-      triggeredFactors.push("nprs >= 7");
+      triggeredFactors.push(nprs >= 9 ? "nprs >= 9" : "nprs >= 7");
       triggersTh.push(`ระดับความปวดวันนี้สูง (${nprs} จาก 10 คะแนน)`);
       triggersEn.push(`High pain intensity today (${nprs} out of 10)`);
     }
@@ -1113,6 +1199,48 @@ export function evaluateKneeOAHEP(baseline, checkIn) {
       guidanceTh: neuroGate.guidance_th,
       guidanceEn: neuroGate.guidance_en,
     });
+  }
+
+  // 1D. High Pain (NPRS 7-8) without systemic/neuro red flags:
+  // Allow ultra-gentle Tier 1 unloaded trial ONLY if no initial-range pain and no acute swelling.
+  const hasInitialRangePain = hasInitialRangePainConstraint(prescriptionProfile);
+  let highPainGentleMode = false;
+  if (nprs !== null && nprs >= 7 && nprs <= 8) {
+    if (hasInitialRangePain || acuteSwellingWarmth) {
+      const triggersTh = [
+        `ระดับความปวดวันนี้สูง (${nprs} จาก 10 คะแนน)`,
+      ];
+      const triggersEn = [
+        `High pain intensity today (${nprs} out of 10)`,
+      ];
+      if (hasInitialRangePain) {
+        triggersTh.push("มีอาการเจ็บตั้งแต่ช่วงเริ่มขยับหรือช่วงองศาแรก");
+        triggersEn.push("Pain reported during initial / outer-range movement");
+      }
+      if (acuteSwellingWarmth) {
+        triggersTh.push("มีอาการเข่าบวม แดง หรืออุ่นร้อนร่วมด้วย");
+        triggersEn.push("Acute knee swelling or warmth present");
+      }
+      return buildHaltedResult({
+        status: "LOCK_HEP",
+        ruleTriggered: "high_pain_no_safe_exercise",
+        urgency: "URGENT",
+        triggeredFactors: ["high_pain_initial_range_or_swelling"],
+        triggersTh,
+        triggersEn,
+        guidanceTh:
+          "วันนี้มีระดับความปวดสูงร่วมกับเจ็บช่วงเริ่มขยับหรือเข่าบวมอุ่น จึงยังไม่มีท่าฝึกที่เหมาะและปลอดภัย แนะนำให้พักเข่าก่อน ประคบเย็นหากมีบวม และปรึกษานักกายภาพบำบัด",
+        guidanceEn:
+          "High pain combined with initial-range pain or acute swelling means no exercise is safely suitable today. Please rest your knee and consult your physical therapist.",
+      });
+    }
+    highPainGentleMode = true;
+    clinicalPrecautionsTh.push(
+      `วันนี้ปวดระดับสูง (${nprs}/10) แต่ไม่พบสัญญาณเตือนและไม่เจ็บช่วงเริ่มขยับ: ระบบคัดเฉพาะท่าเบาที่ไม่ลงน้ำหนัก (ระดับ 1) ให้ทำเท่าที่ไหวโดยไม่เจ็บ และหยุดพักทันทีหากปวดเพิ่มขึ้น`
+    );
+    clinicalPrecautionsEn.push(
+      `High pain today (${nprs}/10) with no red flags or initial-range pain: limited to gentle unloaded Tier 1 exercises within your pain-free range. Stop immediately if pain rises.`
+    );
   }
 
   // =========================================================================
@@ -1210,6 +1338,7 @@ export function evaluateKneeOAHEP(baseline, checkIn) {
       return false;
     }
     if (ex.tier > effectiveMaxTier) return false;
+    if (highPainGentleMode && !isSafeForHighPainGentle(ex)) return false;
     if (acuteSwellingWarmth && ex.id === "ex_knee_heel_slide") {
       acuteSwellingRemovedPrimary = true;
       return false;
@@ -1264,7 +1393,7 @@ export function evaluateKneeOAHEP(baseline, checkIn) {
       if (!isEligible(ex, true, true)) {
         if (!passesRangeAndContextFilters(ex, prescriptionProfile)) {
           filteredOutPrimaries.push(ex);
-        } else if (ex.tier > effectiveMaxTier || excludedSet.has(ex.id)) {
+        } else if (ex.tier > effectiveMaxTier || excludedSet.has(ex.id) || (highPainGentleMode && !isSafeForHighPainGentle(ex))) {
           filteredOutPrimaries.push(ex);
         }
         continue;
@@ -1284,19 +1413,23 @@ export function evaluateKneeOAHEP(baseline, checkIn) {
 
     const activeConstraints = hasActiveProfileConstraints(prescriptionProfile);
 
-    // Fill 2–3 exercises from fallback / scored 41-exercise library when capped, restricted, swelling-excluded, profile-adapted, or pinned-blended
+    // Fill 2–3 exercises (max 2 in high-pain gentle mode) from fallback / scored 41-exercise library
     if (
       wasTierCapped ||
       acuteSwellingRemovedPrimary ||
       restrictedOutAny ||
       profileAdaptedAny ||
+      highPainGentleMode ||
       pinnedIds.length > 0 ||
       recommendedExercises.length < 2
     ) {
-      const targetCount = Math.max(
+      const baseTarget = Math.max(
         pinnedIds.length > 0 ? Math.max(2, recommendedExercises.length) : 0,
         Math.min(3, Math.max(2, uncappedExercises.length))
       );
+      const targetCount = highPainGentleMode
+        ? Math.min(2, baseTarget)
+        : baseTarget;
 
       // When ROM/equipment/position constraints adapted a primary, use full tag-based scoring first
       // so regressions/bodyweight equivalents rank above generic fallbacks.
@@ -1306,7 +1439,7 @@ export function evaluateKneeOAHEP(baseline, checkIn) {
           const ex = getExerciseById(fallbackId);
           if (!ex || selectedIds.has(ex.id)) continue;
           if (!isEligible(ex, true, true)) continue;
-          attachReasonAndPush(ex, activeConstraints ? "adapted" : "primary", null);
+          attachReasonAndPush(ex, activeConstraints || highPainGentleMode ? "adapted" : "primary", null);
         }
       }
 
@@ -1340,7 +1473,7 @@ export function evaluateKneeOAHEP(baseline, checkIn) {
           );
           attachReasonAndPush(
             cloneExercise(best),
-            matchedDropped && profileAdaptedAny ? "replacement" : activeConstraints ? "adapted" : "primary",
+            matchedDropped && profileAdaptedAny ? "replacement" : activeConstraints || highPainGentleMode ? "adapted" : "primary",
             matchedDropped ?? null
           );
           if (matchedDropped) {
@@ -1350,24 +1483,58 @@ export function evaluateKneeOAHEP(baseline, checkIn) {
         }
       }
 
-      // Ultimate fallback ignoring soft preference (still respects hard profile if possible)
+      // Soft fallback ignoring movement preference ONLY (never bypasses safety, ROM, equipment, position, or exclusion constraints)
       if (recommendedExercises.length === 0) {
         for (const rawEx of ENRICHED_EXERCISES) {
-          if (recommendedExercises.length >= 2) break;
+          if (recommendedExercises.length >= (highPainGentleMode ? 2 : 2)) break;
           if (selectedIds.has(rawEx.id)) continue;
           if (!isEligible(rawEx, false, true)) continue;
           attachReasonAndPush(cloneExercise(rawEx), "adapted", filteredOutPrimaries[0] ?? null);
         }
       }
-      if (recommendedExercises.length === 0) {
-        for (const rawEx of ENRICHED_EXERCISES) {
-          if (recommendedExercises.length >= 2) break;
-          if (selectedIds.has(rawEx.id)) continue;
-          if (!isEligible(rawEx, false, false)) continue;
-          attachReasonAndPush(cloneExercise(rawEx), "adapted", filteredOutPrimaries[0] ?? null);
-        }
-      }
     }
+  }
+
+  // Auto-Lock safety fallback: if ZERO exercises safely match today's pain/range/equipment/position/exclusion constraints, pause safely.
+  if (recommendedExercises.length === 0) {
+    return buildHaltedResult({
+      status: "LOCK_HEP",
+      ruleTriggered: highPainGentleMode
+        ? "high_pain_no_safe_exercise"
+        : "no_suitable_exercise",
+      urgency: highPainGentleMode ? "URGENT" : "MODERATE",
+      triggeredFactors: [
+        highPainGentleMode
+          ? "high_pain_no_safe_exercise"
+          : "no_suitable_exercise",
+      ],
+      triggersTh: highPainGentleMode
+        ? [
+            `ระดับความปวดวันนี้สูง (${nprs} จาก 10 คะแนน)`,
+            "ไม่พบท่าฝึกเบาที่เหมาะและปลอดภัยภายใต้ข้อจำกัดวันนี้",
+          ]
+        : [
+            "ไม่พบท่าออกกำลังกายที่เหมาะและปลอดภัยภายใต้ข้อจำกัดช่วงมุมข้อ ท่าทาง หรืออุปกรณ์ในวันนี้",
+          ],
+      triggersEn: highPainGentleMode
+        ? [
+            `High pain intensity today (${nprs} out of 10)`,
+            "No gentle exercise safely matches today's restrictions",
+          ]
+        : [
+            "No exercise safely matches today's range, position, equipment, or exclusion limits",
+          ],
+      guidanceTh: highPainGentleMode
+        ? "วันนี้ระดับความปวดสูงและไม่มีท่าฝึกที่เหมาะภายใต้ข้อจำกัดของคุณ แนะนำให้พักข้อเข่าก่อนและปรึกษานักกายภาพบำบัด"
+        : "ยังไม่มีท่าฝึกที่เหมาะและปลอดภัยภายใต้ข้อจำกัดปัจจุบัน แนะนำให้พักเข่าก่อนและแจ้งนักกายภาพบำบัดเพื่อปรับแผนเฉพาะบุคคล",
+      guidanceEn: highPainGentleMode
+        ? "Pain is high today and no gentle exercise safely matches your restrictions. Please rest and consult your physical therapist."
+        : "No exercise safely matches your current limits. Please rest today and ask your physical therapist to tailor your plan.",
+      leafNodeId: leafNode.node_id,
+      leafSummaryEn: leafNode.clinical_summary_en,
+      leafSummaryTh: leafNode.clinical_summary_th,
+      decisionPathSteps: decisionPath,
+    });
   }
 
   const clearedGuidanceTh = acuteSwellingWarmth
@@ -1391,7 +1558,9 @@ export function evaluateKneeOAHEP(baseline, checkIn) {
       status: "CLEARED",
       rule_triggered: "none",
       urgency:
-        acuteSwellingWarmth || vitalSignsEval.status === "caution"
+        acuteSwellingWarmth ||
+        vitalSignsEval.status === "caution" ||
+        highPainGentleMode
           ? "MODERATE"
           : "LOW",
       triggered_factors: [],

@@ -103,6 +103,10 @@ export function SafetyAlertCard({
       ? safety_gate.precaution_message_th
       : safety_gate.precaution_message_en;
 
+  const isNoSafeMatch =
+    safety_gate.rule_triggered === "high_pain_no_safe_exercise" ||
+    safety_gate.rule_triggered === "no_suitable_exercise";
+
   const title =
     safety_gate.rule_triggered === "pt_clinical_hold"
       ? language === "th"
@@ -116,9 +120,13 @@ export function SafetyAlertCard({
           ? language === "th"
             ? "พบอาการหลังผ่าตัดที่ต้องให้แพทย์หรือนักกายภาพฯ ตรวจ"
             : "Post-Surgical Warning Signs Detected"
-          : isLock
-            ? t(language, "client.lock.title")
-            : t(language, "client.refer.title");
+          : isNoSafeMatch
+            ? language === "th"
+              ? "วันนี้ยังไม่มีท่าฝึกที่เหมาะและปลอดภัย — แนะนำให้พักเข่าก่อน"
+              : "No Safe Exercise Match Today — Rest Recommended"
+            : isLock
+              ? t(language, "client.lock.title")
+              : t(language, "client.refer.title");
   const subtitle =
     safety_gate.rule_triggered === "pt_clinical_hold"
       ? language === "th"
@@ -132,9 +140,13 @@ export function SafetyAlertCard({
           ? language === "th"
             ? "กรุณางดการฝึกและติดต่อแพทย์หรือนักกายภาพบำบัดเพื่อประเมินแผลหรืออาการบวม"
             : "Please pause home exercises and contact your surgical or PT care team promptly."
-          : isLock
-            ? t(language, "client.lock.subtitle")
-            : t(language, "client.refer.subtitle");
+          : isNoSafeMatch
+            ? language === "th"
+              ? "เพื่อไม่ให้ฝืนข้อเข่าหรือกระตุ้นอาการเจ็บ ระบบจึงแนะนำให้พักในวันนี้และแจ้งนักกายภาพบำบัดเพื่อปรับท่าฝึก"
+              : "To protect your knee from aggravating pain, rest is advised today. Let your physical therapist adjust your plan."
+            : isLock
+              ? t(language, "client.lock.subtitle")
+              : t(language, "client.refer.subtitle");
   const triggersLabel = isLock
     ? t(language, "client.lock.triggersLabel")
     : t(language, "client.refer.triggersLabel");

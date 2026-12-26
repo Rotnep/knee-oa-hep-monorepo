@@ -96,7 +96,70 @@ export function RomRangeEquipmentSection({
         </div>
       </div>
 
-      {/* 1. Painful ROM Ranges */}
+      {/* 1. ROM Guidance Mode Selector */}
+      {(() => {
+        const hasCustomRom =
+          painfulRanges.length > 0 || painFreeFlexInput.trim() !== "";
+        return (
+          <div className="space-y-2">
+            <div className="text-xs font-bold text-[#0F172A]">
+              {language === "th"
+                ? "แนวทางการกำหนดช่วงการขยับข้อเข่าสำหรับผู้ป่วย"
+                : "Patient ROM Guidance Mode"}
+            </div>
+            <div
+              role="group"
+              aria-label={
+                language === "th"
+                  ? "เลือกรูปแบบการแนะนำช่วงการขยับ"
+                  : "ROM guidance mode"
+              }
+              className="grid grid-cols-1 gap-2 sm:grid-cols-2"
+            >
+              <button
+                type="button"
+                data-testid="rom-mode-comfort"
+                aria-pressed={!hasCustomRom}
+                onClick={() => {
+                  onChangePainfulRanges([]);
+                  onChangePainFreeFlex("");
+                }}
+                className={`rounded-lg border px-3 py-2 text-left text-xs font-semibold transition-colors cursor-pointer ${
+                  !hasCustomRom
+                    ? "border-[#0D9488] bg-teal-50 text-teal-950 ring-1 ring-teal-300"
+                    : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
+                }`}
+              >
+                {language === "th"
+                  ? "ให้ผู้ป่วยทำเท่าที่ไหวโดยไม่เจ็บ (ค่าเริ่มต้น)"
+                  : "Comfort-Guided / Pain-Free ROM (Default)"}
+              </button>
+              <button
+                type="button"
+                data-testid="rom-mode-custom"
+                aria-pressed={hasCustomRom}
+                onClick={() => {
+                  if (!hasCustomRom) {
+                    const el = document.getElementById("input-pain-free-flex-max");
+                    el?.focus();
+                  }
+                }}
+                className={`rounded-lg border px-3 py-2 text-left text-xs font-semibold transition-colors cursor-pointer ${
+                  hasCustomRom
+                    ? "border-amber-500 bg-amber-50 text-amber-950 ring-1 ring-amber-300"
+                    : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
+                }`}
+              >
+                {language === "th"
+                  ? "ระบุช่วงมุมที่เจ็บ / จำกัดองศาเฉพาะเคส"
+                  : "Custom ROM / Angle Limits"}
+              </button>
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* 2. Painful ROM Ranges */}
       <div className="space-y-2">
         <div className="text-xs font-bold text-[#0F172A]">
           {language === "th"

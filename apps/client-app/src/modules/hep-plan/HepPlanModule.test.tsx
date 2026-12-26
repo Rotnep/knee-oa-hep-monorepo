@@ -317,4 +317,91 @@ describe("HepPlanModule", () => {
       "(ข้อเข่าเสื่อม (Knee OA))"
     );
   });
+
+  it("renders pain-free comfort ROM cue on cleared cards with conditional recurvatum warning", async () => {
+    const repo = createTestRepo();
+    await repo.savePTBaseline({
+      patient_id: "pat_somchai_01",
+      pt_deformity: "recurvatum",
+      pt_deformity_severity: "mild",
+      max_allowed_tier: 2,
+    });
+
+    renderHepPlan(repo, {
+      activePatientId: "pat_somchai_01",
+      language: "th",
+    });
+
+    const cues = await screen.findAllByTestId("exercise-rom-comfort-cue");
+    expect(cues.length).toBeGreaterThanOrEqual(2);
+    expect(cues[0]).toHaveTextContent("ขยับเท่าที่ไหวโดยไม่เจ็บ");
+    expect(cues[0]).toHaveTextContent("ไม่ดันเข่าแอ่นไปด้านหลัง");
+  });
+
+  it("shows gentle Tier 1 trial for NPRS 7 without initial-range pain and friendly no-safe-match LOCK_HEP card when outer_range hurts", async () => {
+    const repo = createTestRepo();
+    const patient = await repo.createPatient({
+      full_name_th: "คุณทดสอบ ปวดสูง",
+      full_name_en: "High Pain Test",
+      age: 70,
+    });
+    await repo.savePTBaseline({
+      patient_id: patient.patient_id,
+      max_allowed_tier: 4,
+    });
+
+    // Case 1: NPRS 7 without outer_range pain -> CLEARED gentle Tier 1
+    await repo.submitDailyCheckIn({
+      patient_id: patient.patient_id,
+      date: getLocalDateString(),
+      pain_zones: ["anterior"],
+      nprs: 7,
+      symptom_qualities: ["dull"],
+      red_flag_fever: false,
+      red_flag_severe_night_pain: false,
+      acute_swelling_warmth: false,
+    });
+
+    const { unmount } = renderHepPlan(repo, {
+      activePatientId: patient.patient_id,
+      language: "th",
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId("clinical-precautions-banner")).toHaveTextContent(
+        "7/10"
+      );
+    });
+    const gentleCards = screen.getAllByTestId(/^exercise-card-/);
+    expect(gentleCards.length).toBeGreaterThanOrEqual(1);
+    expect(gentleCards.length).toBeLessThanOrEqual(2);
+    for (const card of gentleCards) {
+      expect(card).toHaveAttribute("data-exercise-tier", "1");
+    }
+    unmount();
+
+    // Case 2: NPRS 7 WITH outer_range (initial-range) pain -> LOCK_HEP friendly message
+    await repo.submitDailyCheckIn({
+      patient_id: patient.patient_id,
+      date: getLocalDateString(),
+      pain_zones: ["anterior"],
+      nprs: 7,
+      symptom_qualities: ["sharp"],
+      painful_rom_ranges: ["outer_range"],
+      red_flag_fever: false,
+      red_flag_severe_night_pain: false,
+      acute_swelling_warmth: false,
+    });
+
+    renderHepPlan(repo, {
+      activePatientId: patient.patient_id,
+      language: "th",
+    });
+
+    const lockAlert = await screen.findByTestId("safety-alert-LOCK_HEP");
+    expect(lockAlert).toHaveTextContent(
+      "วันนี้ยังไม่มีท่าฝึกที่เหมาะและปลอดภัย — แนะนำให้พักเข่าก่อน"
+    );
+    expect(screen.queryAllByTestId(/^exercise-card-/)).toHaveLength(0);
+  });
 });

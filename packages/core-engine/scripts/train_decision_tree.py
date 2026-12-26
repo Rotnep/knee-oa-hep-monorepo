@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """
-Pure-Python CART Multi-Label Decision Tree trainer for @knee-oa/core-engine (v3).
+Pure-Python CART Multi-Label Decision Tree trainer for @knee-oa/core-engine (v4).
 
-Trains over the Stage-1-cleared clinical rows of packages/core-engine/data/knee_hep_xy_train_v3.csv
-across all 20 y_ex_* exercise targets and 29 clinical features (including multi-muscle MMT,
-deformity, LLD, surgical post-op status, and PT assessment priorities), computes missing_branch
-routing for missing-aware inference, and writes packages/core-engine/src/decision_tree_model.json.
+Trains over the cleared clinical rows of packages/core-engine/data/knee_hep_xy_train_v4.csv
+across all 41 y_ex_* exercise targets and 39 clinical features (29 v3 features + 10 ROM pain,
+flexion cap, equipment, body-position restriction, and acute swelling features), including
+NPRS 7–8 gentle trial rows without initial-range pain or systemic red flags. Computes
+missing_branch routing and writes packages/core-engine/src/decision_tree_model.json.
 """
 
 from __future__ import annotations
@@ -16,7 +17,8 @@ from pathlib import Path
 from typing import Any
 
 PACKAGE_DIR = Path(__file__).resolve().parent.parent
-CSV_PATH = PACKAGE_DIR / "data" / "knee_hep_xy_train_v3.csv"
+CSV_PATH = PACKAGE_DIR / "data" / "knee_hep_xy_train_v4.csv"
+V3_CSV_PATH = PACKAGE_DIR / "data" / "knee_hep_xy_train_v3.csv"
 ORIG_CSV_PATH = PACKAGE_DIR / "data" / "knee_hep_xy_train.csv"
 EXERCISES_PATH = PACKAGE_DIR / "src" / "exercises.json"
 OUTPUT_MODEL_PATH = PACKAGE_DIR / "src" / "decision_tree_model.json"
@@ -53,6 +55,16 @@ FEATURES = [
     "pt_priority_hip_hamstring",
     "pt_priority_functional_ckc",
     "pt_priority_balance",
+    "rom_pain_outer_range",
+    "rom_pain_mid_range",
+    "rom_pain_inner_range",
+    "rom_pain_deep_flexion",
+    "pt_pain_free_flex_limited",
+    "ctx_no_band_or_step",
+    "ctx_avoid_standing",
+    "ctx_avoid_supine",
+    "ctx_avoid_prone",
+    "pat_acute_swelling",
 ]
 
 FEATURE_METADATA: dict[str, dict[str, str]] = {
@@ -201,6 +213,56 @@ FEATURE_METADATA: dict[str, dict[str, str]] = {
         "label_th": "เป้าหมายหลัก: ฝึกการทรงตัวและน่อง",
         "unit": "",
     },
+    "rom_pain_outer_range": {
+        "label_en": "Pain at Initial / Outer Range",
+        "label_th": "ปวดช่วงเริ่มขยับหรือช่วงองศาแรก",
+        "unit": "",
+    },
+    "rom_pain_mid_range": {
+        "label_en": "Pain in Mid-Range Arc",
+        "label_th": "ปวดขณะงอหรือเหยียดช่วงกลาง",
+        "unit": "",
+    },
+    "rom_pain_inner_range": {
+        "label_en": "Pain in Inner / Near-Straight Range",
+        "label_th": "ปวดช่วงเหยียดเข่าใกล้ตรงสุด",
+        "unit": "",
+    },
+    "rom_pain_deep_flexion": {
+        "label_en": "Pain in Deep Knee Flexion",
+        "label_th": "ปวดขณะงอเข่าลึก",
+        "unit": "",
+    },
+    "pt_pain_free_flex_limited": {
+        "label_en": "Clinician Limited Pain-Free Flexion",
+        "label_th": "มีการจำกัดมุมงอเข่าเพื่อไม่ให้ปวด",
+        "unit": "",
+    },
+    "ctx_no_band_or_step": {
+        "label_en": "Home Bodyweight / No Band or Step",
+        "label_th": "ไม่มีอุปกรณ์ยางยืดหรือแท่นก้าว",
+        "unit": "",
+    },
+    "ctx_avoid_standing": {
+        "label_en": "Standing Position Restricted",
+        "label_th": "หลีกเลี่ยงท่ายืนฝึก",
+        "unit": "",
+    },
+    "ctx_avoid_supine": {
+        "label_en": "Supine Lying Restricted",
+        "label_th": "หลีกเลี่ยงท่านอนหงาย",
+        "unit": "",
+    },
+    "ctx_avoid_prone": {
+        "label_en": "Prone Lying Restricted",
+        "label_th": "หลีกเลี่ยงท่านอนคว่ำ",
+        "unit": "",
+    },
+    "pat_acute_swelling": {
+        "label_en": "Acute Knee Swelling / Warmth",
+        "label_th": "มีอาการเข่าบวม แดง หรืออุ่นร้อน",
+        "unit": "",
+    },
 }
 
 BINARY_FEATURES = {
@@ -225,6 +287,16 @@ BINARY_FEATURES = {
     "pt_priority_hip_hamstring",
     "pt_priority_functional_ckc",
     "pt_priority_balance",
+    "rom_pain_outer_range",
+    "rom_pain_mid_range",
+    "rom_pain_inner_range",
+    "rom_pain_deep_flexion",
+    "pt_pain_free_flex_limited",
+    "ctx_no_band_or_step",
+    "ctx_avoid_standing",
+    "ctx_avoid_supine",
+    "ctx_avoid_prone",
+    "pat_acute_swelling",
 }
 
 
@@ -254,8 +326,9 @@ def load_exercises() -> tuple[list[dict[str, Any]], dict[str, dict[str, Any]]]:
 
 def load_cleared_rows(
     exercise_ids: list[str],
+    csv_path: Path = CSV_PATH,
 ) -> tuple[int, list[dict[str, Any]]]:
-    with CSV_PATH.open("r", encoding="utf-8-sig", newline="") as f:
+    with csv_path.open("r", encoding="utf-8-sig", newline="") as f:
         raw_rows = list(csv.DictReader(f))
 
     cleared_samples: list[dict[str, Any]] = []
@@ -263,13 +336,17 @@ def load_cleared_rows(
         is_red_flag = (
             int(row["pat_fever"]) == 1
             or int(row["pat_night_pain"]) == 1
-            or float(row["pt_nprs"]) >= 7
+            or float(row["pt_nprs"]) >= 9
         )
         is_neuro = (
             int(row["pat_feel_numb"]) == 1
             or int(row["pat_feel_radiating"]) == 1
         )
-        if is_red_flag or is_neuro:
+        targets = tuple(
+            int(row[f"y_{ex_id}"]) if f"y_{ex_id}" in row else 0
+            for ex_id in exercise_ids
+        )
+        if is_red_flag or is_neuro or sum(targets) == 0:
             continue
 
         area = row["pt_pain_area"].strip().lower()
@@ -298,13 +375,22 @@ def load_cleared_rows(
             "pt_priority_hip_hamstring": float(row["pt_priority_hip_hamstring"]),
             "pt_priority_functional_ckc": float(row["pt_priority_functional_ckc"]),
             "pt_priority_balance": float(row["pt_priority_balance"]),
+            "rom_pain_outer_range": float(row.get("rom_pain_outer_range", 0)),
+            "rom_pain_mid_range": float(row.get("rom_pain_mid_range", 0)),
+            "rom_pain_inner_range": float(row.get("rom_pain_inner_range", 0)),
+            "rom_pain_deep_flexion": float(row.get("rom_pain_deep_flexion", 0)),
+            "pt_pain_free_flex_limited": float(row.get("pt_pain_free_flex_limited", 0)),
+            "ctx_no_band_or_step": float(row.get("ctx_no_band_or_step", 0)),
+            "ctx_avoid_standing": float(row.get("ctx_avoid_standing", 0)),
+            "ctx_avoid_supine": float(row.get("ctx_avoid_supine", 0)),
+            "ctx_avoid_prone": float(row.get("ctx_avoid_prone", 0)),
+            "pat_acute_swelling": float(row.get("pat_acute_swelling", 0)),
         }
         for candidate_area in PAIN_AREAS:
             features[f"pt_pain_area_{candidate_area}"] = (
                 1.0 if area == candidate_area else 0.0
             )
 
-        targets = tuple(int(row[f"y_{ex_id}"]) for ex_id in exercise_ids)
         cleared_samples.append(
             {
                 "patient_id": int(row["patient_id"]),
@@ -368,16 +454,25 @@ def build_ordered_fallbacks(
     tier3_pool = (
         [
             "ex_ckc_wall_mini_squat",
+            "ex_ckc_high_chair_sit_to_stand",
             "ex_ckc_sit_to_stand",
+            "ex_knee_terminal_ext_wall_press",
             "ex_balance_tandem_stand",
+            "ex_balance_single_leg_stand",
+            "ex_hip_marching_bridge",
         ]
         if has_anterior_pain
         else [
             "ex_ckc_wall_mini_squat",
+            "ex_ckc_high_chair_sit_to_stand",
             "ex_ckc_sit_to_stand",
+            "ex_knee_terminal_ext_wall_press",
             "ex_ckc_step_up_low",
             "ex_knee_terminal_ext_band",
             "ex_balance_tandem_stand",
+            "ex_balance_single_leg_stand",
+            "ex_hip_marching_bridge",
+            "ex_hip_side_step_bodyweight",
         ]
     )
     tier2_pool = (
@@ -385,26 +480,41 @@ def build_ordered_fallbacks(
             "ex_hip_glute_bridge",
             "ex_hip_clamshell",
             "ex_hip_sidelying_abd",
+            "ex_hip_sidelying_add",
+            "ex_hip_standing_abd",
             "ex_knee_slr",
             "ex_knee_standing_hamstring_curl",
             "ex_ankle_calf_raise",
+            "ex_ckc_wall_iso_sit",
         ]
         if has_anterior_pain
         else [
             "ex_hip_glute_bridge",
             "ex_hip_clamshell",
             "ex_hip_sidelying_abd",
+            "ex_hip_sidelying_add",
+            "ex_hip_standing_abd",
             "ex_knee_slr",
             "ex_knee_saq",
+            "ex_knee_laq_mid_range",
             "ex_knee_standing_hamstring_curl",
             "ex_ankle_calf_raise",
+            "ex_ckc_wall_iso_sit",
         ]
     )
     tier1_pool = [
+        "ex_ankle_pumps",
         "ex_knee_iso_quad",
+        "ex_hip_glute_squeeze",
         "ex_knee_iso_hamstring",
         "ex_hip_iso_abd",
+        "ex_hip_iso_add_squeeze",
+        "ex_hip_supine_abd_slide",
+        "ex_hip_sidelying_abd_bent",
+        "ex_hip_sidelying_iso_add",
+        "ex_knee_iso_quad_bent45",
         "ex_knee_seated_dangle",
+        "ex_knee_seated_heel_slide",
         "ex_knee_heel_slide",
         "ex_stretch_hamstring_calf",
     ]
@@ -583,21 +693,24 @@ def train_tree() -> dict[str, Any]:
             queue.append(node["right"])
 
     return {
-        "model_id": "knee_oa_cart_multilabel_clinical_v3",
+        "model_id": "knee_oa_cart_multilabel_clinical_v4",
         "condition": "Knee Osteoarthritis (Knee OA)",
-        "version": "3.0.0",
-        "trained_from": "packages/core-engine/data/knee_hep_xy_train_v3.csv (preserving knee_hep_xy_train.csv)",
-        "algorithm": "Missing-Aware CART Multi-Label Decision Tree (mean binary Gini impurity across 20 y_ex_* targets)",
+        "version": "4.0.0",
+        "trained_from": "packages/core-engine/data/knee_hep_xy_train_v4.csv (preserving v3 and knee_hep_xy_train.csv)",
+        "algorithm": "Missing-Aware CART Multi-Label Decision Tree (mean binary Gini impurity across 41 y_ex_* targets)",
         "total_dataset_rows": total_rows,
         "cleared_training_samples": len(cleared_samples),
         "description_en": (
-            "Missing-aware CART Multi-Label Decision Tree trained on 39 clinical profiles "
-            "across all 20 Isolated & Compound exercises, 5 lower-limb MMT groups, deformities, "
-            "LLD, post-op status, and PT assessment priorities."
+            f"Missing-aware CART Multi-Label Decision Tree trained on {total_rows} clinical profiles "
+            "across all 41 Isolated & Compound exercises and 39 features including multi-muscle MMT, "
+            "deformities, LLD, post-op status, priorities, ROM pain ranges, flexion cap, home equipment, "
+            "position limits, acute swelling, and NPRS 7–8 gentle trial profiles."
         ),
         "description_th": (
-            "ต้นไม้ตัดสินใจแบบ CART Multi-Label รุ่นที่ 3 รองรับการเว้นว่างค่าตรวจ "
-            "เทรนครอบคลุมทั้ง 20 ท่า (Isolated และ Compound) กล้ามเนื้อ 5 กลุ่ม ความผิดรูป ความยาวขา ประวัติผ่าตัด และเป้าหมายการรักษา"
+            f"ต้นไม้ตัดสินใจแบบ CART Multi-Label รุ่นที่ 4 เทรนจาก {total_rows} กรณีตัวอย่าง "
+            "ครอบคลุมครบ 41 ท่าออกกำลังกาย และ 39 ปัจจัยทางคลินิก ทั้งกล้ามเนื้อ 5 กลุ่ม ความผิดรูป ความยาวขา "
+            "หลังผ่าตัด เป้าหมายการรักษา ช่วงมุมข้อที่เจ็บ อุปกรณ์ในบ้าน ข้อจำกัดท่าทาง อาการเข่าบวม "
+            "และแนวทางคัดท่าเบาสำหรับผู้ป่วยปวดระดับ 7–8 ที่ไม่เจ็บช่วงองศาแรก"
         ),
         "features": FEATURES,
         "root_node_id": root_node_id,
@@ -622,8 +735,19 @@ def verify_model(model: dict[str, Any]) -> None:
                 go_left = val <= node["threshold"]
             cur = node["left"] if go_left else node["right"]
 
-    # 1. Verify all cleared v3 rows match 100%
-    _, cleared_v3 = load_cleared_rows(ex_ids)
+    # 1. Verify all cleared v4 rows match 100%
+    _, cleared_v4 = load_cleared_rows(ex_ids, CSV_PATH)
+    for sample in cleared_v4:
+        pred = sorted(predict(sample["features"]))
+        expected = sorted(
+            ex_ids[j] for j in range(len(ex_ids)) if sample["targets"][j] == 1
+        )
+        assert pred == expected, (
+            f"v4 mismatch patient_id={sample['patient_id']}: pred={pred} expected={expected}"
+        )
+
+    # 2. Verify all 36 cleared rows of v3 CSV with v4 fields set to 0
+    _, cleared_v3 = load_cleared_rows(ex_ids, V3_CSV_PATH)
     for sample in cleared_v3:
         pred = sorted(predict(sample["features"]))
         expected = sorted(
@@ -633,7 +757,7 @@ def verify_model(model: dict[str, Any]) -> None:
             f"v3 mismatch patient_id={sample['patient_id']}: pred={pred} expected={expected}"
         )
 
-    # 2. Verify all 17 cleared rows of ORIGINAL knee_hep_xy_train.csv when new fields are None (blank!)
+    # 3. Verify all 17 cleared rows of ORIGINAL knee_hep_xy_train.csv when new fields are None (blank!)
     with ORIG_CSV_PATH.open("r", encoding="utf-8-sig", newline="") as f:
         orig_rows = list(csv.DictReader(f))
     for row in orig_rows:
@@ -671,6 +795,16 @@ def verify_model(model: dict[str, Any]) -> None:
             "pt_priority_hip_hamstring": 0.0,
             "pt_priority_functional_ckc": 0.0,
             "pt_priority_balance": 0.0,
+            "rom_pain_outer_range": 0.0,
+            "rom_pain_mid_range": 0.0,
+            "rom_pain_inner_range": 0.0,
+            "rom_pain_deep_flexion": 0.0,
+            "pt_pain_free_flex_limited": 0.0,
+            "ctx_no_band_or_step": 0.0,
+            "ctx_avoid_standing": 0.0,
+            "ctx_avoid_supine": 0.0,
+            "ctx_avoid_prone": 0.0,
+            "pat_acute_swelling": 0.0,
         }
         for candidate_area in PAIN_AREAS:
             fv[f"pt_pain_area_{candidate_area}"] = 1.0 if area == candidate_area else 0.0
@@ -682,12 +816,12 @@ def verify_model(model: dict[str, Any]) -> None:
             f"Original CSV mismatch patient_id={row['patient_id']}: pred={pred} expected={expected}"
         )
 
-    # 3. Verify all 20 exercises are covered across leaves
+    # 4. Verify all 41 exercises are covered across leaves
     covered = set()
     for node in model["nodes"].values():
         if node["type"] == "leaf":
             covered.update(node["primary_exercise_ids"])
-    assert len(covered) == 20, f"Only covered {len(covered)}/20: {set(ex_ids) - covered}"
+    assert len(covered) == 41, f"Only covered {len(covered)}/41: {set(ex_ids) - covered}"
 
 
 def main() -> None:
@@ -701,9 +835,9 @@ def main() -> None:
     splits = sum(1 for n in model["nodes"].values() if n["type"] == "split")
     leaves = sum(1 for n in model["nodes"].values() if n["type"] == "leaf")
     print(
-        f"Trained & verified CART v3 tree ({model['model_id']}) from {CSV_PATH.name}: "
+        f"Trained & verified CART v4 tree ({model['model_id']}) from {CSV_PATH.name}: "
         f"{model['cleared_training_samples']} cleared samples -> "
-        f"{splits} split nodes, {leaves} pure leaves (20/20 exercises covered, 100% original CSV match) -> {OUTPUT_MODEL_PATH}"
+        f"{splits} split nodes, {leaves} pure leaves (41/41 exercises covered, 100% v3 + original CSV match) -> {OUTPUT_MODEL_PATH}"
     )
 
 

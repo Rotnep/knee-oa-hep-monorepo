@@ -750,5 +750,54 @@ describe("AssessmentModule", () => {
       ])
     );
   });
+
+  it("toggles Comfort-Guided ROM mode vs Custom ROM limits and clears custom angles cleanly", async () => {
+    const repo = createTestRepo();
+    renderAssessment(repo, {
+      activePatientId: "pat_somchai_01",
+      language: "th",
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId("rom-mode-comfort")).toBeInTheDocument();
+    });
+
+    expect(screen.getByTestId("rom-mode-comfort")).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+    expect(screen.getByTestId("rom-mode-custom")).toHaveAttribute(
+      "aria-pressed",
+      "false"
+    );
+
+    fireEvent.click(screen.getByTestId("rom-range-chip-outer_range"));
+    fireEvent.change(document.getElementById("input-pain-free-flex-max")!, {
+      target: { value: "55" },
+    });
+    expect(screen.getByTestId("rom-mode-custom")).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+    expect(screen.getByTestId("rom-mode-comfort")).toHaveAttribute(
+      "aria-pressed",
+      "false"
+    );
+
+    // Switching back to Comfort-Guided clears both ranges and flexion angle cap
+    fireEvent.click(screen.getByTestId("rom-mode-comfort"));
+    expect(screen.getByTestId("rom-mode-comfort")).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+    expect(
+      (document.getElementById("input-pain-free-flex-max") as HTMLInputElement)
+        .value
+    ).toBe("");
+    expect(screen.getByTestId("rom-range-chip-outer_range")).toHaveAttribute(
+      "aria-pressed",
+      "false"
+    );
+  });
 });
 

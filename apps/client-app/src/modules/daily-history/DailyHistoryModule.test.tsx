@@ -243,9 +243,9 @@ describe("DailyHistoryModule", () => {
       expect(screen.getByTestId("history-7d-pain-chart")).toBeInTheDocument();
     });
 
-    // 1 of 3 prescribed drills completed = 33% -> downward trend warning icon
-    expect(screen.getByTestId("history-summary-strip")).toHaveTextContent("33%");
-    expect(screen.getByTestId("adherence-trend-down")).toBeInTheDocument();
+    // 1 of 2 prescribed drills completed = 50% (>= 40% and < 70%) -> flat trend icon
+    expect(screen.getByTestId("history-summary-strip")).toHaveTextContent("50%");
+    expect(screen.getByTestId("adherence-trend-flat")).toBeInTheDocument();
 
     const todayBar = screen.getByTestId(`pain-bar-${today}`);
     expect(todayBar).toHaveAttribute("role", "listitem");

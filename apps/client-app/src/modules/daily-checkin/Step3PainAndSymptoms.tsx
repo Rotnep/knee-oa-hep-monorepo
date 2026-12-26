@@ -26,8 +26,8 @@ export const CLIENT_ROM_PAIN_LABELS: Record<
     en: "During mid-range bending or straightening",
   },
   outer_range: {
-    th: "ตอนเหยียดตึงหรือยืดขาสุด",
-    en: "When stretching the leg out fully",
+    th: "ตอนเริ่มขยับเข่าช่วงแรก หรือตอนเหยียดยืดขา",
+    en: "At the start of moving or stretching the knee",
   },
   deep_flexion: {
     th: "ตอนงอเข่ามาก (เช่น ลุกนั่งเก้าอี้เตี้ย)",
@@ -256,16 +256,27 @@ export function Step3PainAndSymptoms({
         {nprs >= 7 && (
           <div
             role="status"
-            className="flex items-start gap-3 rounded-xl border-2 border-[#991B1B] bg-[#FEF2F2] p-4 text-[1em] font-semibold leading-[1.6] text-[#111827]"
+            data-testid="step3-high-pain-banner"
+            className={`flex items-start gap-3 rounded-xl border-2 p-4 text-[1em] font-semibold leading-[1.6] text-[#111827] ${
+              nprs >= 9
+                ? "border-[#991B1B] bg-[#FEF2F2]"
+                : "border-[#B45309] bg-[#FFFBEB]"
+            }`}
           >
             <ShieldAlert
-              className="mt-0.5 h-6 w-6 shrink-0 text-[#991B1B]"
+              className={`mt-0.5 h-6 w-6 shrink-0 ${
+                nprs >= 9 ? "text-[#991B1B]" : "text-[#B45309]"
+              }`}
               aria-hidden="true"
             />
             <span>
-              {language === "th"
-                ? "ระดับความปวด 7 ขึ้นไปถือว่าปวดมาก เพื่อความปลอดภัย ระบบจะแนะนำให้งดออกกำลังกายชั่วคราวในวันนี้"
-                : "A pain score of 7 or higher indicates severe pain. For your safety, today's home exercises will be paused."}
+              {nprs >= 9
+                ? language === "th"
+                  ? "ระดับความปวด 9–10 ถือว่าปวดรุนแรงมาก เพื่อความปลอดภัย ระบบจะแนะนำให้พักการออกกำลังกายในวันนี้"
+                  : "A pain score of 9–10 indicates very severe pain. For your safety, today's home exercises will be paused."
+                : language === "th"
+                  ? "ระดับความปวด 7–8 ค่อนข้างสูง: หากเจ็บตั้งแต่ช่วงเริ่มขยับ หรือมีไข้/ปวดกลางคืน/เข่าบวมอุ่น ระบบจะแนะนำให้พักก่อน แต่หากไม่เจ็บช่วงเริ่มขยับ ระบบจะคัดเฉพาะท่าเบาที่ไม่ลงน้ำหนัก (หรือพักหากไม่มีท่าที่เหมาะสม)"
+                  : "Pain 7–8 is quite high: if initial movement hurts (or fever, night pain, or swelling is present), exercises will be paused. Otherwise only ultra-gentle unloaded exercises are offered (or rest if none fit safely)."}
             </span>
           </div>
         )}

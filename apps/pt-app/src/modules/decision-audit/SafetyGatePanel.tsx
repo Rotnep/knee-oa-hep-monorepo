@@ -137,11 +137,17 @@ export function SafetyGatePanel({
       flagged:
         Boolean(checkIn?.red_flag_fever) ||
         Boolean(checkIn?.red_flag_severe_night_pain) ||
-        (checkIn?.nprs ?? 0) >= 7,
+        (checkIn?.nprs ?? 0) >= 7 ||
+        safety_gate.rule_triggered === "high_pain_no_safe_exercise" ||
+        safety_gate.rule_triggered === "no_suitable_exercise",
       valueText: checkIn
-        ? language === "th"
-          ? `ความปวด ${checkIn.nprs}/10`
-          : `Pain ${checkIn.nprs}/10`
+        ? safety_gate.passed && checkIn.nprs >= 7
+          ? language === "th"
+            ? `ความปวด ${checkIn.nprs}/10 (คัดเฉพาะท่าเบาระดับ 1)`
+            : `Pain ${checkIn.nprs}/10 (Gentle Tier 1 Trial)`
+          : language === "th"
+            ? `ความปวด ${checkIn.nprs}/10`
+            : `Pain ${checkIn.nprs}/10`
         : isSimulated
           ? language === "th"
             ? "จำลองเกณฑ์"
@@ -149,7 +155,12 @@ export function SafetyGatePanel({
           : language === "th"
             ? "รอผู้ป่วยคัดกรอง"
             : "Pending Check-In",
-      severity: "danger",
+      severity:
+        safety_gate.passed && (checkIn?.nprs ?? 0) >= 7
+          ? "caution"
+          : safety_gate.rule_triggered === "no_suitable_exercise"
+            ? "caution"
+            : "danger",
     },
     {
       key: "neuro",

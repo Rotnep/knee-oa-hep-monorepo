@@ -111,13 +111,13 @@ export const EXERCISE_DETAILS: Record<string, ExerciseDetail> = {
     steps_th: [
       "นอนหงาย ชันเข่าข้างที่ไม่เจ็บขึ้น ส่วนขาข้างที่ฝึกให้เหยียดตรง",
       "เกร็งกล้ามเนื้อหน้าขาให้เข่าเหยียดตรงมั่นคงก่อนเริ่มยก",
-      "ค่อยๆ ยกขาที่เหยียดตรงขึ้นช้าๆ สูงประมาณ 45 องศา (ระดับเดียวกับเข่าอีกข้าง)",
+      "ค่อยๆ ยกขาที่เหยียดตรงขึ้นช้าๆ เท่าที่ไหว (ไม่จำเป็นต้องสูงเกินระดับเข่าอีกข้าง)",
       "ค่อยๆ วางขาลงช้าๆ ทำ 10 ครั้งต่อเซต วันละ 2–3 เซต",
     ],
     steps_en: [
       "Lie on your back with one knee bent (foot flat) and the exercise leg straight.",
       "Tighten your front thigh muscle first to lock the knee completely straight.",
-      "Slowly lift the straight leg up to about 45 degrees (level with the opposite bent knee).",
+      "Slowly lift the straight leg only as high as comfortable (no higher than the opposite bent knee).",
       "Lower the leg with control; complete 10 reps for 2–3 sets.",
     ],
     dosage_badges: {
@@ -125,23 +125,23 @@ export const EXERCISE_DETAILS: Record<string, ExerciseDetail> = {
       reps_en: "10 reps",
       sets_th: "2–3 เซต",
       sets_en: "2–3 sets",
-      hold_th: "ยกช้าๆ ถึง 45°",
-      hold_en: "Lift slowly 45°",
+      hold_th: "ยกช้าๆ เท่าที่ไหว",
+      hold_en: "Lift gently",
       freq_th: "2–3 เซต/วัน",
       freq_en: "2–3 sets/day",
     },
   },
   ex_knee_saq: {
     precaution_th:
-      "หากมีอาการปวดแปล๊บที่ลูกสะบ้าหรือหน้าเข่าช่วงเหยียดสุด (30–0 องศา) ให้เปลี่ยนไปใช้ท่ายกขาตรงหรือเกร็งหน้าขาแทน",
+      "เหยียดเข่าขึ้นเท่าที่ไหวโดยไม่เจ็บหรือเสียวลูกสะบ้า หากเจ็บช่วงเหยียดตรงให้หยุดก่อนถึงจุดเจ็บหรือพักก่อน",
     steps_th: [
-      "นอนหงาย วางหมอนหรือผ้าขนหนูม้วนหนาใต้ข้อเข่าให้เข่างอประมาณ 30 องศา",
+      "นอนหงาย วางหมอนหรือผ้าขนหนูม้วนหนาใต้ข้อเข่าให้เข่างอเล็กน้อยในท่าสบาย",
       "ค่อยๆ ยกปลายเท้าและหน้าแข้งขึ้นจนเข่าเหยียดตรง",
       "เกร็งค้างไว้ด้านบน 2 วินาที แล้วค่อยๆ วางส้นเท้าลงอย่างนุ่มนวล",
       "ทำ 10–12 ครั้งต่อเซต วันละ 2–3 เซต",
     ],
     steps_en: [
-      "Lie on your back with a rolled pillow or bolster under your knee (about 30° bend).",
+      "Lie on your back with a rolled pillow or bolster under your knee so it rests gently bent.",
       "Slowly lift your heel and lower leg until the knee is fully straight.",
       "Pause and squeeze the thigh for 2 seconds at the top, then lower slowly.",
       "Complete 10–12 reps for 2–3 sets.",
@@ -185,7 +185,7 @@ export const EXERCISE_DETAILS: Record<string, ExerciseDetail> = {
   },
   ex_hip_glute_bridge: {
     precaution_th:
-      "วางส้นเท้าในระยะที่สบาย ไม่ต้องงอเข่าลึกเกิน 90 องศา เพื่อลดอาการขัดหรือเสียวในข้อเข่า",
+      "วางส้นเท้าห่างสะโพกในระยะที่สบาย ไม่ต้องงอเข่าลึกเกินไป เพื่อลดอาการขัดหรือเสียวในข้อเข่า",
     steps_th: [
       "นอนหงาย ชันเข่าทั้งสองข้างในระยะที่สบาย วางเท้ากว้างระดับสะโพก",
       "กดส้นเท้าลงพื้นเบาๆ แล้วยกสะโพกขึ้นจนลำตัวและต้นขาตรงเป็นแนวเดียวกัน",
@@ -237,17 +237,17 @@ export const EXERCISE_DETAILS: Record<string, ExerciseDetail> = {
   },
   ex_ckc_wall_mini_squat: {
     precaution_th:
-      "ไม่ย่อเข่าลึกเกิน 45 องศา และวางเท้าห่างกำแพงเล็กน้อยเพื่อลดแรงกดที่ลูกสะบ้า",
+      "ย่อเข่าลงเพียงตื้นๆ เท่าที่มั่นคงและไม่ปวดหน้าเข่า วางเท้าห่างกำแพงเล็กน้อยเพื่อลดแรงกดที่ลูกสะบ้า",
     steps_th: [
       "ยืนหันหลังพิงกำแพงที่เรียบ ก้าวเท้ามาด้านหน้าห่างกำแพงประมาณ 1 ฝ่าเท้า",
-      "ค่อยๆ ไถลหลังลงตามกำแพงจนเข่างอเพียงตื้นๆ (ประมาณ 30–45 องศา ไม่เกินนี้)",
+      "ค่อยๆ ไถลหลังลงตามกำแพงให้เข่างอเพียงตื้นๆ เท่าที่ไหวและไม่เสียวข้อเข่า",
       "อาจค้างไว้ 5 วินาทีหากไม่ปวด แล้วค่อยๆ ดันส้นเท้ายืดตัวกลับขึ้น",
       "ทำซ้ำ 10 ครั้งต่อเซต วันละ 2–3 เซต",
     ],
     steps_en: [
       "Stand with your back flat against a smooth wall and feet about one foot forward.",
-      "Slowly slide down the wall into a shallow bend (30° to at most 45°), keeping knees over toes.",
-      "Optionally hold for 5 seconds at 30°, then press through your heels to stand back up.",
+      "Slowly slide down the wall into a shallow, comfortable bend, keeping knees over toes.",
+      "Optionally hold for 5 seconds in that comfortable bend, then press through your heels to stand back up.",
       "Repeat 10 reps for 2–3 sets.",
     ],
     dosage_badges: {
@@ -256,7 +256,7 @@ export const EXERCISE_DETAILS: Record<string, ExerciseDetail> = {
       sets_th: "2–3 เซต",
       sets_en: "2–3 sets",
       hold_th: "ค้าง 5 วินาที (เลือกทำ)",
-      hold_en: "Opt. 5s hold at 30°",
+      hold_en: "Opt. 5s hold",
       freq_th: "2–3 เซต/วัน",
       freq_en: "2–3 sets/day",
     },
@@ -341,16 +341,16 @@ export const EXERCISE_DETAILS: Record<string, ExerciseDetail> = {
   },
   ex_hip_monster_walk: {
     precaution_th:
-      "งอเข่าเล็กน้อย (ประมาณ 20 องศา) และระวังอย่าให้เข่าบิดหุบเข้าด้านในขณะก้าวเดิน",
+      "ย่อเข่าลงเพียงเล็กน้อยในระยะที่สบาย และระวังอย่าให้เข่าบิดหุบเข้าด้านในขณะก้าวเดิน",
     steps_th: [
       "คล้องยางยืดรอบต้นขาเหนือเข่าหรือข้อเท้า ยืนแยกเท้ากว้างเท่าสะโพก",
-      "ย่อเข่าเล็กน้อยประมาณ 20 องศา และให้เข่าชี้ตรงไปข้างหน้าไม่หุบเข้าด้านใน",
+      "ย่อเข่าเล็กน้อยเท่าที่มั่นคงและไม่เจ็บ ให้เข่าชี้ตรงไปข้างหน้าไม่หุบเข้าด้านใน",
       "ก้าวขาออกไปด้านข้างอย่างช้าๆ 10 ก้าว โดยรักษายางยืดให้ตึงอยู่เสมอ",
       "ก้าวกลับอีกทิศทาง 10 ก้าว นับเป็น 1 เซต ทำ 2–3 เซตในพื้นที่โล่งไม่ลื่น",
     ],
     steps_en: [
       "Place a resistance mini-band around your lower thighs or ankles and stand hip-width apart.",
-      "Softly bend both knees (~20°) while keeping knees aligned over toes without caving inward.",
+      "Softly bend both knees to a comfortable athletic stance while keeping knees aligned over toes.",
       "Take 10 controlled sideways steps to the left, keeping constant light tension on the band.",
       "Take 10 steps back to the right to complete 1 set; perform 2–3 sets on a clear non-slip floor.",
     ],
@@ -359,8 +359,8 @@ export const EXERCISE_DETAILS: Record<string, ExerciseDetail> = {
       reps_en: "10L + 10R steps",
       sets_th: "2–3 เซต",
       sets_en: "2–3 sets",
-      hold_th: "งอเข่า ~20°",
-      hold_en: "~20° knee bend",
+      hold_th: "ย่อเข่าเล็กน้อย",
+      hold_en: "Soft knee bend",
       freq_th: "2–3 เซต/วัน",
       freq_en: "2–3 sets/day",
     },
@@ -369,13 +369,13 @@ export const EXERCISE_DETAILS: Record<string, ExerciseDetail> = {
     precaution_th:
       "หยุดทำทันทีหากรู้สึกเป็นตะคริวที่น่องหรือต้นขาด้านหลัง หรือเจ็บเสียวบริเวณเอ็นหลังข้อเข่า",
     steps_th: [
-      "นอนหงาย ชันเข่าข้างที่ฝึกขึ้นเล็กน้อย (งอเข่าประมาณ 30 องศา) วางส้นเท้าแตะพื้น",
+      "นอนหงาย ชันเข่าข้างที่ฝึกขึ้นเล็กน้อยในท่าสบาย วางส้นเท้าแตะพื้น",
       "กระดกปลายเท้าขึ้นเล็กน้อย แล้วออกแรงกดส้นเท้าลงพื้นและดึงส้นเท้าเข้าหาตัวเบาๆ โดยไม่ขยับข้อเข่า",
       "เกร็งค้างไว้ 5–8 วินาทีจนรู้สึกตึงที่กล้ามเนื้อต้นขาด้านหลัง แล้วค่อยๆ คลายแรง",
       "ทำซ้ำ 10 ครั้งต่อเซต วันละ 2 เซต",
     ],
     steps_en: [
-      "Lie on your back with the exercise knee slightly bent (~30°) and heel resting on the mat.",
+      "Lie on your back with the exercise knee gently bent in a comfortable position and heel resting on the mat.",
       "Lightly point toes upward, then press the heel gently downward/backward as if sliding it without moving the joint.",
       "Hold the contraction at the back of your thigh for 5–8 seconds while breathing normally, then relax.",
       "Repeat 10 reps per set for 2 sets each day.",
@@ -419,17 +419,17 @@ export const EXERCISE_DETAILS: Record<string, ExerciseDetail> = {
   },
   ex_knee_standing_hamstring_curl: {
     precaution_th:
-      "ใช้มือจับพนักเก้าอี้หรือเคาน์เตอร์ให้มั่นคง ไม่งอเข่าเกิน 90 องศา และไม่แอ่นหลังขณะพับขา",
+      "ใช้มือจับพนักเก้าอี้หรือเคาน์เตอร์ให้มั่นคง พับเข่าไปด้านหลังเท่าที่สบาย และไม่แอ่นหลังขณะพับขา",
     steps_th: [
       "ยืนตัวตรงหลังพนักเก้าอี้หรือข้างเคาน์เตอร์ ใช้มือจับประคองให้มั่นคง",
       "แนบต้นขาข้างที่ฝึกให้อยู่แนวเดียวกับขาอีกข้างโดยไม่ยื่นเข่าไปด้านหน้า",
-      "ค่อยๆ พับเข่างอส้นเท้าขึ้นไปด้านหลังช้าๆ จนหน้าแข้งขนานพื้น (ไม่เกิน 90 องศา)",
+      "ค่อยๆ พับเข่างอส้นเท้าขึ้นไปด้านหลังช้าๆ เท่าที่ไหวโดยไม่เจ็บหรือขัดในข้อเข่า",
       "ค่อยๆ วางเท้าลงช้าๆ ทำ 10–12 ครั้งต่อข้าง วันละ 2–3 เซต",
     ],
     steps_en: [
       "Stand upright behind a sturdy chair or counter with both hands resting lightly for balance.",
       "Keep both thighs aligned side-by-side without letting the exercise knee drift forward.",
-      "Slowly bend your knee to lift your heel toward your buttock up to at most 90 degrees.",
+      "Slowly bend your knee to lift your heel back only within your comfortable, pain-free range.",
       "Lower your foot smoothly back to the floor; complete 10–12 reps per leg for 2–3 sets.",
     ],
     dosage_badges: {
@@ -437,8 +437,8 @@ export const EXERCISE_DETAILS: Record<string, ExerciseDetail> = {
       reps_en: "10–12 reps/leg",
       sets_th: "2–3 เซต",
       sets_en: "2–3 sets",
-      hold_th: "งอช้าๆ ≤90°",
-      hold_en: "Slow bend ≤90°",
+      hold_th: "พับช้าๆ เท่าที่ไหว",
+      hold_en: "Slow comfortable bend",
       freq_th: "2–3 เซต/วัน",
       freq_en: "2–3 sets/day",
     },
@@ -449,13 +449,13 @@ export const EXERCISE_DETAILS: Record<string, ExerciseDetail> = {
     steps_th: [
       "นอนตะแคงทับข้างที่สบาย งอเข่าขาล่างเล็กน้อยเพื่อช่วยทรงตัว และเหยียดขาบนตรง",
       "วางมืออีกข้างแตะพื้นด้านหน้าอกเพื่อกันลำตัวโคลงเคลง",
-      "เกร็งเข่าขาบนให้เหยียดตรง ให้ปลายเท้าชี้ไปข้างหน้า แล้วค่อยๆ ยกขาขึ้นด้านข้างประมาณ 30–40 องศา",
+      "เหยียดเข่าขาบนให้ตรง ให้ปลายเท้าชี้ไปข้างหน้า แล้วค่อยๆ ยกขาขึ้นด้านข้างเท่าที่ไหวโดยสะโพกไม่เอียง",
       "ค่อยๆ ลดขาลงช้าๆ ทำ 10–12 ครั้งต่อข้าง วันละ 2–3 เซต",
     ],
     steps_en: [
       "Lie on your side with the bottom knee slightly bent for balance and top leg fully straight.",
       "Place your top hand lightly on the mat in front of your chest to keep hips stacked vertically.",
-      "Keep toes pointing straight forward (not upward) and lift the straight top leg 30–40 degrees.",
+      "Keep toes pointing straight forward (not upward) and lift the straight top leg smoothly as high as comfortable.",
       "Lower slowly with control; repeat 10–12 reps per side for 2–3 sets.",
     ],
     dosage_badges: {
@@ -463,8 +463,8 @@ export const EXERCISE_DETAILS: Record<string, ExerciseDetail> = {
       reps_en: "10–12 reps/side",
       sets_th: "2–3 เซต",
       sets_en: "2–3 sets",
-      hold_th: "ยกช้าๆ 30–40°",
-      hold_en: "Lift 30–40°",
+      hold_th: "ยกช้าๆ เท่าที่ไหว",
+      hold_en: "Controlled lift",
       freq_th: "2–3 เซต/วัน",
       freq_en: "2–3 sets/day",
     },
@@ -500,13 +500,13 @@ export const EXERCISE_DETAILS: Record<string, ExerciseDetail> = {
       "ไม่กระชากเข่าแอ่นไปด้านหลังตอนเหยียดตรง ให้ควบคุมจังหวะตอนปล่อยเข่างอกลับมาอย่างช้าๆ",
     steps_th: [
       "คล้องยางยืดกับขาโต๊ะหรือเสาที่มั่นคง แล้วสอดขาข้างที่ฝึกเข้าไปให้ยางยืดพาดหลังข้อพับเข่า",
-      "ก้าวถอยหลังเล็กน้อยพอให้ยางยืดตึง ยืนงอเข่าข้างที่ฝึกประมาณ 20–30 องศา ส้นเท้าแตะพื้นตลอด",
+      "ก้าวถอยหลังเล็กน้อยพอให้ยางยืดตึง ยืนย่อเข่าข้างที่ฝึกเพียงเล็กน้อยในระยะที่สบาย ส้นเท้าแตะพื้นตลอด",
       "ออกแรงเกร็งกล้ามเนื้อต้นขาด้านหน้าดันเข่าให้เหยียดตรงต้านแรงยางยืด (ระวังไม่ให้เข่าแอ่น)",
       "ค้าง 2 วินาทีแล้วค่อยๆ ผ่อนกลับ ทำ 12 ครั้งต่อข้าง วันละ 2–3 เซต",
     ],
     steps_en: [
       "Anchor a resistance band safely around a sturdy post and loop it behind your exercise knee.",
-      "Step back until light tension is felt, keeping your heel flat on the floor with knee bent 20–30°.",
+      "Step back until light tension is felt, keeping your heel flat on the floor with a soft comfortable knee bend.",
       "Tighten your front thigh muscle to straighten the knee gently against band tension without hyperextending.",
       "Hold for 2 seconds and slowly return; complete 12 reps per leg for 2–3 sets.",
     ],
@@ -575,15 +575,15 @@ export const EXERCISE_DETAILS: Record<string, ExerciseDetail> = {
   },
   ex_knee_iso_quad_bent45: {
     precaution_th:
-      "เลือกหมอนหนาพอดีให้เข่างอสบายประมาณ 40–50 องศา หยุดทันทีหากรู้สึกเสียวที่ลูกสะบ้า",
+      "เลือกหมอนหนาพอดีให้เข่างอพักอยู่ในมุมที่สบายที่สุด หยุดทันทีหากรู้สึกเสียวที่ลูกสะบ้า",
     steps_th: [
-      "นอนหงายวางหมอนใบใหญ่หรือผ้าห่มม้วนหนารองใต้ข้อพับเข่าให้เข่างอประมาณ 45 องศา",
+      "นอนหงายวางหมอนใบใหญ่หรือผ้าห่มม้วนหนารองใต้ข้อพับเข่าให้เข่างอพักอย่างสบาย",
       "ปล่อยส้นเท้าวางสบายบนเตียง แล้วค่อยๆ เกร็งกล้ามเนื้อต้นขาด้านหน้าเบาๆ",
       "กดหลังเข่าลงบนหมอนพอรู้สึกว่าหน้าขาทำงาน โดยไม่ยกส้นเท้าลอยสูง",
       "เกร็งค้าง 6–8 วินาที แล้วผ่อนคลาย ทำ 10 ครั้งต่อเซต วันละ 2 เซต",
     ],
     steps_en: [
-      "Lie on your back with a thick pillow or bolster under your knee so it bends about 45 degrees.",
+      "Lie on your back with a thick pillow or bolster under your knee so it rests comfortably bent.",
       "Keep your heel resting comfortably on the mat and tighten your front thigh muscle.",
       "Press the back of the knee gently into the pillow without lifting the heel high.",
       "Hold 6–8 seconds, relax slowly, and repeat 10 reps for 2 sets daily.",
@@ -603,13 +603,13 @@ export const EXERCISE_DETAILS: Record<string, ExerciseDetail> = {
     precaution_th:
       "ออกแรงกดส้นเท้าแต่พอดี ไม่ให้เกิดตะคริวที่ต้นขาด้านหลัง หากตึงมากให้พักคลายกล้ามเนื้อ",
     steps_th: [
-      "นอนหงาย งอเข่าข้างที่ฝึกเล็กน้อยประมาณ 10–20 องศา วางส้นเท้าแตะพื้น",
+      "นอนหงาย งอเข่าข้างที่ฝึกเล็กน้อยในท่าสบาย วางส้นเท้าแตะพื้น",
       "ค่อยๆ ออกแรงกดส้นเท้าลงกับพื้นเหมือนจะดึงเท้าเข้าหาตัว โดยไม่ให้ขาขยับ",
       "รู้สึกตึงเบาๆ ที่กล้ามเนื้อหลังขา เกร็งค้างไว้ 5–8 วินาที",
       "ผ่อนแรงอย่างช้าๆ ทำซ้ำ 10 ครั้งต่อเซต วันละ 2 เซต",
     ],
     steps_en: [
-      "Lie on your back with your exercise knee slightly bent (10–20°) and heel resting on the floor.",
+      "Lie on your back with your exercise knee gently bent in a comfortable stance and heel resting on the floor.",
       "Gently dig your heel downward as if pulling it toward your hips without moving the leg.",
       "Feel a light contraction in the back of the thigh and hold 5–8 seconds.",
       "Relax slowly and repeat 10 reps per set, 2 sets daily.",
@@ -733,13 +733,13 @@ export const EXERCISE_DETAILS: Record<string, ExerciseDetail> = {
     precaution_th:
       "เขย่งขึ้นและวางลงอย่างนุ่มนวล ไม่กระแทกส้นเท้าลงพื้น",
     steps_th: [
-      "นั่งหลังตรงบนเก้าอี้มั่นคง วางเท้าทั้งสองข้างราบกับพื้น เข่างอประมาณ 90 องศา",
+      "นั่งหลังตรงบนเก้าอี้มั่นคง วางเท้าทั้งสองข้างราบกับพื้นอย่างสบาย",
       "ออกแรงเขย่งยกส้นเท้าทั้งสองข้างขึ้นสูงพอดี โดยให้ปลายเท้ายังแนบพื้น",
       "ค้างไว้ 1–2 วินาที แล้วค่อยๆ วางส้นเท้าลงอย่างควบคุมจังหวะ",
       "ทำซ้ำ 12–15 ครั้งต่อเซต วันละ 2 เซต",
     ],
     steps_en: [
-      "Sit upright on a sturdy chair with both feet flat on the floor and knees bent about 90°.",
+      "Sit upright on a sturdy chair with both feet flat and relaxed on the floor.",
       "Lift both heels upward smoothly while keeping the balls of your feet grounded.",
       "Pause 1–2 seconds at the top, then lower the heels back down gently.",
       "Repeat 12–15 reps per set for 2 sets daily.",
@@ -783,16 +783,16 @@ export const EXERCISE_DETAILS: Record<string, ExerciseDetail> = {
   },
   ex_ckc_wall_iso_sit: {
     precaution_th:
-      "ย่อเข่าเพียงตื้นๆ ไม่เกิน 30–45 องศา หากปวดด้านหน้าเข่าให้เลื่อนตัวสูงขึ้นหรือพักทันที",
+      "ย่อเข่าลงเพียงตื้นๆ เท่าที่รู้สึกมั่นคงและไม่ปวด หากปวดด้านหน้าเข่าให้เลื่อนตัวสูงขึ้นหรือพักทันที",
     steps_th: [
       "ยืนพิงหลังแนบกำแพง เดินเท้าออกมาข้างหน้าประมาณครึ่งก้าว เท้ากว้างเท่าสะโพก",
-      "ค่อยๆ เลื่อนหลังลงช้าๆ ให้เข่างอตื้นๆ ประมาณ 30–45 องศา น้ำหนักกระจายเท่ากันสองข้าง",
+      "ค่อยๆ เลื่อนหลังลงช้าๆ ให้เข่างอเพียงตื้นๆ เท่าที่ไหว น้ำหนักกระจายเท่ากันสองข้าง",
       "เกร็งหน้าขาและก้นค้างไว้ 10–20 วินาที โดยไม่กลั้นหายใจ",
       "ค่อยๆ ดันตัวกลับขึ้นยืนตรง พักครู่หนึ่งแล้วทำซ้ำ 5 รอบ วันละ 1–2 เซต",
     ],
     steps_en: [
       "Stand with your back flat against a wall and walk your feet forward about half a step.",
-      "Slide down slightly into a shallow 30–45° knee bend with weight even on both feet.",
+      "Slide down slightly into a shallow, comfortable knee bend with weight even on both feet.",
       "Hold the gentle wall sit for 10–20 seconds while breathing comfortably.",
       "Push smoothly back up to standing; repeat 5 holds per set, 1–2 sets daily.",
     ],
@@ -812,13 +812,13 @@ export const EXERCISE_DETAILS: Record<string, ExerciseDetail> = {
       "กดหลังเข่าเข้าหาผ้าม้วนอย่างนุ่มนวล ระวังไม่กระชากข้อเข่าแอ่นไปด้านหลัง",
     steps_th: [
       "ยืนหันหลังเข้ากำแพง วางผ้าขนหนูม้วนเล็กๆ คั่นระหว่างหลังข้อพับเข่ากับกำแพง",
-      "ยืนงอเข่าข้างที่ฝึกเล็กน้อยประมาณ 20–25 องศา ฝ่าเท้าทั้งสองข้างวางมั่นคง",
+      "ยืนย่อเข่าข้างที่ฝึกเพียงเล็กน้อยในระยะที่สบาย ฝ่าเท้าทั้งสองข้างวางมั่นคง",
       "ออกแรงเกร็งหน้าขาดันหลังเข่าอัดผ้าม้วนเข้าหากำแพงเบาๆ จนเข่าเกือบตรง",
       "ค้างไว้ 3 วินาที แล้วค่อยๆ ผ่อนคลาย ทำ 12 ครั้งต่อข้าง วันละ 2–3 เซต",
     ],
     steps_en: [
       "Stand with your back near a wall and tuck a small rolled towel behind your exercise knee.",
-      "Keep a gentle 20–25° bend in the knee with both feet firmly planted on the floor.",
+      "Keep a soft, comfortable bend in the knee with both feet firmly planted on the floor.",
       "Contract the front thigh to press the back of the knee smoothly into the towel.",
       "Hold 3 seconds and release slowly; repeat 12 reps per leg for 2–3 sets daily.",
     ],
@@ -835,7 +835,7 @@ export const EXERCISE_DETAILS: Record<string, ExerciseDetail> = {
   },
   ex_ckc_high_chair_sit_to_stand: {
     precaution_th:
-      "ใช้เก้าอี้สูงหรือเบาะรองแน่นเพื่อจำกัดไม่ให้เข่างอเกิน 60 องศา และคุมแนวเข่าให้ตรงกับปลายเท้า",
+      "ใช้เก้าอี้สูงหรือเบาะรองแน่นช่วยให้นั่งลุกได้สบายขึ้น ไม่ต้องงอเข่าลึก และคุมแนวเข่าให้ตรงกับปลายเท้า",
     steps_th: [
       "นั่งขอบเก้าอี้สูงหรือวางเบาะแน่นรองนั่งให้สูงขึ้น วางเท้ากว้างเท่าช่วงสะโพก",
       "โน้มลำตัวไปด้านหน้าเล็กน้อย แขนกอดอกหรือยื่นไปข้างหน้าเพื่อทรงตัว",
@@ -843,7 +843,7 @@ export const EXERCISE_DETAILS: Record<string, ExerciseDetail> = {
       "ค่อยๆ ย่อตัวนั่งลงบนเบาะอย่างนุ่มนวล ทำ 8–10 ครั้งต่อเซต วันละ 2 เซต",
     ],
     steps_en: [
-      "Sit near the front edge of a tall chair or firm cushion so your knees stay bent ≤60°.",
+      "Sit near the front edge of a tall chair or firm cushion so knee bending stays shallow and comfortable.",
       "Lean your chest slightly forward with arms crossed or extended ahead for balance.",
       "Press evenly through both feet to stand tall, keeping knees aligned over toes.",
       "Lower back down softly onto the cushion; perform 8–10 reps for 2 sets daily.",
@@ -985,21 +985,21 @@ export const EXERCISE_DETAILS: Record<string, ExerciseDetail> = {
       sets_en: "2 sets",
       hold_th: "ลากช้าๆ ไม่ยกขา",
       hold_en: "Smooth slide",
-      freq_th: "2 เซต/วัน",
-      freq_en: "2 sets/day",
+      freq_th: "วันละ 1 รอบ",
+      freq_en: "1x/day",
     },
   },
   ex_hip_sidelying_abd_bent: {
     precaution_th:
       "ยกขาด้านบนทั้งเข่าและข้อเท้าขึ้นพร้อมกันในแนวตรง ระวังอย่าให้สะโพกหงายไปด้านหลัง และรองหมอนใต้ศีรษะให้สบาย",
     steps_th: [
-      "นอนตะแคงทับข้างที่สบาย งอเข่าทั้งสองข้างประมาณ 45–60 องศาให้วางซ้อนกันเป็นแนวเดียว",
+      "นอนตะแคงทับข้างที่สบาย งอเข่าทั้งสองข้างในมุมที่สบายให้วางซ้อนกันเป็นแนวเดียว",
       "วางมืออีกข้างแตะพื้นด้านหน้าอกเพื่อประคองลำตัวและสะโพกไม่ให้หงายไปด้านหลัง",
       "ค่อยๆ ยกขาด้านบนขึ้นตรงๆ ทั้งเข่าและข้อเท้าในแนวขนานกัน (ไม่บิดปลายเท้าขึ้นเพดาน)",
       "ค้างไว้ 1–2 วินาทีแล้วค่อยๆ วางลงอย่างนุ่มนวล ทำ 10–12 ครั้งต่อข้าง วันละ 2 เซต",
     ],
     steps_en: [
-      "Lie on your comfortable side with both knees bent 45–60 degrees and stacked evenly on top of each other.",
+      "Lie on your comfortable side with both knees comfortably bent and stacked evenly on top of each other.",
       "Rest your top hand lightly in front of your chest so your pelvis stays vertical and steady.",
       "Lift the entire top bent leg straight up as one unit—raising knee and ankle together without rolling backward.",
       "Pause 1–2 seconds, lower smoothly, and complete 10–12 reps per side for 2 sets per day.",
@@ -1019,13 +1019,13 @@ export const EXERCISE_DETAILS: Record<string, ExerciseDetail> = {
     precaution_th:
       "ใช้หมอนขนาดพอเหมาะรองระหว่างเข่าและข้อเท้าให้ขาขนานกัน หนีบออกแรงปานกลางไม่กลั้นหายใจ",
     steps_th: [
-      "นอนตะแคงทับข้างที่สบาย งอเข่าเล็กน้อยพอผ่อนคลาย (ประมาณ 10–20 องศา)",
+      "นอนตะแคงทับข้างที่สบาย งอเข่าเล็กน้อยพอผ่อนคลาย",
       "สอดหมอนหนุนระหว่างเข่าและช่วงข้อเท้าทั้งสองข้างเพื่อให้แนวสะโพกและเข่าขนานกันอย่างสบาย",
       "ค่อยๆ ออกแรงกดขาด้านบนลงและหนีบขาด้านล่างเข้าหาหมอนเบาๆ เพื่อเกร็งต้นขาด้านใน",
       "เกร็งค้างไว้ 6–8 วินาทีพร้อมหายใจตามปกติ แล้วค่อยๆ ผ่อนแรง ทำ 10 ครั้งต่อข้าง วันละ 2 เซต",
     ],
     steps_en: [
-      "Lie on your comfortable side with a soft slight bend in your knees (about 10–20 degrees).",
+      "Lie on your comfortable side with a soft, relaxed bend in your knees.",
       "Place a supportive pillow between your knees and ankles so your top leg stays level with your hip.",
       "Gently press both knees and ankles inward against the pillow to activate your inner thighs.",
       "Hold for 6–8 seconds while breathing calmly, relax slowly, and perform 10 reps per side for 2 sets per day.",
@@ -1063,8 +1063,8 @@ export const EXERCISE_DETAILS: Record<string, ExerciseDetail> = {
       sets_en: "2–3 sets",
       hold_th: "ค้าง 1–2 วินาที",
       hold_en: "Hold 1–2 sec",
-      freq_th: "2–3 เซต/วัน",
-      freq_en: "2–3 sets/day",
+      freq_th: "วันละ 1 รอบ",
+      freq_en: "1x/day",
     },
   },
 };

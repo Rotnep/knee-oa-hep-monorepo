@@ -33,6 +33,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const CSV_PATH = path.resolve(__dirname, "../data/knee_hep_xy_train.csv");
 const V3_CSV_PATH = path.resolve(__dirname, "../data/knee_hep_xy_train_v3.csv");
+const V4_CSV_PATH = path.resolve(__dirname, "../data/knee_hep_xy_train_v4.csv");
 
 function parseCsvFile(csvPath: string): Array<Record<string, string>> {
   const raw = fs.readFileSync(csvPath, "utf8").replace(/^\uFEFF/, "");
@@ -345,9 +346,10 @@ describe("@knee-oa/core-engine 41-exercise Smart Library v2 & CART v3 integrity"
     expect(getExerciseById("non_existent_id")).toBeUndefined();
   });
 
-  it("covers all 20 exercises across CART decision_tree_model.json v3 leaves with missing_branch metadata", () => {
+  it("covers all 41 exercises and 39 features across CART decision_tree_model.json v4 leaves with missing_branch metadata", () => {
     const model = getDecisionTreeModel();
-    expect(model.model_id).toContain("v3");
+    expect(model.model_id).toContain("v4");
+    expect(model.features).toHaveLength(39);
     expect(model.nodes[model.root_node_id]).toBeDefined();
 
     const coveredExerciseIds = new Set<string>();
@@ -375,7 +377,125 @@ describe("@knee-oa/core-engine 41-exercise Smart Library v2 & CART v3 integrity"
       }
     }
 
-    expect(coveredExerciseIds.size).toBe(20);
+    expect(coveredExerciseIds.size).toBe(41);
+  });
+
+  it("matches all 86/86 rows of v4 synthetic dataset across 41 exercises & 39 features", () => {
+    const rows = parseCsvFile(V4_CSV_PATH);
+    expect(rows).toHaveLength(86);
+
+    const targetCols = Object.keys(rows[0]).filter((k) =>
+      k.startsWith("y_ex_")
+    );
+    expect(targetCols).toHaveLength(41);
+
+    for (const row of rows) {
+      const pid = row.patient_id;
+      const painArea = row.pt_pain_area as KneeZone;
+      const symptoms: SymptomQuality[] = [];
+      if (Number(row.pat_feel_sharp) === 1) symptoms.push("sharp");
+      if (Number(row.pat_feel_dull) === 1) symptoms.push("dull");
+      if (Number(row.pat_feel_tight) === 1) symptoms.push("tight");
+      if (Number(row.pat_feel_numb) === 1) symptoms.push("numb");
+      if (Number(row.pat_feel_radiating) === 1) symptoms.push("radiating");
+
+      let deformity: PTBaselineAssessment["pt_deformity"] = "none";
+      if (Number(row.pt_deformity_varus_valgus) === 1) deformity = "varus";
+      else if (Number(row.pt_deformity_flex_contracture) === 1) {
+        deformity = "flexion_contracture";
+      } else if (Number(row.pt_deformity_recurvatum) === 1) {
+        deformity = "recurvatum";
+      }
+
+      const activePriorities: NonNullable<PTBaselineAssessment["pt_primary_priority"]>[] = [];
+      if (Number(row.pt_priority_pain_relief) === 1) activePriorities.push("pain_relief");
+      if (Number(row.pt_priority_rom_mobility) === 1) activePriorities.push("rom_mobility");
+      if (Number(row.pt_priority_quad_strength) === 1) activePriorities.push("quad_strength");
+      if (Number(row.pt_priority_hip_hamstring) === 1) {
+        activePriorities.push("hip_hamstring_strength");
+      }
+      if (Number(row.pt_priority_functional_ckc) === 1) {
+        activePriorities.push("functional_ckc");
+      }
+      if (Number(row.pt_priority_balance) === 1) {
+        activePriorities.push("balance_stability");
+      }
+      const priority = activePriorities[0] ?? null;
+      const secondaryPriority = activePriorities[1] ?? null;
+
+      const painfulRanges: NonNullable<PTBaselineAssessment["pt_painful_ranges"]> = [];
+      if (Number(row.rom_pain_outer_range) === 1) painfulRanges.push("outer_range");
+      if (Number(row.rom_pain_mid_range) === 1) painfulRanges.push("mid_range");
+      if (Number(row.rom_pain_inner_range) === 1) painfulRanges.push("inner_range");
+      if (Number(row.rom_pain_deep_flexion) === 1) painfulRanges.push("deep_flexion");
+
+      const positionRestrictions: NonNullable<PTBaselineAssessment["pt_position_restrictions"]> = [];
+      if (Number(row.ctx_avoid_standing) === 1) positionRestrictions.push("standing");
+      if (Number(row.ctx_avoid_supine) === 1) positionRestrictions.push("supine");
+      if (Number(row.ctx_avoid_prone) === 1) positionRestrictions.push("prone");
+
+      const baseline: PTBaselineAssessment = {
+        patient_id: `csv4_pat_${pid}`,
+        condition_id: "knee_oa",
+        affected_side: "right",
+        pt_mmt_quad: Number(row.pt_mmt_quad),
+        pt_mmt_hamstring: Number(row.pt_mmt_hamstring),
+        pt_mmt_hip_abd: Number(row.pt_mmt_hip_abd),
+        pt_mmt_hip_ext: Number(row.pt_mmt_hip_ext),
+        pt_mmt_calf: Number(row.pt_mmt_calf),
+        pt_arom_flex: Number(row.pt_arom_flex),
+        pt_prom_flex: Number(row.pt_prom_flex),
+        pt_muscle_tight: Number(row.pt_muscle_tight) === 1 ? "moderate" : "none",
+        pt_func_pain_stairs: Number(row.pt_func_pain_stairs) === 1 ? 5 : 0,
+        pt_deformity: deformity,
+        pt_lld:
+          Number(row.pt_lld_significant) === 1
+            ? { type: "true_structural", diff_cm: 2.0, shorter_side: "left" }
+            : null,
+        pt_surgical_history:
+          Number(row.pt_post_op_recent) === 1
+            ? { procedure: "tka", post_op_phase: "subacute", months_post_op: 2 }
+            : null,
+        pt_primary_priority: priority,
+        pt_secondary_priority: secondaryPriority,
+        pt_painful_ranges: painfulRanges,
+        pt_pain_free_flex_max_deg:
+          Number(row.pt_pain_free_flex_limited) === 1 ? 70 : null,
+        pt_available_equipment:
+          Number(row.ctx_no_band_or_step) === 1
+            ? ["none", "chair", "wall", "towel_pillow"]
+            : null,
+        pt_position_restrictions: positionRestrictions,
+        max_allowed_tier: Number(row.pt_post_op_recent) === 1 ? 2 : 4,
+      };
+
+      const res = evaluateKneeOAHEP(baseline, {
+        log_id: `csv4_log_${pid}`,
+        patient_id: `csv4_pat_${pid}`,
+        date: "2026-12-07",
+        pain_zones: [painArea],
+        nprs: Number(row.pt_nprs),
+        symptom_qualities: symptoms,
+        red_flag_fever: Number(row.pat_fever) === 1,
+        red_flag_severe_night_pain: Number(row.pat_night_pain) === 1,
+        acute_swelling_warmth: Number(row.pat_acute_swelling) === 1,
+        completed_exercise_ids: [],
+      });
+
+      const expectedIds = targetCols
+        .filter((col) => Number(row[col]) === 1)
+        .map((col) => col.slice(2))
+        .sort();
+
+      if (expectedIds.length === 0) {
+        expect(res.status, `v4 row ${pid}`).not.toBe("CLEARED");
+      } else {
+        expect(res.status, `v4 row ${pid}`).toBe("CLEARED");
+        expect(res.recommended_exercises.map((e) => e.id).sort(), `v4 row ${pid}`).toEqual(
+          expectedIds
+        );
+      }
+    }
   });
 });
 
@@ -476,7 +596,7 @@ describe("Vital Signs, Surgical & PT Absolute Stage 1 Safety Gate", () => {
     expect(woundFlag.recommended_exercises).toHaveLength(0);
   });
 
-  it("triggers LOCK_HEP on fever/night pain/NPRS>=7 and REFER_PT_REASSESS on numb/radiating", () => {
+  it("triggers LOCK_HEP on fever/night pain/NPRS>=9, REFER_PT_REASSESS on numb/radiating, and handles NPRS 7-8 gentle trial vs auto-lock", () => {
     expect(
       evaluateKneeOAHEP(makeBaseline(), makeCheckIn({ red_flag_fever: true })).status
     ).toBe("LOCK_HEP");
@@ -485,9 +605,6 @@ describe("Vital Signs, Surgical & PT Absolute Stage 1 Safety Gate", () => {
         makeBaseline(),
         makeCheckIn({ red_flag_severe_night_pain: true })
       ).status
-    ).toBe("LOCK_HEP");
-    expect(
-      evaluateKneeOAHEP(makeBaseline(), makeCheckIn({ nprs: 7 })).status
     ).toBe("LOCK_HEP");
     expect(
       evaluateKneeOAHEP(
@@ -501,6 +618,97 @@ describe("Vital Signs, Surgical & PT Absolute Stage 1 Safety Gate", () => {
         makeCheckIn({ symptom_qualities: ["radiating"] })
       ).status
     ).toBe("REFER_PT_REASSESS");
+
+    // 1. NPRS 7 without red flags or initial-range pain -> CLEARED gentle Tier 1 unloaded trial (max 2)
+    const gentle7 = evaluateKneeOAHEP(
+      makeBaseline({ max_allowed_tier: 4 }),
+      makeCheckIn({ nprs: 7, pain_zones: ["anterior"] })
+    );
+    expect(gentle7.status).toBe("CLEARED");
+    expect(gentle7.effective_max_tier).toBe(1);
+    expect(gentle7.recommended_exercises.length).toBeGreaterThanOrEqual(1);
+    expect(gentle7.recommended_exercises.length).toBeLessThanOrEqual(2);
+    expect(
+      gentle7.recommended_exercises.every(
+        (ex) => ex.tier === 1 && ex.wb_load === "unloaded" && ex.pfj_load === "low"
+      )
+    ).toBe(true);
+    expect(
+      gentle7.clinical_precautions_th.some((p) => p.includes("7/10"))
+    ).toBe(true);
+
+    // 2. NPRS 7 WITH outer_range (initial-range) pain -> LOCK_HEP
+    const lockOuter7 = evaluateKneeOAHEP(
+      makeBaseline(),
+      makeCheckIn({ nprs: 7, painful_rom_ranges: ["outer_range"] })
+    );
+    expect(lockOuter7.status).toBe("LOCK_HEP");
+    expect(lockOuter7.safety_gate.rule_triggered).toBe(
+      "high_pain_no_safe_exercise"
+    );
+    expect(lockOuter7.recommended_exercises).toHaveLength(0);
+
+    // 3. NPRS 8 WITH acute swelling -> LOCK_HEP
+    const lockSwelling8 = evaluateKneeOAHEP(
+      makeBaseline(),
+      makeCheckIn({ nprs: 8, acute_swelling_warmth: true })
+    );
+    expect(lockSwelling8.status).toBe("LOCK_HEP");
+    expect(lockSwelling8.safety_gate.rule_triggered).toBe(
+      "high_pain_no_safe_exercise"
+    );
+    expect(lockSwelling8.recommended_exercises).toHaveLength(0);
+
+    // 4. NPRS 9 -> always LOCK_HEP (red_flag)
+    const lock9 = evaluateKneeOAHEP(makeBaseline(), makeCheckIn({ nprs: 9 }));
+    expect(lock9.status).toBe("LOCK_HEP");
+    expect(lock9.safety_gate.rule_triggered).toBe("red_flag");
+    expect(lock9.recommended_exercises).toHaveLength(0);
+
+    // 5. Zero suitable safe exercises under hard constraints -> LOCK_HEP (no unsafe bypass fallback!)
+    const allExcludedHigh7 = evaluateKneeOAHEP(
+      makeBaseline({
+        pt_position_restrictions: [
+          "supine",
+          "side_lying",
+          "prone",
+          "seated",
+          "standing",
+        ],
+      }),
+      makeCheckIn({ nprs: 7, pain_zones: ["medial"] })
+    );
+    expect(allExcludedHigh7.status).toBe("LOCK_HEP");
+    expect(allExcludedHigh7.safety_gate.rule_triggered).toBe(
+      "high_pain_no_safe_exercise"
+    );
+    expect(allExcludedHigh7.recommended_exercises).toHaveLength(0);
+
+    const noSuitableLow3 = evaluateKneeOAHEP(
+      makeBaseline({
+        pt_position_restrictions: [
+          "supine",
+          "side_lying",
+          "prone",
+          "seated",
+          "standing",
+        ],
+      }),
+      makeCheckIn({ nprs: 3, pain_zones: ["medial"] })
+    );
+    expect(noSuitableLow3.status).toBe("LOCK_HEP");
+    expect(noSuitableLow3.safety_gate.rule_triggered).toBe(
+      "no_suitable_exercise"
+    );
+    expect(noSuitableLow3.recommended_exercises).toHaveLength(0);
+    expect(noSuitableLow3.decision_path.length).toBeGreaterThan(0);
+    expect(
+      getAlternativeExercises(
+        "ex_knee_iso_quad",
+        makeBaseline(),
+        makeCheckIn({ nprs: 7, painful_rom_ranges: ["outer_range"] })
+      )
+    ).toEqual([]);
   });
 });
 
@@ -862,7 +1070,7 @@ describe("Phase 2 & 3: ROM Range Adaptation, Equipment/Position Filtering & Alte
       makeCheckIn({ nprs: 0, pain_zones: [], symptom_qualities: [] })
     );
     expect(res.status).toBe("CLEARED");
-    expect(res.prescription_profile?.adapted_by_constraints).toBe(true);
+    expect(res.feature_vector.ctx_no_band_or_step).toBe(1);
     expect(
       res.recommended_exercises.every((ex) =>
         ["none", "chair", "wall", "towel_pillow"].includes(ex.equipment)

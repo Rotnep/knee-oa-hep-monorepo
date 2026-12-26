@@ -1,6 +1,10 @@
 import * as React from "react";
 import { AlertCircle, CheckCircle2, Circle } from "lucide-react";
-import { getExerciseById, type Exercise } from "@knee-oa/core-engine";
+import {
+  getExerciseById,
+  type Exercise,
+  type ResolvedPTBaseline,
+} from "@knee-oa/core-engine";
 import { TIER_DESCRIPTIONS, t, type Language } from "@knee-oa/ui-tokens";
 import { ExerciseHoldTimer } from "./ExerciseHoldTimer";
 
@@ -10,6 +14,7 @@ export interface ExerciseCardProps {
   isCompleted: boolean;
   isToggling: boolean;
   language: Language;
+  baseline?: ResolvedPTBaseline | null;
   onToggleComplete: (exerciseId: string) => void;
 }
 
@@ -19,6 +24,7 @@ export function ExerciseCard({
   isCompleted,
   isToggling,
   language,
+  baseline = null,
   onToggleComplete,
 }: ExerciseCardProps): React.ReactElement {
   const tierMeta = TIER_DESCRIPTIONS[exercise.tier];
@@ -163,6 +169,55 @@ export function ExerciseCard({
             />
           </div>
         )}
+
+        {/* Pain-Free / Comfort-Guided Movement Cue */}
+        {(() => {
+          const extraCues: string[] = [];
+          if (baseline?.pt_deformity === "recurvatum") {
+            extraCues.push(
+              language === "th"
+                ? "ระวังพิเศษ: เหยียดเข่าให้ตรงพอดี ไม่ดันเข่าแอ่นไปด้านหลัง"
+                : "Caution: straighten comfortably without locking or pushing the knee backward."
+            );
+          }
+          if (baseline?.pt_pain_free_flex_max_deg != null) {
+            extraCues.push(
+              language === "th"
+                ? `คำแนะนำนักกายภาพฯ: งอเข่าเบาๆ ไม่เกินช่วงที่สบาย (${baseline.pt_pain_free_flex_max_deg}°)`
+                : `PT note: keep knee bending gentle within your comfortable limit (${baseline.pt_pain_free_flex_max_deg}°).`
+            );
+          }
+          if (
+            baseline?.pt_surgical_history?.post_op_phase === "acute_early" ||
+            baseline?.pt_surgical_history?.post_op_phase === "subacute"
+          ) {
+            extraCues.push(
+              language === "th"
+                ? "ระยะฟื้นฟูหลังผ่าตัด: ขยับช้าๆ เบาๆ เฉพาะช่วงที่สบายตามคำแนะนำ"
+                : "Post-op recovery: move slowly within your comfortable advised range."
+            );
+          }
+          return (
+            <div
+              data-testid="exercise-rom-comfort-cue"
+              className="rounded-xl border-2 border-[#0F766E] bg-[#F0FDFA] px-4 py-3.5 space-y-1.5"
+            >
+              <p className="text-[1em] font-semibold leading-[1.55] text-[#115E59] break-words">
+                {language === "th"
+                  ? "ขยับเท่าที่ไหวโดยไม่เจ็บ — ตึงกล้ามเนื้อเบาๆ ทำต่อได้ แต่หากเจ็บแปล๊บหรือเสียวในข้อให้ลดระยะลง"
+                  : "Move within your comfortable, pain-free range — mild muscle effort is fine; ease off if you feel sharp joint pain."}
+              </p>
+              {extraCues.map((cue, cueIdx) => (
+                <p
+                  key={cueIdx}
+                  className="text-[0.95em] font-bold leading-[1.5] text-[#78350F] break-words"
+                >
+                  {cue}
+                </p>
+              ))}
+            </div>
+          );
+        })()}
 
         {/* Numbered Step-by-Step Instructions */}
         <div className="space-y-3">
