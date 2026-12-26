@@ -15,13 +15,16 @@ import {
   resolveBaselineWithDefaults,
   type AffectedSide,
   type AssessmentPriority,
+  type BodyPosition,
   type ClinicalZoneFinding,
   type DeformityType,
+  type ExerciseEquipment,
   type ExerciseTier,
   type FindingSeverity,
   type MuscleTightnessLevel,
   type PTAbsoluteOrders,
   type PTBaselineAssessment,
+  type PainfulRomRange,
 } from "@knee-oa/core-engine";
 import { getConditionPlugin } from "@knee-oa/body-chart";
 import {
@@ -47,6 +50,7 @@ import {
   type MmtFieldKey,
   type PhysicalExamValidationErrors,
 } from "./PhysicalExamSection";
+import { RomRangeEquipmentSection } from "./RomRangeEquipmentSection";
 import {
   SafetyCeilingSection,
   type ExamExtraDraft,
@@ -249,6 +253,16 @@ export function AssessmentModule({
     React.useState<AssessmentPriority | null>(null);
   const [movementPreference, setMovementPreference] =
     React.useState<MovementPreference | null>(null);
+  const [painfulRanges, setPainfulRanges] = React.useState<PainfulRomRange[]>(
+    []
+  );
+  const [painFreeFlexInput, setPainFreeFlexInput] = React.useState<string>("");
+  const [availableEquipment, setAvailableEquipment] = React.useState<
+    ExerciseEquipment[] | null
+  >(null);
+  const [positionRestrictions, setPositionRestrictions] = React.useState<
+    BodyPosition[]
+  >([]);
   const [ptAbsolute, setPtAbsolute] = React.useState<PTAbsoluteOrders>({});
 
   const [maxAllowedTier, setMaxAllowedTier] =
@@ -366,6 +380,28 @@ export function AssessmentModule({
           setPrimaryPriority(baseline?.pt_primary_priority ?? null);
           setSecondaryPriority(baseline?.pt_secondary_priority ?? null);
           setMovementPreference(baseline?.pt_movement_preference ?? null);
+          setPainfulRanges(
+            Array.isArray(baseline?.pt_painful_ranges)
+              ? [...baseline.pt_painful_ranges]
+              : []
+          );
+          setPainFreeFlexInput(
+            baseline?.pt_pain_free_flex_max_deg !== undefined &&
+              baseline?.pt_pain_free_flex_max_deg !== null
+              ? String(baseline.pt_pain_free_flex_max_deg)
+              : ""
+          );
+          setAvailableEquipment(
+            Array.isArray(baseline?.pt_available_equipment) &&
+              baseline.pt_available_equipment.length > 0
+              ? [...baseline.pt_available_equipment]
+              : null
+          );
+          setPositionRestrictions(
+            Array.isArray(baseline?.pt_position_restrictions)
+              ? [...baseline.pt_position_restrictions]
+              : []
+          );
           setPtAbsolute(baseline?.pt_absolute ?? {});
 
           setMaxAllowedTier(baseline?.max_allowed_tier ?? null);
@@ -405,6 +441,10 @@ export function AssessmentModule({
     () => parseOptionalBoundedNumber(promFlexInput, 0, 150, language),
     [promFlexInput, language]
   );
+  const painFreeFlexParsed = React.useMemo(
+    () => parseOptionalBoundedNumber(painFreeFlexInput, 0, 145, language),
+    [painFreeFlexInput, language]
+  );
 
   const examErrors: PhysicalExamValidationErrors = React.useMemo(
     () => ({
@@ -427,6 +467,7 @@ export function AssessmentModule({
   const hasValidationErrors = Boolean(
     examErrors.arom ||
       examErrors.prom ||
+      painFreeFlexParsed.error ||
       Object.keys(vitalErrors).length > 0 ||
       structuralError
   );
@@ -462,6 +503,12 @@ export function AssessmentModule({
       pt_primary_priority: primaryPriority,
       pt_secondary_priority: secondaryPriority,
       pt_movement_preference: movementPreference,
+      pt_painful_ranges: painfulRanges,
+      pt_pain_free_flex_max_deg: painFreeFlexParsed.error
+        ? null
+        : (painFreeFlexParsed.value ?? null),
+      pt_available_equipment: availableEquipment,
+      pt_position_restrictions: positionRestrictions,
       pt_absolute: cleanPtAbsoluteForSave(ptAbsolute) ?? null,
       max_allowed_tier: maxAllowedTier,
       pt_body_chart_findings: findings,
@@ -484,6 +531,10 @@ export function AssessmentModule({
       primaryPriority,
       secondaryPriority,
       movementPreference,
+      painfulRanges,
+      painFreeFlexParsed,
+      availableEquipment,
+      positionRestrictions,
       ptAbsolute,
       maxAllowedTier,
       findings,
@@ -521,6 +572,14 @@ export function AssessmentModule({
       pt_exam_extra: nextExtra,
       tier_rationale: tierRationale.trim(),
       clinical_notes: clinicalNotes.trim(),
+      pt_painful_ranges: [...painfulRanges],
+      pt_pain_free_flex_max_deg:
+        painFreeFlexParsed.value !== undefined ? painFreeFlexParsed.value : null,
+      pt_available_equipment:
+        availableEquipment && availableEquipment.length > 0
+          ? [...availableEquipment]
+          : null,
+      pt_position_restrictions: [...positionRestrictions],
     };
 
     if (affectedSide !== null) payload.affected_side = affectedSide;
@@ -912,6 +971,19 @@ export function AssessmentModule({
             onChangePromFlex={setPromFlexInput}
             onChangeMuscleTight={setMuscleTight}
             onChangeFuncPainStairs={setFuncPainStairs}
+          />
+
+          <RomRangeEquipmentSection
+            painfulRanges={painfulRanges}
+            painFreeFlexInput={painFreeFlexInput}
+            painFreeFlexError={painFreeFlexParsed.error}
+            availableEquipment={availableEquipment}
+            positionRestrictions={positionRestrictions}
+            language={language}
+            onChangePainfulRanges={setPainfulRanges}
+            onChangePainFreeFlex={setPainFreeFlexInput}
+            onChangeAvailableEquipment={setAvailableEquipment}
+            onChangePositionRestrictions={setPositionRestrictions}
           />
 
           <AssessmentHistoryPanel

@@ -653,5 +653,43 @@ describe("AssessmentModule", () => {
       ])
     );
   });
+
+  it("saves painful ROM ranges, pain-free flexion cap, household equipment preset, and position restrictions cleanly", async () => {
+    const repo = createTestRepo();
+    renderAssessment(repo, {
+      activePatientId: "pat_somchai_01",
+      language: "th",
+    });
+
+    await waitFor(() => {
+      expect(
+        screen.getByTestId("rom-range-equipment-section")
+      ).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByTestId("rom-range-chip-inner_range"));
+    fireEvent.click(screen.getByTestId("rom-range-chip-deep_flexion"));
+    fireEvent.change(document.getElementById("input-pain-free-flex-max")!, {
+      target: { value: "65" },
+    });
+    fireEvent.click(screen.getByTestId("equipment-preset-home"));
+    fireEvent.click(screen.getByTestId("position-restrict-chip-prone"));
+
+    fireEvent.click(document.getElementById("btn-save-baseline")!);
+    await waitFor(() => {
+      expect(screen.getByTestId("save-confirmation-banner")).toBeInTheDocument();
+    });
+
+    const saved = await repo.getPTBaseline("pat_somchai_01");
+    expect(saved?.pt_painful_ranges).toEqual(["inner_range", "deep_flexion"]);
+    expect(saved?.pt_pain_free_flex_max_deg).toBe(65);
+    expect(saved?.pt_available_equipment).toEqual([
+      "none",
+      "chair",
+      "wall",
+      "towel_pillow",
+    ]);
+    expect(saved?.pt_position_restrictions).toEqual(["prone"]);
+  });
 });
 

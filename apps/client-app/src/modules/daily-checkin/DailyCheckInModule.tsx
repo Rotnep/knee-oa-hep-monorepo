@@ -4,6 +4,7 @@ import { getConditionPlugin, type ConditionPlugin } from "@knee-oa/body-chart";
 import type {
   KneeZone,
   PainZonesBySide,
+  PainfulRomRange,
   SymptomQuality,
 } from "@knee-oa/core-engine";
 import {
@@ -95,6 +96,9 @@ export function DailyCheckInModule({
   const [symptomQualities, setSymptomQualities] = React.useState<
     SymptomQuality[]
   >([]);
+  const [painfulRomRanges, setPainfulRomRanges] = React.useState<
+    PainfulRomRange[]
+  >([]);
   const [dailyNote, setDailyNote] = React.useState<string>("");
 
   const [isSubmitting, setIsSubmitting] = React.useState<boolean>(false);
@@ -119,6 +123,7 @@ export function DailyCheckInModule({
         setNoPainSelected(false);
         setNprs(0);
         setSymptomQualities([]);
+        setPainfulRomRanges([]);
         setDailyNote("");
         return;
       }
@@ -147,6 +152,9 @@ export function DailyCheckInModule({
           : 0
       );
       setSymptomQualities([...c.symptom_qualities]);
+      setPainfulRomRanges(
+        Array.isArray(c.painful_rom_ranges) ? [...c.painful_rom_ranges] : []
+      );
       setDailyNote(c.daily_note ?? "");
     },
     []
@@ -290,6 +298,15 @@ export function DailyCheckInModule({
     );
   };
 
+  const handleTogglePainfulRomRange = (range: PainfulRomRange): void => {
+    markDirty();
+    setPainfulRomRanges((prev) =>
+      prev.includes(range)
+        ? prev.filter((item) => item !== range)
+        : [...prev, range]
+    );
+  };
+
   const handleChangeDailyNote = (value: string): void => {
     markDirty();
     setDailyNote(value);
@@ -399,6 +416,9 @@ export function DailyCheckInModule({
                 right: [...painZonesBySide.right],
               },
             }
+          : {}),
+        ...(painfulRomRanges.length > 0
+          ? { painful_rom_ranges: [...painfulRomRanges] }
           : {}),
         nprs,
         symptom_qualities: symptomQualities,
@@ -565,9 +585,11 @@ export function DailyCheckInModule({
           language={language}
           nprs={nprs}
           symptomQualities={symptomQualities}
+          painfulRomRanges={painfulRomRanges}
           dailyNote={dailyNote}
           onChangeNprs={handleChangeNprs}
           onToggleSymptomQuality={handleToggleSymptomQuality}
+          onTogglePainfulRomRange={handleTogglePainfulRomRange}
           onChangeDailyNote={handleChangeDailyNote}
         />
       )}
@@ -585,6 +607,7 @@ export function DailyCheckInModule({
           noPainSelected={noPainSelected}
           nprs={nprs}
           symptomQualities={symptomQualities}
+          painfulRomRanges={painfulRomRanges}
           dailyNote={dailyNote}
           onJumpToStep={handleJumpToStep}
         />

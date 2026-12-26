@@ -738,4 +738,63 @@ describe("DailyCheckInModule", () => {
       left: ["posterior"],
     });
   });
+
+  it("lets older adults pick optional movement-range pain in plain Thai without jargon and persists painful_rom_ranges", async () => {
+    const repo = createTestRepo();
+    const patient = await repo.createPatient({
+      full_name_th: "คุณทดสอบ ช่วงมุม",
+      full_name_en: "Range Test User",
+      age: 66,
+    });
+    await repo.savePTBaseline({
+      patient_id: patient.patient_id,
+      max_allowed_tier: 3,
+      pt_mmt_quad: 3.5,
+      pt_arom_flex: 115,
+      pt_prom_flex: 120,
+    });
+
+    const { container, onNavigate } = renderWizard(repo, {
+      activePatientId: patient.patient_id,
+      language: "th",
+    });
+
+    await screen.findByTestId("wizard-step-1");
+    fireEvent.click(container.querySelector("#btn-fever-no") as HTMLElement);
+    fireEvent.click(container.querySelector("#btn-night-pain-no") as HTMLElement);
+    fireEvent.click(container.querySelector("#btn-swelling-no") as HTMLElement);
+    fireEvent.click(container.querySelector("#btn-wizard-next") as HTMLElement);
+
+    await screen.findByTestId("wizard-step-2");
+    fireEvent.click(
+      container.querySelector("#client-zone-svg-right-anterior") as Element
+    );
+    fireEvent.click(container.querySelector("#btn-wizard-next") as HTMLElement);
+
+    await screen.findByTestId("wizard-step-3");
+    const romSection = screen.getByTestId("step3-rom-pain-section");
+    expect(romSection.textContent ?? "").not.toMatch(/inner|outer|mid[- ]range|ROM/i);
+
+    fireEvent.click(container.querySelector("#btn-nprs-3") as HTMLElement);
+    fireEvent.click(screen.getByTestId("btn-rom-pain-inner_range"));
+    fireEvent.click(container.querySelector("#btn-wizard-next") as HTMLElement);
+
+    await screen.findByTestId("wizard-step-4");
+    expect(screen.getByTestId("review-rom-pain-row")).toHaveTextContent(
+      "ตอนเหยียดเข่าใกล้ตรงสุด"
+    );
+
+    fireEvent.click(container.querySelector("#btn-submit-checkin") as HTMLElement);
+    await waitFor(() => {
+      expect(onNavigate).toHaveBeenCalledWith("hep-plan");
+    });
+
+    const saved = await repo.getTodayLog(patient.patient_id, getLocalDateString());
+    expect(saved?.checkin.painful_rom_ranges).toEqual(["inner_range"]);
+    expect(
+      saved?.inference.recommended_exercises.every(
+        (ex) => ex.muscle_work_range !== "inner_range"
+      )
+    ).toBe(true);
+  });
 });

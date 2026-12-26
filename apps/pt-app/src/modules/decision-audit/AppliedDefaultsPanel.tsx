@@ -4,10 +4,13 @@ import type { ClientDailyCheckIn, InferenceResult } from "@knee-oa/core-engine";
 import { t, type Language } from "@knee-oa/ui-tokens";
 import {
   formatAssessmentPriority,
+  formatBodyPosition,
   formatDeformity,
+  formatExerciseEquipment,
   formatLldType,
   formatMovementRestriction,
   formatNullableMmtGrade,
+  formatPainfulRomRange,
   formatPostOpPhase,
   formatSurgicalProcedure,
   formatUnmeasuredFieldLabel,
@@ -241,6 +244,63 @@ export function AppliedDefaultsPanel({
         : language === "th"
           ? "ไม่มีคำสั่งเพิ่มเติม"
           : "None",
+    },
+    {
+      key: "rom_ranges",
+      label:
+        language === "th"
+          ? "ช่วงมุมข้อที่กระตุ้นปวด"
+          : "Painful ROM & Flexion Cap",
+      value: (() => {
+        const mergedRanges = Array.from(
+          new Set([
+            ...(resolved.pt_painful_ranges ?? []),
+            ...(checkIn?.painful_rom_ranges ?? []),
+          ])
+        );
+        const parts: string[] = [];
+        if (mergedRanges.length > 0) {
+          parts.push(
+            mergedRanges
+              .map((r) => formatPainfulRomRange(r, language))
+              .join(", ")
+          );
+        }
+        if (resolved.pt_pain_free_flex_max_deg != null) {
+          parts.push(
+            language === "th"
+              ? `งอเข่าไม่เกิน ${resolved.pt_pain_free_flex_max_deg}°`
+              : `Max flex ${resolved.pt_pain_free_flex_max_deg}°`
+          );
+        }
+        return parts.length > 0 ? parts.join(" · ") : notRecorded;
+      })(),
+    },
+    {
+      key: "equipment",
+      label:
+        language === "th" ? "อุปกรณ์ที่ใช้ฝึกที่บ้าน" : "Home Equipment Profile",
+      value:
+        resolved.pt_available_equipment &&
+        resolved.pt_available_equipment.length > 0
+          ? resolved.pt_available_equipment
+              .map((eq) => formatExerciseEquipment(eq, language))
+              .join(", ")
+          : language === "th"
+            ? "ไม่จำกัด (เน้นไม่ใช้อุปกรณ์ก่อน)"
+            : "Unrestricted (Bodyweight-First)",
+    },
+    {
+      key: "positions",
+      label:
+        language === "th" ? "ข้อจำกัดท่าทางร่างกาย" : "Position Restrictions",
+      value:
+        resolved.pt_position_restrictions &&
+        resolved.pt_position_restrictions.length > 0
+          ? resolved.pt_position_restrictions
+              .map((pos) => formatBodyPosition(pos, language))
+              .join(", ")
+          : notRecorded,
     },
   ];
 

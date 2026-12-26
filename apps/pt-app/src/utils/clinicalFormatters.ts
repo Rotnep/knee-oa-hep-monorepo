@@ -1,13 +1,18 @@
 import type {
   AppliedDefault,
   AssessmentPriority,
+  BodyPosition,
   DecisionPathStep,
   DeformityType,
+  ExerciseEquipment,
   ExerciseTargetMuscle,
+  JointLoadLevel,
   KineticChain,
   LldType,
   MovementRestriction,
   MovementType,
+  MuscleWorkRange,
+  PainfulRomRange,
   PostOpPhase,
   SafetyStatus,
   SurgicalProcedure,
@@ -853,4 +858,106 @@ export function formatDecisionStepForClinician(
         : `Above ${formattedThr} threshold — cleared for higher-capacity criteria.`;
 
   return { findingLine, interpretationLine };
+}
+
+export function formatMuscleWorkRange(
+  range: MuscleWorkRange | null | undefined,
+  language: Language
+): string {
+  switch (range) {
+    case "isometric":
+      return language === "th" ? "เกร็งค้าง" : "Isometric";
+    case "outer_range":
+      return language === "th" ? "ช่วงยืดยาว" : "Outer Range";
+    case "mid_range":
+      return language === "th" ? "ช่วงกลาง" : "Mid Range";
+    case "inner_range":
+      return language === "th" ? "ช่วงเหยียดใกล้สุด" : "Inner Range";
+    case "full_range":
+      return language === "th" ? "เต็มช่วง" : "Full Range";
+    default:
+      return language === "th" ? "ไม่ระบุช่วงมุม" : "Unspecified";
+  }
+}
+
+export function formatPainfulRomRange(
+  range: PainfulRomRange | null | undefined,
+  language: Language
+): string {
+  switch (range) {
+    case "inner_range":
+      return language === "th"
+        ? "ช่วงเหยียดใกล้สุด (0°–30°)"
+        : "Inner Range (0°–30°)";
+    case "mid_range":
+      return language === "th"
+        ? "ช่วงกลาง (30°–70°)"
+        : "Mid Range (30°–70°)";
+    case "outer_range":
+      return language === "th" ? "ช่วงยืดยาวสุด" : "Outer Range (End Stretch)";
+    case "deep_flexion":
+      return language === "th"
+        ? "ช่วงงอเข่าลึก (>90°)"
+        : "Deep Flexion (>90°)";
+    default:
+      return language === "th" ? "ไม่ได้ระบุ" : "Not specified";
+  }
+}
+
+export function formatExerciseEquipment(
+  eq: ExerciseEquipment | null | undefined,
+  language: Language
+): string {
+  switch (eq) {
+    case "none":
+      return language === "th" ? "ไม่ใช้อุปกรณ์" : "Bodyweight";
+    case "chair":
+      return language === "th" ? "เก้าอี้" : "Chair";
+    case "wall":
+      return language === "th" ? "กำแพง" : "Wall";
+    case "towel_pillow":
+      return language === "th" ? "ผ้าขนหนู/หมอน" : "Towel or Pillow";
+    case "step":
+      return language === "th" ? "แท่นก้าว" : "Low Step";
+    case "band":
+      return language === "th" ? "ยางยืด" : "Resistance Band";
+    default:
+      return language === "th" ? "ไม่ระบุอุปกรณ์" : "Unspecified";
+  }
+}
+
+export function formatBodyPosition(
+  pos: BodyPosition | null | undefined,
+  language: Language
+): string {
+  switch (pos) {
+    case "supine":
+      return language === "th" ? "ท่านอนหงาย" : "Supine";
+    case "side_lying":
+      return language === "th" ? "ท่านอนตะแคง" : "Side-Lying";
+    case "prone":
+      return language === "th" ? "ท่านอนคว่ำ" : "Prone";
+    case "seated":
+      return language === "th" ? "ท่านั่ง" : "Seated";
+    case "standing":
+      return language === "th" ? "ท่ายืน" : "Standing";
+    default:
+      return language === "th" ? "ไม่ระบุท่าทาง" : "Unspecified";
+  }
+}
+
+export function formatPfjLoad(
+  load: JointLoadLevel | null | undefined,
+  language: Language
+): string {
+  switch (load) {
+    case "low":
+      return language === "th" ? "แรงกดสะบ้าต่ำ" : "Low PFJ Load";
+    case "moderate":
+      return language === "th" ? "แรงกดสะบ้าปานกลาง" : "Moderate PFJ Load";
+    case "high":
+      return language === "th" ? "แรงกดสะบ้าสูง" : "High PFJ Load";
+    default:
+      return language === "th" ? "ไม่ระบุ" : "Unspecified";
+  }
 }

@@ -43,6 +43,23 @@ function enrichExercise(rawExercise) {
     clinical_priorities: Array.isArray(rawExercise.clinical_priorities)
       ? [...rawExercise.clinical_priorities]
       : [],
+    muscle_work_range: rawExercise.muscle_work_range ?? "mid_range",
+    knee_flexion_arc_deg:
+      Array.isArray(rawExercise.knee_flexion_arc_deg) &&
+      rawExercise.knee_flexion_arc_deg.length === 2
+        ? [rawExercise.knee_flexion_arc_deg[0], rawExercise.knee_flexion_arc_deg[1]]
+        : [0, 45],
+    equipment: rawExercise.equipment ?? "none",
+    body_position: rawExercise.body_position ?? "supine",
+    contraction_type: rawExercise.contraction_type ?? "concentric",
+    pfj_load: rawExercise.pfj_load ?? "low",
+    wb_load: rawExercise.wb_load ?? "unloaded",
+    ...(Array.isArray(rawExercise.progression_to)
+      ? { progression_to: [...rawExercise.progression_to] }
+      : {}),
+    ...(Array.isArray(rawExercise.regression_to)
+      ? { regression_to: [...rawExercise.regression_to] }
+      : {}),
     image_url: rawExercise.image_url ?? "",
     image_alt_th: rawExercise.image_alt_th ?? rawExercise.name_th ?? "",
     image_alt_en: rawExercise.image_alt_en ?? rawExercise.name_en ?? "",
@@ -61,10 +78,381 @@ function cloneExercise(ex) {
     ...ex,
     target_muscles: [...ex.target_muscles],
     clinical_priorities: [...ex.clinical_priorities],
+    knee_flexion_arc_deg: [ex.knee_flexion_arc_deg[0], ex.knee_flexion_arc_deg[1]],
+    ...(ex.progression_to ? { progression_to: [...ex.progression_to] } : {}),
+    ...(ex.regression_to ? { regression_to: [...ex.regression_to] } : {}),
     steps_th: [...ex.steps_th],
     steps_en: [...ex.steps_en],
     dosage_badges: { ...ex.dosage_badges },
   };
+}
+
+const ROM_RANGE_LABEL_TH = {
+  isometric: "เกร็งค้าง",
+  outer_range: "ช่วงยืดยาว",
+  mid_range: "ช่วงกลาง",
+  inner_range: "ช่วงเหยียดใกล้สุด",
+  full_range: "เต็มช่วงการเคลื่อนไหว",
+  deep_flexion: "ช่วงงอเข่าลึก (>90°)",
+};
+
+const ROM_RANGE_LABEL_EN = {
+  isometric: "isometric hold",
+  outer_range: "outer range",
+  mid_range: "mid-range",
+  inner_range: "inner range",
+  full_range: "full range",
+  deep_flexion: "deep flexion (>90°)",
+};
+
+const EQUIPMENT_LABEL_TH = {
+  none: "ไม่ใช้อุปกรณ์",
+  chair: "เก้าอี้",
+  wall: "กำแพง",
+  towel_pillow: "ผ้าขนหนู/หมอน",
+  step: "แท่นก้าว",
+  band: "ยางยืด",
+};
+
+const EQUIPMENT_LABEL_EN = {
+  none: "bodyweight",
+  chair: "chair",
+  wall: "wall",
+  towel_pillow: "towel/pillow",
+  step: "low step",
+  band: "resistance band",
+};
+
+const POSITION_LABEL_TH = {
+  supine: "ท่านอนหงาย",
+  side_lying: "ท่านอนตะแคง",
+  prone: "ท่านอนคว่ำ",
+  seated: "ท่านั่ง",
+  standing: "ท่ายืน",
+};
+
+const POSITION_LABEL_EN = {
+  supine: "supine",
+  side_lying: "side-lying",
+  prone: "prone",
+  seated: "seated",
+  standing: "standing",
+};
+
+const MUSCLE_LABEL_TH = {
+  quadriceps: "หน้าขา",
+  hamstrings: "หลังขา",
+  hip_abductors: "สะโพกด้านข้าง",
+  hip_extensors: "สะโพกด้านหลัง",
+  calves: "น่อง",
+  mobility: "การเคลื่อนไหวข้อ",
+  balance: "การทรงตัว",
+};
+
+const MUSCLE_LABEL_EN = {
+  quadriceps: "quadriceps",
+  hamstrings: "hamstrings",
+  hip_abductors: "hip abductors",
+  hip_extensors: "hip extensors",
+  calves: "calves",
+  mobility: "mobility",
+  balance: "balance",
+};
+
+const HOME_EQUIPMENT_SET = new Set(["none", "chair", "wall", "towel_pillow"]);
+const VALID_PAINFUL_RANGE_SET = new Set([
+  "outer_range",
+  "mid_range",
+  "inner_range",
+  "deep_flexion",
+]);
+
+function rankTargetMuscles(resolved) {
+  const scores = new Map();
+  const addScore = (muscle, pts) => {
+    scores.set(muscle, (scores.get(muscle) ?? 0) + pts);
+  };
+
+  const mmtPairs = [
+    ["quadriceps", resolved.pt_mmt_quad],
+    ["hamstrings", resolved.pt_mmt_hamstring],
+    ["hip_abductors", resolved.pt_mmt_hip_abd],
+    ["hip_extensors", resolved.pt_mmt_hip_ext],
+    ["calves", resolved.pt_mmt_calf],
+  ];
+  for (const [muscle, grade] of mmtPairs) {
+    if (grade !== null && grade !== undefined) {
+      if (grade <= 3.5) addScore(muscle, 4);
+      else if (grade <= 4.0) addScore(muscle, 2);
+    }
+  }
+
+  const priorityToMuscles = (priority, pts) => {
+    if (priority === "quad_strength") addScore("quadriceps", pts);
+    else if (priority === "hip_hamstring_strength") {
+      addScore("hip_abductors", pts);
+      addScore("hip_extensors", pts);
+      addScore("hamstrings", pts);
+    } else if (priority === "rom_mobility") addScore("mobility", pts);
+    else if (priority === "balance_stability") addScore("balance", pts);
+    else if (priority === "functional_ckc") {
+      addScore("quadriceps", pts);
+      addScore("hip_extensors", pts);
+    }
+  };
+  if (resolved.pt_primary_priority) {
+    priorityToMuscles(resolved.pt_primary_priority, 3);
+  }
+  if (resolved.pt_secondary_priority) {
+    priorityToMuscles(resolved.pt_secondary_priority, 1);
+  }
+
+  return Array.from(scores.entries())
+    .sort((a, b) => b[1] - a[1])
+    .map(([muscle]) => muscle);
+}
+
+function buildPrescriptionProfile(resolved, checkIn, effectiveMaxTier) {
+  const clientRanges = Array.isArray(checkIn?.painful_rom_ranges)
+    ? checkIn.painful_rom_ranges.filter((r) => VALID_PAINFUL_RANGE_SET.has(r))
+    : [];
+  const avoidedRomRanges = Array.from(
+    new Set([...(resolved.pt_painful_ranges ?? []), ...clientRanges])
+  );
+
+  let maxSafeFlexionDeg =
+    resolved.pt_pain_free_flex_max_deg !== null &&
+    resolved.pt_pain_free_flex_max_deg !== undefined
+      ? resolved.pt_pain_free_flex_max_deg
+      : null;
+  if (avoidedRomRanges.includes("deep_flexion")) {
+    maxSafeFlexionDeg =
+      maxSafeFlexionDeg !== null ? Math.min(maxSafeFlexionDeg, 80) : 80;
+  }
+
+  const allowedEquipment =
+    Array.isArray(resolved.pt_available_equipment) &&
+    resolved.pt_available_equipment.length > 0
+      ? [...resolved.pt_available_equipment]
+      : null;
+  const avoidedPositions = Array.isArray(resolved.pt_position_restrictions)
+    ? [...resolved.pt_position_restrictions]
+    : [];
+
+  const targetMusclesRanked = rankTargetMuscles(resolved);
+
+  const summaryPartsTh = [];
+  const summaryPartsEn = [];
+  if (avoidedRomRanges.length > 0) {
+    summaryPartsTh.push(
+      `เลี่ยง${avoidedRomRanges.map((r) => ROM_RANGE_LABEL_TH[r] ?? r).join(", ")}`
+    );
+    summaryPartsEn.push(
+      `Avoiding ${avoidedRomRanges.map((r) => ROM_RANGE_LABEL_EN[r] ?? r).join(", ")}`
+    );
+  }
+  if (maxSafeFlexionDeg !== null) {
+    summaryPartsTh.push(`จำกัดมุมงอเข่าไม่เกิน ${maxSafeFlexionDeg}°`);
+    summaryPartsEn.push(`Max knee flexion ${maxSafeFlexionDeg}°`);
+  }
+  if (allowedEquipment !== null) {
+    summaryPartsTh.push(
+      `อุปกรณ์ที่มี: ${allowedEquipment.map((eq) => EQUIPMENT_LABEL_TH[eq] ?? eq).join(", ")}`
+    );
+    summaryPartsEn.push(
+      `Equipment: ${allowedEquipment.map((eq) => EQUIPMENT_LABEL_EN[eq] ?? eq).join(", ")}`
+    );
+  }
+  if (avoidedPositions.length > 0) {
+    summaryPartsTh.push(
+      `เลี่ยง${avoidedPositions.map((p) => POSITION_LABEL_TH[p] ?? p).join(", ")}`
+    );
+    summaryPartsEn.push(
+      `Avoiding ${avoidedPositions.map((p) => POSITION_LABEL_EN[p] ?? p).join(", ")}`
+    );
+  }
+
+  return {
+    effective_max_tier: effectiveMaxTier,
+    avoided_rom_ranges: avoidedRomRanges,
+    max_safe_flexion_deg: maxSafeFlexionDeg,
+    allowed_equipment: allowedEquipment,
+    avoided_positions: avoidedPositions,
+    target_muscles_ranked: targetMusclesRanked,
+    bodyweight_priority: true,
+    adapted_by_constraints: false,
+    summary_th:
+      summaryPartsTh.length > 0
+        ? summaryPartsTh.join(" · ")
+        : "ไม่มีข้อจำกัดช่วงมุมข้อ อุปกรณ์ หรือท่าทางเพิ่มเติม (เน้นท่าไม่ใช้อุปกรณ์ก่อน)",
+    summary_en:
+      summaryPartsEn.length > 0
+        ? summaryPartsEn.join(" · ")
+        : "No extra range, equipment, or position limits (bodyweight-first priority)",
+  };
+}
+
+function hasActiveProfileConstraints(profile) {
+  return (
+    profile.avoided_rom_ranges.length > 0 ||
+    profile.max_safe_flexion_deg !== null ||
+    profile.allowed_equipment !== null ||
+    profile.avoided_positions.length > 0
+  );
+}
+
+function passesRangeAndContextFilters(ex, profile) {
+  if (profile.avoided_rom_ranges.includes(ex.muscle_work_range)) {
+    return false;
+  }
+  if (
+    profile.avoided_rom_ranges.includes("deep_flexion") &&
+    ex.knee_flexion_arc_deg[1] > 80
+  ) {
+    return false;
+  }
+  if (
+    profile.max_safe_flexion_deg !== null &&
+    ex.knee_flexion_arc_deg[1] > profile.max_safe_flexion_deg
+  ) {
+    return false;
+  }
+  if (
+    profile.allowed_equipment !== null &&
+    !profile.allowed_equipment.includes(ex.equipment)
+  ) {
+    return false;
+  }
+  if (profile.avoided_positions.includes(ex.body_position)) {
+    return false;
+  }
+  return true;
+}
+
+function scoreLibraryCandidate(ex, ctx) {
+  let score = 0;
+
+  // Lineage bonus from any filtered-out primary exercises
+  for (const dropped of ctx.filteredOutPrimaries ?? []) {
+    if (
+      dropped.regression_to?.includes(ex.id) ||
+      dropped.progression_to?.includes(ex.id) ||
+      ex.regression_to?.includes(dropped.id) ||
+      ex.progression_to?.includes(dropped.id)
+    ) {
+      score += 6;
+    }
+    for (const m of dropped.target_muscles ?? []) {
+      if (ex.target_muscles.includes(m)) {
+        score += 5;
+      }
+    }
+  }
+
+  // Clinical priorities
+  if (
+    ctx.resolved.pt_primary_priority &&
+    ex.clinical_priorities.includes(ctx.resolved.pt_primary_priority)
+  ) {
+    score += 4;
+  }
+  if (
+    ctx.resolved.pt_secondary_priority &&
+    ex.clinical_priorities.includes(ctx.resolved.pt_secondary_priority)
+  ) {
+    score += 2;
+  }
+
+  // Weak MMT / ranked muscles match
+  const ranked = ctx.profile.target_muscles_ranked ?? [];
+  for (let i = 0; i < ranked.length; i += 1) {
+    if (ex.target_muscles.includes(ranked[i])) {
+      score += i === 0 ? 3 : 1;
+    }
+  }
+
+  // Bodyweight-first bonus
+  if (ex.equipment === "none") score += 3;
+  else if (HOME_EQUIPMENT_SET.has(ex.equipment)) score += 2;
+
+  // Anterior knee pain PFJ protection
+  if (ctx.hasAnteriorPain && ex.pfj_load === "low") {
+    score += 2;
+  }
+
+  // Muscle diversity vs already selected exercises
+  const hasNewMuscle = ex.target_muscles.some(
+    (m) => !ctx.selectedMuscles.has(m)
+  );
+  if (hasNewMuscle) score += 2;
+
+  // Slightly favor closer tier to effective max tier without exceeding it
+  if (ex.tier <= ctx.profile.effective_max_tier) {
+    score += ex.tier * 0.1;
+  }
+
+  return score;
+}
+
+function buildSelectionReason(ex, profile, origin, replacedEx) {
+  const rangeTh = ROM_RANGE_LABEL_TH[ex.muscle_work_range] ?? ex.muscle_work_range;
+  const rangeEn = ROM_RANGE_LABEL_EN[ex.muscle_work_range] ?? ex.muscle_work_range;
+  const equipTh =
+    ex.equipment === "none"
+      ? "ไม่ใช้อุปกรณ์"
+      : `ใช้${EQUIPMENT_LABEL_TH[ex.equipment] ?? ex.equipment}`;
+  const equipEn =
+    ex.equipment === "none"
+      ? "no equipment"
+      : `uses ${EQUIPMENT_LABEL_EN[ex.equipment] ?? ex.equipment}`;
+  const arcText = `${ex.knee_flexion_arc_deg[0]}°–${ex.knee_flexion_arc_deg[1]}°`;
+
+  if (origin === "pinned") {
+    return {
+      th: `ปักหมุดโดยนักกายภาพฯ (${rangeTh} · ${arcText} · ${equipTh})`,
+      en: `Pinned by PT (${rangeEn} · ${arcText} · ${equipEn})`,
+    };
+  }
+  if (origin === "replacement" && replacedEx) {
+    return {
+      th: `ปรับแทน "${replacedEx.name_th}" เพื่อให้พ้นช่วงมุมที่เจ็บ/เหมาะกับอุปกรณ์ (${rangeTh} · ${arcText} · ${equipTh})`,
+      en: `Adapted from "${replacedEx.name_en}" to respect range/equipment limits (${rangeEn} · ${arcText} · ${equipEn})`,
+    };
+  }
+  if (origin === "adapted") {
+    return {
+      th: `คัดเลือกจากคลังท่าให้เหมาะกับช่วงมุมข้อที่ปลอดภัยและอุปกรณ์ (${rangeTh} · ${arcText} · ${equipTh})`,
+      en: `Selected from library for pain-free range and available gear (${rangeEn} · ${arcText} · ${equipEn})`,
+    };
+  }
+  const hasAvoided = profile.avoided_rom_ranges.length > 0;
+  return {
+    th: hasAvoided
+      ? `ตรงกับแผนหลักและพ้นช่วงมุมข้อที่เจ็บ (${rangeTh} · ${arcText} · ${equipTh})`
+      : `ตรงกับแผนหลักทางคลินิก (${rangeTh} · ${arcText} · ${equipTh})`,
+    en: hasAvoided
+      ? `Matches core clinical plan and avoids painful range (${rangeEn} · ${arcText} · ${equipEn})`
+      : `Matches core clinical profile (${rangeEn} · ${arcText} · ${equipEn})`,
+  };
+}
+
+function computeEffectiveMaxTier(resolved, vitalSignsEval, acuteSwellingWarmth) {
+  let effectiveMaxTier = resolved.max_allowed_tier ?? 1;
+  if (acuteSwellingWarmth) {
+    effectiveMaxTier = Math.min(effectiveMaxTier, 1);
+  }
+  if (resolved.pt_surgical_history?.post_op_phase === "acute_early") {
+    effectiveMaxTier = Math.min(effectiveMaxTier, 1);
+  } else if (resolved.pt_surgical_history?.post_op_phase === "subacute") {
+    effectiveMaxTier = Math.min(effectiveMaxTier, 2);
+  }
+  if (vitalSignsEval.status === "caution") {
+    effectiveMaxTier = Math.min(effectiveMaxTier, 2);
+  }
+  if (resolved.pt_deformity_severity === "severe") {
+    effectiveMaxTier = Math.min(effectiveMaxTier, 2);
+  }
+  return effectiveMaxTier;
 }
 
 export function getAllExercises() {
@@ -79,6 +467,113 @@ export function getExerciseById(id) {
 
 export function getDecisionTreeModel() {
   return decisionTreeRaw;
+}
+
+export function getAlternativeExercises(exerciseId, baseline, checkIn) {
+  const sourceEx = EXERCISE_BY_ID.get(exerciseId);
+  if (!sourceEx) return [];
+
+  const { resolved } = resolveBaselineWithDefaults(baseline);
+  const mergedVitals =
+    normalizeVitalSigns(checkIn?.vital_signs) ??
+    normalizeVitalSigns(resolved.pt_vital_signs);
+  const vitalSignsEval = evaluateVitalSigns(mergedVitals);
+  const acuteSwellingWarmth = checkIn?.acute_swelling_warmth === true;
+  const effectiveMaxTier = computeEffectiveMaxTier(
+    resolved,
+    vitalSignsEval,
+    acuteSwellingWarmth
+  );
+  const profile = buildPrescriptionProfile(resolved, checkIn, effectiveMaxTier);
+  const abs = resolved.pt_absolute;
+  const excludedSet = new Set(abs?.excluded_exercise_ids ?? []);
+  const restriction = abs?.movement_restriction ?? "none";
+  const movementPref = resolved.pt_movement_preference ?? "auto";
+  const painZones = Array.isArray(checkIn?.pain_zones) ? checkIn.pain_zones : [];
+  const hasAnteriorPain = painZones.includes("anterior");
+
+  const candidates = [];
+  for (const rawEx of ENRICHED_EXERCISES) {
+    if (rawEx.id === sourceEx.id) continue;
+    if (excludedSet.has(rawEx.id)) continue;
+    if (rawEx.tier > effectiveMaxTier) continue;
+    if (acuteSwellingWarmth && rawEx.id === "ex_knee_heel_slide") continue;
+    if (
+      resolved.pt_deformity === "recurvatum" &&
+      rawEx.id === "ex_knee_terminal_ext_band"
+    ) {
+      continue;
+    }
+    if (
+      (resolved.pt_lld?.diff_cm ?? 0) >= 1.5 &&
+      (rawEx.id === "ex_ckc_step_up_low" ||
+        rawEx.id === "ex_ckc_split_squat_assisted")
+    ) {
+      continue;
+    }
+    if (!passesMovementFilter(rawEx, restriction, movementPref)) continue;
+    if (!passesRangeAndContextFilters(rawEx, profile)) continue;
+
+    const isRegression = Boolean(
+      sourceEx.regression_to?.includes(rawEx.id) ||
+        rawEx.progression_to?.includes(sourceEx.id)
+    );
+    const isProgression = Boolean(
+      sourceEx.progression_to?.includes(rawEx.id) ||
+        rawEx.regression_to?.includes(sourceEx.id)
+    );
+
+    const sharedMuscles = rawEx.target_muscles.filter((m) =>
+      sourceEx.target_muscles.includes(m)
+    );
+    let score = 0;
+    if (isRegression || isProgression) score += 6;
+    score += sharedMuscles.length * 5;
+    if (rawEx.equipment === "none") score += 3;
+    else if (HOME_EQUIPMENT_SET.has(rawEx.equipment)) score += 2;
+    if (rawEx.muscle_work_range !== sourceEx.muscle_work_range) score += 1;
+    if (hasAnteriorPain && rawEx.pfj_load === "low") score += 2;
+    if (rawEx.tier === sourceEx.tier) score += 1;
+
+    const rangeTh =
+      ROM_RANGE_LABEL_TH[rawEx.muscle_work_range] ?? rawEx.muscle_work_range;
+    const rangeEn =
+      ROM_RANGE_LABEL_EN[rawEx.muscle_work_range] ?? rawEx.muscle_work_range;
+    const equipTh = EQUIPMENT_LABEL_TH[rawEx.equipment] ?? rawEx.equipment;
+    const equipEn = EQUIPMENT_LABEL_EN[rawEx.equipment] ?? rawEx.equipment;
+    const sharedTh =
+      sharedMuscles.length > 0
+        ? `กล้ามเนื้อ${sharedMuscles.map((m) => MUSCLE_LABEL_TH[m] ?? m).join("/")}`
+        : "เสริมข้อเข่าโดยรวม";
+    const sharedEn =
+      sharedMuscles.length > 0
+        ? sharedMuscles.map((m) => MUSCLE_LABEL_EN[m] ?? m).join("/")
+        : "general knee support";
+    const arcText = `${rawEx.knee_flexion_arc_deg[0]}°–${rawEx.knee_flexion_arc_deg[1]}°`;
+    const relTh = isRegression
+      ? "ท่าเบาลง (ลดระดับ)"
+      : isProgression
+        ? "ท่าก้าวหน้าขึ้น"
+        : "ท่าทดแทนกลุ่มใกล้เคียง";
+    const relEn = isRegression
+      ? "Regression"
+      : isProgression
+        ? "Progression"
+        : "Alternative";
+
+    candidates.push({
+      exercise: cloneExercise(rawEx),
+      match_score: Math.round(score * 10) / 10,
+      is_progression: isProgression,
+      is_regression: isRegression,
+      reason_th: `${relTh} · ${sharedTh} · ${rangeTh} (${arcText}) · ${equipTh}`,
+      reason_en: `${relEn} · ${sharedEn} · ${rangeEn} (${arcText}) · ${equipEn}`,
+    });
+  }
+
+  return candidates
+    .sort((a, b) => b.match_score - a.match_score || a.exercise.tier - b.exercise.tier)
+    .slice(0, 5);
 }
 
 function passesMovementFilter(ex, restriction, movementPreference) {
@@ -339,21 +834,16 @@ export function evaluateKneeOAHEP(baseline, checkIn) {
   );
 
   // Compute active clinical safety ceiling (always <= ptMaxAllowedTier or Tier 1 if unset)
-  let effectiveMaxTier = ptMaxAllowedTier ?? 1;
-  if (acuteSwellingWarmth) {
-    effectiveMaxTier = Math.min(effectiveMaxTier, 1);
-  }
-  if (resolved.pt_surgical_history?.post_op_phase === "acute_early") {
-    effectiveMaxTier = Math.min(effectiveMaxTier, 1);
-  } else if (resolved.pt_surgical_history?.post_op_phase === "subacute") {
-    effectiveMaxTier = Math.min(effectiveMaxTier, 2);
-  }
-  if (vitalSignsEval.status === "caution") {
-    effectiveMaxTier = Math.min(effectiveMaxTier, 2);
-  }
-  if (resolved.pt_deformity_severity === "severe") {
-    effectiveMaxTier = Math.min(effectiveMaxTier, 2);
-  }
+  const effectiveMaxTier = computeEffectiveMaxTier(
+    resolved,
+    vitalSignsEval,
+    acuteSwellingWarmth
+  );
+  const prescriptionProfile = buildPrescriptionProfile(
+    resolved,
+    checkIn,
+    effectiveMaxTier
+  );
 
   // Non-locking clinical precautions
   const clinicalPrecautionsTh = [];
@@ -483,6 +973,7 @@ export function evaluateKneeOAHEP(baseline, checkIn) {
     uncapped_exercises: [],
     capped_out_exercises: [],
     recommended_exercises: [],
+    prescription_profile: prescriptionProfile,
     leaf_node_id: null,
     leaf_clinical_summary_en: null,
     leaf_clinical_summary_th: null,
@@ -687,16 +1178,30 @@ export function evaluateKneeOAHEP(baseline, checkIn) {
   const wasTierCapped = cappedOutExercises.length > 0;
 
   // =========================================================================
-  // STAGE 3: Ceiling, Movement Restriction, Priority & PT Absolute Orders
+  // STAGE 3: Ceiling, Movement Restriction, ROM/Equipment/Position & Tag Scoring
   // =========================================================================
 
   const movementPref = resolved.pt_movement_preference ?? "auto";
+  const painZones = Array.isArray(checkIn?.pain_zones) ? checkIn.pain_zones : [];
+  const hasAnteriorPain = painZones.includes("anterior");
   const selectedIds = new Set();
+  const selectedMuscles = new Set();
+  const filteredOutPrimaries = [];
   let recommendedExercises = [];
   let acuteSwellingRemovedPrimary = false;
   let restrictedOutAny = false;
+  let profileAdaptedAny = false;
 
-  const isEligible = (ex, respectPreference) => {
+  const attachReasonAndPush = (ex, origin, replacedEx) => {
+    const reason = buildSelectionReason(ex, prescriptionProfile, origin, replacedEx);
+    ex.selection_reason_th = reason.th;
+    ex.selection_reason_en = reason.en;
+    selectedIds.add(ex.id);
+    for (const m of ex.target_muscles ?? []) selectedMuscles.add(m);
+    recommendedExercises.push(applyCustomDosage(ex, customDosageMap[ex.id]));
+  };
+
+  const isEligible = (ex, respectPreference, respectProfile = true) => {
     if (excludedSet.has(ex.id)) {
       restrictedOutAny = true;
       return false;
@@ -724,6 +1229,10 @@ export function evaluateKneeOAHEP(baseline, checkIn) {
       restrictedOutAny = true;
       return false;
     }
+    if (respectProfile && !passesRangeAndContextFilters(ex, prescriptionProfile)) {
+      profileAdaptedAny = true;
+      return false;
+    }
     return true;
   };
 
@@ -734,8 +1243,7 @@ export function evaluateKneeOAHEP(baseline, checkIn) {
       const ex = getExerciseById(pid);
       if (!ex) continue;
       ex.pt_pinned = true;
-      selectedIds.add(ex.id);
-      recommendedExercises.push(applyCustomDosage(ex, customDosageMap[ex.id]));
+      attachReasonAndPush(ex, "pinned", null);
     }
   } else {
     // Include any PT-pinned exercises first (always honoring clinician direct choice)
@@ -744,23 +1252,41 @@ export function evaluateKneeOAHEP(baseline, checkIn) {
       const ex = getExerciseById(pid);
       if (!ex) continue;
       ex.pt_pinned = true;
-      selectedIds.add(ex.id);
-      recommendedExercises.push(applyCustomDosage(ex, customDosageMap[ex.id]));
+      attachReasonAndPush(ex, "pinned", null);
     }
 
-    // Add Decision Tree leaf exercises that pass ceiling & restrictions
+    // Add Decision Tree leaf exercises that pass ceiling, PT restrictions & ROM/equipment/position profile
     for (const ex of uncappedExercises) {
       if (selectedIds.has(ex.id)) continue;
-      if (!isEligible(ex, true)) continue;
-      selectedIds.add(ex.id);
-      recommendedExercises.push(applyCustomDosage(ex, customDosageMap[ex.id]));
+      if (!isEligible(ex, true, true)) {
+        if (!passesRangeAndContextFilters(ex, prescriptionProfile)) {
+          filteredOutPrimaries.push(ex);
+        } else if (ex.tier > effectiveMaxTier || excludedSet.has(ex.id)) {
+          filteredOutPrimaries.push(ex);
+        }
+        continue;
+      }
+      attachReasonAndPush(ex, "primary", null);
     }
 
-    // Fill 2–3 exercises from fallback / safe pool when capped, restricted, swelling-excluded, or pinned-blended
+    if (profileAdaptedAny) {
+      prescriptionProfile.adapted_by_constraints = true;
+      clinicalPrecautionsTh.push(
+        `ปรับแผนท่าออกกำลังกายอัตโนมัติตามช่วงมุมข้อ/อุปกรณ์/ท่าทาง: ${prescriptionProfile.summary_th}`
+      );
+      clinicalPrecautionsEn.push(
+        `Exercise plan adapted to range, equipment, or position limits: ${prescriptionProfile.summary_en}`
+      );
+    }
+
+    const activeConstraints = hasActiveProfileConstraints(prescriptionProfile);
+
+    // Fill 2–3 exercises from fallback / scored 36-exercise library when capped, restricted, swelling-excluded, profile-adapted, or pinned-blended
     if (
       wasTierCapped ||
       acuteSwellingRemovedPrimary ||
       restrictedOutAny ||
+      profileAdaptedAny ||
       pinnedIds.length > 0 ||
       recommendedExercises.length < 2
     ) {
@@ -769,61 +1295,73 @@ export function evaluateKneeOAHEP(baseline, checkIn) {
         Math.min(3, Math.max(2, uncappedExercises.length))
       );
 
-      for (const fallbackId of leafNode.fallback_exercise_ids ?? []) {
-        if (recommendedExercises.length >= targetCount) break;
-        const ex = getExerciseById(fallbackId);
-        if (!ex || selectedIds.has(ex.id)) continue;
-        if (!isEligible(ex, true)) continue;
-        selectedIds.add(ex.id);
-        recommendedExercises.push(applyCustomDosage(ex, customDosageMap[ex.id]));
-      }
-
-      // If strict preference ("isolated" or "compound") left < 2 exercises, search entire catalog sorted by priority match then tier
-      if (recommendedExercises.length < targetCount) {
-        const orderedPool = [...ENRICHED_EXERCISES].sort((a, b) => {
-          const aPri =
-            (resolved.pt_primary_priority &&
-            a.clinical_priorities.includes(resolved.pt_primary_priority)
-              ? 2
-              : 0) +
-            (resolved.pt_secondary_priority &&
-            a.clinical_priorities.includes(resolved.pt_secondary_priority)
-              ? 1
-              : 0);
-          const bPri =
-            (resolved.pt_primary_priority &&
-            b.clinical_priorities.includes(resolved.pt_primary_priority)
-              ? 2
-              : 0) +
-            (resolved.pt_secondary_priority &&
-            b.clinical_priorities.includes(resolved.pt_secondary_priority)
-              ? 1
-              : 0);
-          if (bPri !== aPri) return bPri - aPri;
-          return a.tier - b.tier;
-        });
-
-        for (const rawEx of orderedPool) {
+      // When ROM/equipment/position constraints adapted a primary, use full tag-based scoring first
+      // so regressions/bodyweight equivalents rank above generic fallbacks.
+      if (!profileAdaptedAny) {
+        for (const fallbackId of leafNode.fallback_exercise_ids ?? []) {
           if (recommendedExercises.length >= targetCount) break;
-          if (selectedIds.has(rawEx.id)) continue;
-          if (!isEligible(rawEx, true)) continue;
-          selectedIds.add(rawEx.id);
-          recommendedExercises.push(
-            applyCustomDosage(cloneExercise(rawEx), customDosageMap[rawEx.id])
-          );
+          const ex = getExerciseById(fallbackId);
+          if (!ex || selectedIds.has(ex.id)) continue;
+          if (!isEligible(ex, true, true)) continue;
+          attachReasonAndPush(ex, activeConstraints ? "adapted" : "primary", null);
         }
       }
 
-      // Ultimate fallback ignoring soft preference if hard restriction left < 1 exercise
+      if (recommendedExercises.length < targetCount) {
+        const remainingDropped = [...filteredOutPrimaries];
+        const safetyGuard = ENRICHED_EXERCISES.length;
+        for (let iter = 0; iter < safetyGuard && recommendedExercises.length < targetCount; iter += 1) {
+          const ctx = {
+            resolved,
+            profile: prescriptionProfile,
+            filteredOutPrimaries: remainingDropped,
+            hasAnteriorPain,
+            selectedMuscles,
+          };
+          const scored = ENRICHED_EXERCISES.filter(
+            (rawEx) => !selectedIds.has(rawEx.id) && isEligible(rawEx, true, true)
+          )
+            .map((rawEx) => ({
+              rawEx,
+              score: scoreLibraryCandidate(rawEx, ctx),
+            }))
+            .sort((a, b) => b.score - a.score || a.rawEx.tier - b.rawEx.tier);
+
+          if (scored.length === 0) break;
+          const best = scored[0].rawEx;
+          const matchedDropped = remainingDropped.find(
+            (d) =>
+              d.regression_to?.includes(best.id) ||
+              d.progression_to?.includes(best.id) ||
+              d.target_muscles?.some((m) => best.target_muscles.includes(m))
+          );
+          attachReasonAndPush(
+            cloneExercise(best),
+            matchedDropped && profileAdaptedAny ? "replacement" : activeConstraints ? "adapted" : "primary",
+            matchedDropped ?? null
+          );
+          if (matchedDropped) {
+            const idx = remainingDropped.indexOf(matchedDropped);
+            if (idx >= 0) remainingDropped.splice(idx, 1);
+          }
+        }
+      }
+
+      // Ultimate fallback ignoring soft preference (still respects hard profile if possible)
       if (recommendedExercises.length === 0) {
         for (const rawEx of ENRICHED_EXERCISES) {
           if (recommendedExercises.length >= 2) break;
           if (selectedIds.has(rawEx.id)) continue;
-          if (!isEligible(rawEx, false)) continue;
-          selectedIds.add(rawEx.id);
-          recommendedExercises.push(
-            applyCustomDosage(cloneExercise(rawEx), customDosageMap[rawEx.id])
-          );
+          if (!isEligible(rawEx, false, true)) continue;
+          attachReasonAndPush(cloneExercise(rawEx), "adapted", filteredOutPrimaries[0] ?? null);
+        }
+      }
+      if (recommendedExercises.length === 0) {
+        for (const rawEx of ENRICHED_EXERCISES) {
+          if (recommendedExercises.length >= 2) break;
+          if (selectedIds.has(rawEx.id)) continue;
+          if (!isEligible(rawEx, false, false)) continue;
+          attachReasonAndPush(cloneExercise(rawEx), "adapted", filteredOutPrimaries[0] ?? null);
         }
       }
     }
@@ -881,6 +1419,7 @@ export function evaluateKneeOAHEP(baseline, checkIn) {
     uncapped_exercises: uncappedExercises,
     capped_out_exercises: cappedOutExercises,
     recommended_exercises: recommendedExercises,
+    prescription_profile: prescriptionProfile,
     leaf_node_id: leafNode.node_id,
     leaf_clinical_summary_en: leafNode.clinical_summary_en,
     leaf_clinical_summary_th: leafNode.clinical_summary_th,

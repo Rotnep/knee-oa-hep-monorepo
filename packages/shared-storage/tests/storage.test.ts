@@ -846,4 +846,63 @@ describe("@knee-oa/shared-storage", () => {
 
     repo.dispose();
   });
+
+  it("round-trips ROM range, flexion cap, equipment, position restrictions, and client painful_rom_ranges in localAdapter", async () => {
+    const repo = createLocalDataRepository({
+      storageKey: makeUniqueKey("rom_roundtrip"),
+      enableDevBridge: false,
+    });
+
+    await repo.savePTBaseline({
+      patient_id: "pat_somchai_01",
+      max_allowed_tier: 3,
+      pt_mmt_quad: 4,
+      pt_arom_flex: 120,
+      pt_prom_flex: 125,
+      pt_painful_ranges: ["inner_range"],
+      pt_pain_free_flex_max_deg: 60,
+      pt_available_equipment: ["none", "chair", "wall", "towel_pillow"],
+      pt_position_restrictions: ["prone"],
+    });
+
+    const loaded = await repo.getPTBaseline("pat_somchai_01");
+    expect(loaded?.pt_painful_ranges).toEqual(["inner_range"]);
+    expect(loaded?.pt_pain_free_flex_max_deg).toBe(60);
+    expect(loaded?.pt_available_equipment).toEqual([
+      "none",
+      "chair",
+      "wall",
+      "towel_pillow",
+    ]);
+    expect(loaded?.pt_position_restrictions).toEqual(["prone"]);
+
+    const record = await repo.submitDailyCheckIn({
+      patient_id: "pat_somchai_01",
+      date: getLocalDateString(),
+      pain_zones: ["anterior"],
+      painful_rom_ranges: ["inner_range", "deep_flexion"],
+      nprs: 3,
+      symptom_qualities: ["dull"],
+      red_flag_fever: false,
+      red_flag_severe_night_pain: false,
+      acute_swelling_warmth: false,
+    });
+
+    expect(record.checkin.painful_rom_ranges).toEqual([
+      "inner_range",
+      "deep_flexion",
+    ]);
+    expect(record.inference.status).toBe("CLEARED");
+    expect(
+      record.inference.recommended_exercises.every(
+        (ex) =>
+          ex.muscle_work_range !== "inner_range" &&
+          ex.knee_flexion_arc_deg[1] <= 60 &&
+          ex.body_position !== "prone" &&
+          ["none", "chair", "wall", "towel_pillow"].includes(ex.equipment)
+      )
+    ).toBe(true);
+
+    repo.dispose();
+  });
 });

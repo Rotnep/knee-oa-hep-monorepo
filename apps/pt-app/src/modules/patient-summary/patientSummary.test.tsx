@@ -174,4 +174,81 @@ describe("PatientSummaryModule", () => {
 
     repo.dispose();
   });
+
+  it("displays prescription profile banner, explainable reasons, and executes 1-click exercise swap without raw enum keys", async () => {
+    const repo = createLocalDataRepository({
+      storageKey: `test_summary_swap_${Date.now()}_${Math.random()}`,
+      enableDevBridge: false,
+    });
+
+    await repo.savePTBaseline({
+      patient_id: "pat_somchai_01",
+      max_allowed_tier: 3,
+      pt_mmt_quad: 3.5,
+      pt_arom_flex: 115,
+      pt_prom_flex: 120,
+      pt_painful_ranges: ["inner_range"],
+      pt_pain_free_flex_max_deg: 75,
+      pt_available_equipment: ["none", "chair", "wall", "towel_pillow"],
+      pt_position_restrictions: ["prone"],
+    });
+
+    const { container } = render(
+      <DataRepositoryProvider repository={repo}>
+        <PatientSummaryModule
+          activePatientId="pat_somchai_01"
+          language="en"
+          onNavigate={vi.fn()}
+          onSelectPatient={vi.fn()}
+        />
+      </DataRepositoryProvider>
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByTestId("prescription-profile-banner")
+      ).toBeInTheDocument();
+    });
+
+    // Zero raw internal enum keys in user-facing summary text
+    const visibleText = container.textContent ?? "";
+    expect(visibleText).not.toMatch(
+      /inner_range|towel_pillow|pt_painful_ranges|deep_flexion|ex_knee_/
+    );
+    expect(screen.getByTestId("prescription-profile-banner").textContent ?? "").not.toMatch(
+      /[\u0E00-\u0E7F]/
+    );
+
+    // Find the first exercise card with a Swap button
+    const swapBtn = container.querySelector(
+      '[data-testid^="btn-swap-exercise-"]'
+    ) as HTMLButtonElement;
+    expect(swapBtn).not.toBeNull();
+    const oldExId = swapBtn
+      .getAttribute("data-testid")!
+      .replace("btn-swap-exercise-", "");
+
+    fireEvent.click(swapBtn);
+    const panel = await screen.findByTestId(
+      `swap-alternatives-panel-${oldExId}`
+    );
+    expect(panel.textContent ?? "").not.toMatch(/[\u0E00-\u0E7F]/);
+    const selectAltBtn = panel.querySelector(
+      '[data-testid^="btn-select-swap-"]'
+    ) as HTMLButtonElement;
+    expect(selectAltBtn).not.toBeNull();
+    const newExId = selectAltBtn
+      .getAttribute("data-testid")!
+      .split("-to-")[1];
+
+    fireEvent.click(selectAltBtn);
+
+    await waitFor(async () => {
+      const saved = await repo.getPTBaseline("pat_somchai_01");
+      expect(saved?.pt_absolute?.excluded_exercise_ids).toContain(oldExId);
+      expect(saved?.pt_absolute?.pinned_exercise_ids).toContain(newExId);
+    });
+
+    repo.dispose();
+  });
 });

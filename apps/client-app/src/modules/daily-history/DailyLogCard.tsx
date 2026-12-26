@@ -210,6 +210,44 @@ export function DailyLogCard({
           </div>
         )}
 
+        {checkin.painful_rom_ranges && checkin.painful_rom_ranges.length > 0 && (
+          <div className="text-[1em] leading-[1.55] break-words pl-7">
+            <span className="font-bold text-[#111827]">
+              {language === "th" ? "จังหวะที่ปวด: " : "Painful Movement: "}
+            </span>
+            <span className="text-[#111827]">
+              {checkin.painful_rom_ranges
+                .map((r) => {
+                  const labels: Record<string, { th: string; en: string }> = {
+                    inner_range: {
+                      th: "ตอนเหยียดเข่าใกล้ตรงสุด",
+                      en: "When nearly straightening",
+                    },
+                    mid_range: {
+                      th: "ตอนงอหรือเหยียดช่วงกลาง",
+                      en: "During mid-range bending",
+                    },
+                    outer_range: {
+                      th: "ตอนเหยียดตึงสุด",
+                      en: "When stretching fully",
+                    },
+                    deep_flexion: {
+                      th: "ตอนงอเข่ามาก",
+                      en: "During deep bending",
+                    },
+                  };
+                  const entry = labels[r];
+                  return entry
+                    ? language === "th"
+                      ? entry.th
+                      : entry.en
+                    : r;
+                })
+                .join(", ")}
+            </span>
+          </div>
+        )}
+
         {(() => {
           const dailyVitals = normalizeVitalSigns(checkin.vital_signs);
           if (!dailyVitals) return null;

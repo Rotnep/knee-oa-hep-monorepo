@@ -1,6 +1,11 @@
 import * as React from "react";
 import { AlertTriangle, Check, ShieldAlert } from "lucide-react";
-import { SYMPTOM_QUALITIES, type SymptomQuality } from "@knee-oa/core-engine";
+import {
+  PAINFUL_ROM_RANGES,
+  SYMPTOM_QUALITIES,
+  type PainfulRomRange,
+  type SymptomQuality,
+} from "@knee-oa/core-engine";
 import {
   SYMPTOM_QUALITY_LABELS,
   getPainLevelMeta,
@@ -8,13 +13,37 @@ import {
   type Language,
 } from "@knee-oa/ui-tokens";
 
+export const CLIENT_ROM_PAIN_LABELS: Record<
+  PainfulRomRange,
+  { th: string; en: string }
+> = {
+  inner_range: {
+    th: "ตอนเหยียดเข่าใกล้ตรงสุด",
+    en: "When nearly straightening the knee",
+  },
+  mid_range: {
+    th: "ตอนงอหรือเหยียดเข่าช่วงกลาง",
+    en: "During mid-range bending or straightening",
+  },
+  outer_range: {
+    th: "ตอนเหยียดตึงหรือยืดขาสุด",
+    en: "When stretching the leg out fully",
+  },
+  deep_flexion: {
+    th: "ตอนงอเข่ามาก (เช่น ลุกนั่งเก้าอี้เตี้ย)",
+    en: "When bending the knee deeply (e.g. low chair)",
+  },
+};
+
 export interface Step3PainAndSymptomsProps {
   language: Language;
   nprs: number;
   symptomQualities: SymptomQuality[];
+  painfulRomRanges?: PainfulRomRange[];
   dailyNote: string;
   onChangeNprs: (value: number) => void;
   onToggleSymptomQuality: (quality: SymptomQuality) => void;
+  onTogglePainfulRomRange?: (range: PainfulRomRange) => void;
   onChangeDailyNote: (value: string) => void;
 }
 
@@ -54,9 +83,11 @@ export function Step3PainAndSymptoms({
   language,
   nprs,
   symptomQualities,
+  painfulRomRanges = [],
   dailyNote,
   onChangeNprs,
   onToggleSymptomQuality,
+  onTogglePainfulRomRange,
   onChangeDailyNote,
 }: Step3PainAndSymptomsProps): React.JSX.Element {
   const activePainMeta = getPainLevelMeta(nprs);
@@ -65,6 +96,10 @@ export function Step3PainAndSymptoms({
   const selectedQualitySet = React.useMemo(
     () => new Set<SymptomQuality>(symptomQualities),
     [symptomQualities]
+  );
+  const selectedRangeSet = React.useMemo(
+    () => new Set<PainfulRomRange>(painfulRomRanges),
+    [painfulRomRanges]
   );
 
   const legendBands = [
@@ -314,6 +349,68 @@ export function Step3PainAndSymptoms({
           })}
         </div>
       </div>
+
+      {/* Optional Movement-Range Pain Check (Plain Warm Thai, Zero Jargon) */}
+      {onTogglePainfulRomRange && (
+        <div
+          data-testid="step3-rom-pain-section"
+          className="rounded-2xl border-2 border-[#D1D5DB] bg-white p-5 shadow-sm sm:p-6 flex flex-col gap-4"
+        >
+          <div className="space-y-1.5">
+            <h3 className="text-[1.15em] font-bold leading-[1.45] text-[#111827]">
+              {language === "th"
+                ? "จังหวะการขยับเข่าที่รู้สึกปวด (ไม่บังคับ)"
+                : "When Does Your Knee Hurt Most? (Optional)"}
+            </h3>
+            <p className="text-[1em] font-normal leading-[1.6] text-[#1F2937]">
+              {language === "th"
+                ? "หากมีจังหวะที่ขยับแล้วเจ็บหรือเสียว แตะเลือกได้ เพื่อให้ระบบจัดท่าที่ไม่ไปกระตุ้นอาการเจ็บ"
+                : "Select any movement range that causes pain so we can pick gentler alternatives."}
+            </p>
+          </div>
+
+          <div className="flex flex-col gap-3">
+            {PAINFUL_ROM_RANGES.map((range) => {
+              const selected = selectedRangeSet.has(range);
+              const label =
+                language === "th"
+                  ? CLIENT_ROM_PAIN_LABELS[range].th
+                  : CLIENT_ROM_PAIN_LABELS[range].en;
+
+              return (
+                <button
+                  key={range}
+                  id={`btn-rom-pain-${range}`}
+                  data-testid={`btn-rom-pain-${range}`}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => onTogglePainfulRomRange(range)}
+                  className={`min-h-[56px] w-full rounded-2xl px-5 py-4 text-left flex items-center justify-between gap-4 cursor-pointer text-[#111827] ${
+                    selected
+                      ? "border-[2.5px] border-[#92400E] bg-[#FFFBEB]"
+                      : "border-2 border-[#9CA3AF] bg-white"
+                  }`}
+                >
+                  <span className="min-w-0 flex-1 text-[1.05em] font-bold leading-[1.45] text-[#111827] break-words">
+                    {label}
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border-2"
+                    style={{
+                      backgroundColor: selected ? "#92400E" : "#FAFBF9",
+                      borderColor: selected ? "#92400E" : "#6B7280",
+                      color: "#FFFFFF",
+                    }}
+                  >
+                    {selected ? <Check className="h-5 w-5" strokeWidth={3} /> : null}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* Optional Short Note */}
       <div className="rounded-2xl border-2 border-[#D1D5DB] bg-white p-5 shadow-sm sm:p-6 flex flex-col gap-3">

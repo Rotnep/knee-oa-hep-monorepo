@@ -1,4 +1,5 @@
 import type {
+  AlternativeExerciseOption,
   ClientDailyCheckIn,
   DecisionTreeModel,
   Exercise,
@@ -22,3 +23,9 @@ export function getAllExercises(): Exercise[];
 export function getExerciseById(id: string): Exercise | undefined;
 
 export function getDecisionTreeModel(): DecisionTreeModel;
+
+export function getAlternativeExercises(
+  exerciseId: string,
+  baseline?: Partial<PTBaselineAssessment> | null,
+  checkIn?: PendingOrPartialCheckIn | null
+): AlternativeExerciseOption[];

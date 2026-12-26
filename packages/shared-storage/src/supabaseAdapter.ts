@@ -123,6 +123,10 @@ const CLINICAL_V2_FIELDS = [
   "pt_primary_priority",
   "pt_secondary_priority",
   "pt_movement_preference",
+  "pt_painful_ranges",
+  "pt_pain_free_flex_max_deg",
+  "pt_available_equipment",
+  "pt_position_restrictions",
   "pt_absolute",
   "assessment_history",
 ] as const;
@@ -710,6 +714,9 @@ export class SupabaseDataRepository implements DataRepository {
               right: [...input.pain_zones_by_side.right],
             },
           }
+        : {}),
+      ...(input.painful_rom_ranges && input.painful_rom_ranges.length > 0
+        ? { painful_rom_ranges: Array.from(new Set(input.painful_rom_ranges)) }
         : {}),
       nprs: Math.min(10, Math.max(0, Math.round(Number(input.nprs)))),
       symptom_qualities: [...(input.symptom_qualities ?? [])],

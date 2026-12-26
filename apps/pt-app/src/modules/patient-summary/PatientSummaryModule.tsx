@@ -406,6 +406,50 @@ export function PatientSummaryModule({
     );
   };
 
+  const handleSwapExercise = async (
+    oldId: string,
+    newId: string
+  ): Promise<void> => {
+    if (!overview) return;
+    const base = overview.baseline ?? {
+      patient_id: activePatientId,
+      condition_id: overview.patient.condition_id ?? "knee_oa",
+    };
+    const existingAbs = { ...(base.pt_absolute ?? {}) };
+    const nextPinned = Array.from(
+      new Set([
+        ...(existingAbs.pinned_exercise_ids ?? []).filter((id) => id !== oldId),
+        newId,
+      ])
+    );
+    const nextExcluded = Array.from(
+      new Set([
+        ...(existingAbs.excluded_exercise_ids ?? []).filter(
+          (id) => id !== newId
+        ),
+        oldId,
+      ])
+    );
+
+    await savePTBaseline({
+      ...base,
+      patient_id: activePatientId,
+      condition_id:
+        base.condition_id ?? overview.patient.condition_id ?? "knee_oa",
+      pt_absolute: {
+        ...existingAbs,
+        pinned_exercise_ids: nextPinned,
+        excluded_exercise_ids: nextExcluded,
+      },
+    });
+
+    setDosageToastMsg(
+      language === "th"
+        ? "สลับเป็นท่าทดแทนที่เลือกและอัปเดตแผนวันนี้แล้ว"
+        : "Swapped to selected alternative exercise for today's plan."
+    );
+  };
+
   const simulatedBaseline: Partial<PTBaselineAssessment> = React.useMemo(() => {
     const base = overview?.baseline;
     const baseAbs = base?.pt_absolute ?? {};
@@ -791,6 +835,10 @@ export function PatientSummaryModule({
         }
         canEditDosage={!simulatorOpen}
         onSaveDosage={handleSaveInlineDosage}
+        swapBaseline={overview.baseline}
+        swapCheckIn={activeCheckIn}
+        canSwapExercise={!simulatorOpen}
+        onSwapExercise={handleSwapExercise}
       />
 
       {/* PART B: Recorded Physical Exam, Body Chart Findings & Assessment History */}

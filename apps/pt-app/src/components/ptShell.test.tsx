@@ -571,29 +571,59 @@ describe("Full App shell integration", () => {
         .getAttribute("aria-expanded")
     ).toBe("true");
 
-    // All 20 exercises render initially
+    // All 36 exercises render initially
     expect(
       container.querySelectorAll('[data-testid^="library-card-"]').length
-    ).toBe(20);
+    ).toBe(36);
 
     // Filter to Isolated movements only
     fireEvent.click(screen.getByTestId("filter-movement-isolated"));
     const isoCount = container.querySelectorAll(
       '[data-testid^="library-card-"]'
     ).length;
-    expect(isoCount).toBeGreaterThanOrEqual(10);
-    expect(isoCount).toBeLessThan(20);
+    expect(isoCount).toBeGreaterThanOrEqual(20);
+    expect(isoCount).toBeLessThan(36);
 
     // Filter to Compound movements only
     fireEvent.click(screen.getByTestId("filter-movement-compound"));
     const compCount = container.querySelectorAll(
       '[data-testid^="library-card-"]'
     ).length;
-    expect(compCount).toBeGreaterThanOrEqual(6);
-    expect(isoCount + compCount).toBe(20);
+    expect(compCount).toBeGreaterThanOrEqual(8);
+    expect(isoCount + compCount).toBe(36);
 
-    // Reset to All & Pin ex_knee_iso_quad for active patient Somchai
+    // Reset movement filter & verify ROM Range and Equipment filters
     fireEvent.click(screen.getByTestId("filter-movement-all"));
+    fireEvent.change(screen.getByTestId("select-library-equipment"), {
+      target: { value: "bodyweight_home" },
+    });
+    expect(
+      container.querySelectorAll('[data-testid^="library-card-"]').length
+    ).toBe(33);
+
+    fireEvent.change(screen.getByTestId("select-library-equipment"), {
+      target: { value: "band" },
+    });
+    expect(
+      container.querySelectorAll('[data-testid^="library-card-"]').length
+    ).toBe(2);
+
+    fireEvent.change(screen.getByTestId("select-library-equipment"), {
+      target: { value: "all" },
+    });
+    fireEvent.change(screen.getByTestId("select-library-rom-range"), {
+      target: { value: "mid_range" },
+    });
+    const midCount = container.querySelectorAll(
+      '[data-testid^="library-card-"]'
+    ).length;
+    expect(midCount).toBeGreaterThanOrEqual(6);
+    expect(midCount).toBeLessThan(36);
+
+    // Reset ROM range filter & Pin ex_knee_iso_quad for active patient Somchai
+    fireEvent.change(screen.getByTestId("select-library-rom-range"), {
+      target: { value: "all" },
+    });
     fireEvent.click(screen.getByTestId("btn-pin-ex_knee_iso_quad"));
 
     await waitFor(async () => {

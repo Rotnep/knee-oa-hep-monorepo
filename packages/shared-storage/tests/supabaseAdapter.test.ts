@@ -468,5 +468,62 @@ describe("SupabaseDataRepository (Production Adapter)", () => {
     expect(loaded?.pt_exam_extra).toEqual({ clinic_room: "B2" });
     expect(loaded?.assessment_history?.length).toBeGreaterThanOrEqual(2);
   });
+
+  it("round-trips ROM range, flexion cap, equipment, position restrictions via __clinical_v2 and check-in painful_rom_ranges", async () => {
+    const mock = createMockSupabaseClient();
+    const repo = createSupabaseDataRepository({
+      supabaseUrl: "https://demo.supabase.co",
+      supabaseAnonKey: "anon-key",
+      client: mock.client,
+    });
+
+    await repo.savePTBaseline({
+      patient_id: "pat_somchai_01",
+      max_allowed_tier: 3,
+      pt_mmt_quad: 4,
+      pt_arom_flex: 120,
+      pt_prom_flex: 125,
+      pt_painful_ranges: ["inner_range"],
+      pt_pain_free_flex_max_deg: 60,
+      pt_available_equipment: ["none", "chair", "wall", "towel_pillow"],
+      pt_position_restrictions: ["prone"],
+      pt_exam_extra: { note_tag: "rom_v2" },
+    });
+
+    const loaded = await repo.getPTBaseline("pat_somchai_01");
+    expect(loaded?.pt_painful_ranges).toEqual(["inner_range"]);
+    expect(loaded?.pt_pain_free_flex_max_deg).toBe(60);
+    expect(loaded?.pt_available_equipment).toEqual([
+      "none",
+      "chair",
+      "wall",
+      "towel_pillow",
+    ]);
+    expect(loaded?.pt_position_restrictions).toEqual(["prone"]);
+    expect(loaded?.pt_exam_extra).toEqual({ note_tag: "rom_v2" });
+
+    const today = getLocalDateString();
+    const record = await repo.submitDailyCheckIn({
+      patient_id: "pat_somchai_01",
+      date: today,
+      pain_zones: ["anterior"],
+      painful_rom_ranges: ["inner_range", "deep_flexion"],
+      nprs: 3,
+      symptom_qualities: ["dull"],
+      red_flag_fever: false,
+      red_flag_severe_night_pain: false,
+      acute_swelling_warmth: false,
+    });
+
+    expect(record.checkin.painful_rom_ranges).toEqual([
+      "inner_range",
+      "deep_flexion",
+    ]);
+    const logs = await repo.listDailyLogs("pat_somchai_01");
+    expect(logs[0]?.checkin.painful_rom_ranges).toEqual([
+      "inner_range",
+      "deep_flexion",
+    ]);
+  });
 });
 

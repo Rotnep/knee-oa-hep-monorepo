@@ -4,10 +4,17 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import rawExercisesV2 from "../src/exercises.json";
 import {
+  BODY_POSITIONS,
+  CONTRACTION_TYPES,
   EXERCISE_DETAILS,
+  EXERCISE_EQUIPMENT,
+  JOINT_LOAD_LEVELS,
+  MUSCLE_WORK_RANGES,
+  WEIGHT_BEARING_LOADS,
   evaluateKneeOAHEP,
   evaluateVitalSigns,
   getAllExercises,
+  getAlternativeExercises,
   getDecisionTreeModel,
   getExerciseById,
   resolveBaselineWithDefaults,
@@ -289,22 +296,44 @@ describe("Official CSV Dataset Fidelity (knee_hep_xy_train.csv & v3)", () => {
   });
 });
 
-describe("@knee-oa/core-engine 20-exercise library & CART v3 integrity", () => {
-  it("exposes all 20 exercises classified as Isolated or Compound with SVG illustrations and bilingual steps", () => {
+describe("@knee-oa/core-engine 36-exercise Smart Library v2 & CART v3 integrity", () => {
+  it("exposes all 36 exercises with biomechanics tags, lineage refs, SVG illustrations, and bilingual steps", () => {
     const all = getAllExercises();
-    expect(all).toHaveLength(20);
-    expect(rawExercisesV2.exercises).toHaveLength(20);
+    expect(all).toHaveLength(36);
+    expect(rawExercisesV2.exercises).toHaveLength(36);
+    const allIds = new Set(all.map((e) => e.id));
 
     const isolated = all.filter((e) => e.movement_type === "isolated");
     const compound = all.filter((e) => e.movement_type === "compound");
-    expect(isolated.length).toBeGreaterThanOrEqual(10);
-    expect(compound.length).toBeGreaterThanOrEqual(6);
+    expect(isolated.length).toBeGreaterThanOrEqual(20);
+    expect(compound.length).toBeGreaterThanOrEqual(8);
+
+    const homeGear = all.filter((e) =>
+      ["none", "chair", "wall", "towel_pillow"].includes(e.equipment)
+    );
+    expect(homeGear.length).toBe(33);
 
     for (const ex of all) {
       expect(EXERCISE_DETAILS[ex.id]).toBeDefined();
       expect(["isolated", "compound"]).toContain(ex.movement_type);
       expect(["isometric", "okc", "ckc"]).toContain(ex.kinetic_chain);
       expect(ex.target_muscles.length).toBeGreaterThan(0);
+      expect(MUSCLE_WORK_RANGES).toContain(ex.muscle_work_range);
+      expect(ex.knee_flexion_arc_deg).toHaveLength(2);
+      expect(ex.knee_flexion_arc_deg[0]).toBeLessThanOrEqual(
+        ex.knee_flexion_arc_deg[1]
+      );
+      expect(EXERCISE_EQUIPMENT).toContain(ex.equipment);
+      expect(BODY_POSITIONS).toContain(ex.body_position);
+      expect(CONTRACTION_TYPES).toContain(ex.contraction_type);
+      expect(JOINT_LOAD_LEVELS).toContain(ex.pfj_load);
+      expect(WEIGHT_BEARING_LOADS).toContain(ex.wb_load);
+      for (const ref of [
+        ...(ex.progression_to ?? []),
+        ...(ex.regression_to ?? []),
+      ]) {
+        expect(allIds.has(ref)).toBe(true);
+      }
       expect(ex.image_url).toMatch(/^data:image\/svg\+xml/);
       expect(ex.image_alt_th.trim().length).toBeGreaterThan(5);
       expect(ex.image_alt_en.trim().length).toBeGreaterThan(5);
@@ -738,5 +767,188 @@ describe("Client Daily Vital Signs Safety Precedence & Other Deformity", () => {
     expect(res.decision_path[0]?.was_missing).toBe(true);
     expect(res.decision_path[0]?.actual_value).toBeNull();
     expect(res.recommended_exercises.every((ex) => ex.tier <= 2)).toBe(true);
+  });
+});
+
+describe("Phase 2 & 3: ROM Range Adaptation, Equipment/Position Filtering & Alternative Picker", () => {
+  it("adapts away from inner-range exercises when PT or Client reports inner_range pain", () => {
+    // Baseline + checkIn that normally selects Tier 3 inner-range exercises (e.g. ex_knee_terminal_ext_band / ex_ckc_wall_mini_squat)
+    const ptAdapted = evaluateKneeOAHEP(
+      makeBaseline({
+        pt_mmt_quad: 3.5,
+        pt_arom_flex: 115,
+        pt_prom_flex: 120,
+        pt_muscle_tight: "none",
+        pt_func_pain_stairs: 2,
+        max_allowed_tier: 4,
+        pt_painful_ranges: ["inner_range"],
+      }),
+      makeCheckIn({ nprs: 3, pain_zones: ["anterior"] })
+    );
+    expect(ptAdapted.status).toBe("CLEARED");
+    expect(ptAdapted.prescription_profile?.avoided_rom_ranges).toContain(
+      "inner_range"
+    );
+    expect(
+      ptAdapted.recommended_exercises.every(
+        (ex) => ex.muscle_work_range !== "inner_range"
+      )
+    ).toBe(true);
+    expect(
+      ptAdapted.recommended_exercises.every(
+        (ex) =>
+          Boolean(ex.selection_reason_th?.trim()) &&
+          Boolean(ex.selection_reason_en?.trim())
+      )
+    ).toBe(true);
+
+    // Client-reported daily painful_rom_ranges merges seamlessly
+    const clientAdapted = evaluateKneeOAHEP(
+      makeBaseline({
+        pt_mmt_quad: 3.5,
+        pt_arom_flex: 115,
+        pt_prom_flex: 120,
+        pt_muscle_tight: "none",
+        pt_func_pain_stairs: 2,
+        max_allowed_tier: 4,
+      }),
+      makeCheckIn({
+        nprs: 3,
+        pain_zones: ["anterior"],
+        painful_rom_ranges: ["inner_range"],
+      })
+    );
+    expect(clientAdapted.status).toBe("CLEARED");
+    expect(clientAdapted.prescription_profile?.avoided_rom_ranges).toContain(
+      "inner_range"
+    );
+    expect(
+      clientAdapted.recommended_exercises.every(
+        (ex) => ex.muscle_work_range !== "inner_range"
+      )
+    ).toBe(true);
+  });
+
+  it("enforces deep_flexion and pt_pain_free_flex_max_deg caps", () => {
+    const res = evaluateKneeOAHEP(
+      makeBaseline({
+        pt_mmt_quad: 4.0,
+        pt_arom_flex: 120,
+        pt_prom_flex: 125,
+        max_allowed_tier: 3,
+        pt_painful_ranges: ["deep_flexion"],
+        pt_pain_free_flex_max_deg: 60,
+      }),
+      makeCheckIn({ nprs: 2, pain_zones: ["medial"] })
+    );
+    expect(res.status).toBe("CLEARED");
+    expect(res.prescription_profile?.max_safe_flexion_deg).toBe(60);
+    expect(
+      res.recommended_exercises.every((ex) => ex.knee_flexion_arc_deg[1] <= 60)
+    ).toBe(true);
+  });
+
+  it("filters out band/step exercises when restricted to bodyweight & household equipment", () => {
+    const res = evaluateKneeOAHEP(
+      makeBaseline({
+        pt_mmt_quad: 5.0,
+        pt_arom_flex: 135,
+        pt_prom_flex: 140,
+        pt_muscle_tight: "none",
+        pt_func_pain_stairs: 0,
+        max_allowed_tier: 4,
+        pt_available_equipment: ["none", "chair", "wall", "towel_pillow"],
+      }),
+      makeCheckIn({ nprs: 0, pain_zones: [], symptom_qualities: [] })
+    );
+    expect(res.status).toBe("CLEARED");
+    expect(res.prescription_profile?.adapted_by_constraints).toBe(true);
+    expect(
+      res.recommended_exercises.every((ex) =>
+        ["none", "chair", "wall", "towel_pillow"].includes(ex.equipment)
+      )
+    ).toBe(true);
+    expect(
+      res.recommended_exercises.some((ex) => ex.id === "ex_hip_monster_walk")
+    ).toBe(false);
+  });
+
+  it("avoids restricted body positions (e.g. supine & prone)", () => {
+    const res = evaluateKneeOAHEP(
+      makeBaseline({
+        pt_mmt_quad: 3.0,
+        pt_arom_flex: 100,
+        pt_prom_flex: 105,
+        max_allowed_tier: 2,
+        pt_position_restrictions: ["supine", "prone"],
+      }),
+      makeCheckIn({ nprs: 3, pain_zones: ["medial"] })
+    );
+    expect(res.status).toBe("CLEARED");
+    expect(res.recommended_exercises.length).toBeGreaterThanOrEqual(2);
+    expect(
+      res.recommended_exercises.every(
+        (ex) => !["supine", "prone"].includes(ex.body_position)
+      )
+    ).toBe(true);
+  });
+
+  it("returns safe, constraint-respecting alternatives from getAlternativeExercises", () => {
+    const alts = getAlternativeExercises(
+      "ex_knee_saq",
+      makeBaseline({
+        pt_mmt_quad: 3.5,
+        max_allowed_tier: 2,
+        pt_painful_ranges: ["inner_range"],
+        pt_available_equipment: ["none", "chair", "wall", "towel_pillow"],
+      }),
+      makeCheckIn({ nprs: 2, pain_zones: ["anterior"] })
+    );
+    expect(alts.length).toBeGreaterThanOrEqual(2);
+    expect(alts.length).toBeLessThanOrEqual(5);
+    expect(alts.some((opt) => opt.exercise.id === "ex_knee_saq")).toBe(false);
+    expect(
+      alts.every((opt) => opt.exercise.muscle_work_range !== "inner_range")
+    ).toBe(true);
+    expect(alts.every((opt) => opt.exercise.tier <= 2)).toBe(true);
+    expect(
+      alts.every((opt) => opt.reason_th.length > 5 && opt.reason_en.length > 5)
+    ).toBe(true);
+    expect(getAlternativeExercises("non_existent", makeBaseline(), null)).toEqual(
+      []
+    );
+  });
+
+  it("validates ROM range, flexion cap, equipment, and position fields strictly", () => {
+    const okBase = validatePTBaseline(
+      makeBaseline({
+        pt_painful_ranges: ["inner_range", "deep_flexion"],
+        pt_pain_free_flex_max_deg: 65,
+        pt_available_equipment: ["none", "chair"],
+        pt_position_restrictions: ["prone"],
+      })
+    );
+    expect(okBase.valid).toBe(true);
+
+    const badBase = validatePTBaseline(
+      makeBaseline({
+        pt_painful_ranges: ["invalid_range" as never],
+        pt_pain_free_flex_max_deg: 180,
+        pt_available_equipment: ["barbell" as never],
+        pt_position_restrictions: ["handstand" as never],
+      })
+    );
+    expect(badBase.valid).toBe(false);
+    expect(badBase.errors.length).toBeGreaterThanOrEqual(4);
+
+    const okCheckIn = validateDailyCheckIn(
+      makeCheckIn({ painful_rom_ranges: ["inner_range", "outer_range"] })
+    );
+    expect(okCheckIn.valid).toBe(true);
+
+    const badCheckIn = validateDailyCheckIn(
+      makeCheckIn({ painful_rom_ranges: ["weird_range" as never] })
+    );
+    expect(badCheckIn.valid).toBe(false);
   });
 });

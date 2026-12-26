@@ -1,6 +1,8 @@
 import * as React from "react";
 import {
+  ArrowLeftRight,
   CheckCircle2,
+  Compass,
   Dumbbell,
   GitBranch,
   Layers,
@@ -10,16 +12,22 @@ import {
   SlidersHorizontal,
 } from "lucide-react";
 import {
+  getAlternativeExercises,
   getExerciseById,
+  type ClientDailyCheckIn,
   type InferenceResult,
+  type PTBaselineAssessment,
   type PTExerciseDosageOverride,
 } from "@knee-oa/core-engine";
 import { TIER_DESCRIPTIONS, type Language } from "@knee-oa/ui-tokens";
 import {
+  formatBodyPosition,
   formatDecisionStepHuman,
+  formatExerciseEquipment,
   formatKineticChain,
   formatMovementRestriction,
   formatMovementType,
+  formatMuscleWorkRange,
 } from "../../utils/clinicalFormatters";
 
 export interface DecisionPathTraceProps {
@@ -31,6 +39,10 @@ export interface DecisionPathTraceProps {
     exerciseId: string,
     override: PTExerciseDosageOverride | null
   ) => Promise<void>;
+  swapBaseline?: Partial<PTBaselineAssessment> | null;
+  swapCheckIn?: ClientDailyCheckIn | null;
+  canSwapExercise?: boolean;
+  onSwapExercise?: (oldId: string, newId: string) => Promise<void>;
 }
 
 export function DecisionPathTrace({
@@ -39,8 +51,16 @@ export function DecisionPathTrace({
   customDosageMap,
   canEditDosage = false,
   onSaveDosage,
+  swapBaseline,
+  swapCheckIn,
+  canSwapExercise = false,
+  onSwapExercise,
 }: DecisionPathTraceProps): React.ReactElement {
   const [editingId, setEditingId] = React.useState<string | null>(null);
+  const [swappingId, setSwappingId] = React.useState<string | null>(null);
+  const [submittingSwapId, setSubmittingSwapId] = React.useState<string | null>(
+    null
+  );
   const [draft, setDraft] = React.useState<{
     reps: string;
     sets: string;
@@ -87,12 +107,21 @@ export function DecisionPathTrace({
   const cappedOutExercises = result.capped_out_exercises ?? [];
   const decisionSteps = result.decision_path ?? [];
   const recommendedList = result.recommended_exercises ?? [];
+  const profile = result.prescription_profile;
+  const hasProfileConstraints = Boolean(
+    profile &&
+      (profile.avoided_rom_ranges.length > 0 ||
+        profile.max_safe_flexion_deg !== null ||
+        (profile.allowed_equipment && profile.allowed_equipment.length > 0) ||
+        profile.avoided_positions.length > 0)
+  );
 
   const handleOpenInlineEdit = (exId: string): void => {
     if (editingId === exId) {
       setEditingId(null);
       return;
     }
+    setSwappingId(null);
     const existing = customDosageMap?.[exId];
     setDraft({
       reps: existing?.reps ?? "",
@@ -101,6 +130,25 @@ export function DecisionPathTrace({
       freq: existing?.freq ?? "",
     });
     setEditingId(exId);
+  };
+
+  const handleToggleSwapDrawer = (exId: string): void => {
+    setEditingId(null);
+    setSwappingId((prev) => (prev === exId ? null : exId));
+  };
+
+  const handleConfirmSwap = async (
+    oldId: string,
+    newId: string
+  ): Promise<void> => {
+    if (!onSwapExercise) return;
+    setSubmittingSwapId(newId);
+    try {
+      await onSwapExercise(oldId, newId);
+      setSwappingId(null);
+    } finally {
+      setSubmittingSwapId(null);
+    }
   };
 
   const handleSaveInlineEdit = async (exId: string): Promise<void> => {
@@ -331,8 +379,32 @@ export function DecisionPathTrace({
           </div>
         )}
 
+        {/* Active Prescription Profile Constraints Banner */}
+        {profile && hasProfileConstraints && (
+          <div
+            data-testid="prescription-profile-banner"
+            className="rounded-lg border border-teal-200 bg-teal-50/70 p-3 text-xs text-teal-950 space-y-1"
+          >
+            <div className="flex items-center gap-1.5 font-bold">
+              <Compass className="h-4 w-4 text-[#0F766E]" />
+              <span>
+                {language === "th"
+                  ? profile.adapted_by_constraints
+                    ? "ปรับท่าออกกำลังกายอัตโนมัติตามช่วงมุมข้อและอุปกรณ์"
+                    : "เงื่อนไขช่วงมุมข้อและอุปกรณ์ที่กำลังใช้งาน"
+                  : profile.adapted_by_constraints
+                    ? "Plan Automatically Adapted for Range & Equipment"
+                    : "Active Range & Equipment Constraints"}
+              </span>
+            </div>
+            <p className="text-[11px] text-[#134E4A]">
+              {language === "th" ? profile.summary_th : profile.summary_en}
+            </p>
+          </div>
+        )}
+
         {/* Recommended Exercises List */}
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+        <div className="grid grid-cols-1 items-start gap-3 md:grid-cols-2">
           {recommendedList.map((ex, idx) => {
             const tierMeta = TIER_DESCRIPTIONS[ex.tier];
             const catalogEx = getExerciseById(ex.id);
@@ -344,12 +416,29 @@ export function DecisionPathTrace({
               ex.kinetic_chain ??
               catalogEx?.kinetic_chain ??
               (ex.tier >= 3 ? "ckc" : "okc");
+            const romRange =
+              ex.muscle_work_range ?? catalogEx?.muscle_work_range;
+            const arcDeg =
+              ex.knee_flexion_arc_deg ?? catalogEx?.knee_flexion_arc_deg;
+            const equipment = ex.equipment ?? catalogEx?.equipment;
+            const bodyPos = ex.body_position ?? catalogEx?.body_position;
+            const selectionReason =
+              language === "th"
+                ? ex.selection_reason_th
+                : ex.selection_reason_en;
             const badges = ex.dosage_badges ?? catalogEx?.dosage_badges;
             const precaution =
               language === "th"
                 ? (ex.precaution_th ?? catalogEx?.precaution_th ?? ex.precaution)
                 : (ex.precaution ?? catalogEx?.precaution ?? "");
             const isEditing = editingId === ex.id;
+            const isSwapping = swappingId === ex.id;
+            const alternatives = isSwapping
+              ? getAlternativeExercises(ex.id, swapBaseline, swapCheckIn).filter(
+                  (opt) =>
+                    !recommendedList.some((r) => r.id === opt.exercise.id)
+                )
+              : [];
             const dosageText = badges
               ? [
                   language === "th" ? badges.reps_th : badges.reps_en,
@@ -406,20 +495,36 @@ export function DecisionPathTrace({
                       )}
                     </div>
 
-                    {canEditDosage && onSaveDosage && (
-                      <button
-                        type="button"
-                        data-testid={`btn-edit-dosage-${ex.id}`}
-                        aria-expanded={isEditing}
-                        onClick={() => handleOpenInlineEdit(ex.id)}
-                        className="no-print inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2 py-1 text-[11px] font-semibold text-[#0F172A] hover:bg-slate-100 cursor-pointer"
-                      >
-                        <Pencil className="h-3 w-3 text-[#0F766E]" />
-                        <span>
-                          {language === "th" ? "ปรับขนาดท่าฝึก" : "Edit Dosage"}
-                        </span>
-                      </button>
-                    )}
+                    <div className="no-print flex flex-wrap items-center gap-1.5">
+                      {canSwapExercise && onSwapExercise && (
+                        <button
+                          type="button"
+                          data-testid={`btn-swap-exercise-${ex.id}`}
+                          aria-expanded={isSwapping}
+                          onClick={() => handleToggleSwapDrawer(ex.id)}
+                          className="inline-flex items-center gap-1 rounded-md border border-teal-300 bg-teal-50 px-2 py-1 text-[11px] font-semibold text-[#0F766E] hover:bg-teal-100 cursor-pointer"
+                        >
+                          <ArrowLeftRight className="h-3 w-3" />
+                          <span>
+                            {language === "th" ? "เปลี่ยนท่าทดแทน" : "Swap"}
+                          </span>
+                        </button>
+                      )}
+                      {canEditDosage && onSaveDosage && (
+                        <button
+                          type="button"
+                          data-testid={`btn-edit-dosage-${ex.id}`}
+                          aria-expanded={isEditing}
+                          onClick={() => handleOpenInlineEdit(ex.id)}
+                          className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2 py-1 text-[11px] font-semibold text-[#0F172A] hover:bg-slate-100 cursor-pointer"
+                        >
+                          <Pencil className="h-3 w-3 text-[#0F766E]" />
+                          <span>
+                            {language === "th" ? "ปรับขนาดท่าฝึก" : "Edit Dosage"}
+                          </span>
+                        </button>
+                      )}
+                    </div>
                   </div>
 
                   <div className="text-sm font-bold text-[#0F172A]">
@@ -428,7 +533,118 @@ export function DecisionPathTrace({
                   <div className="text-[11px] text-[#475569]">
                     {formatKineticChain(kineticChain, language)} · {dosageText}
                   </div>
+
+                  {/* Biomechanics Metadata Chips */}
+                  {(romRange || equipment || bodyPos) && (
+                    <div className="flex flex-wrap gap-1 pt-0.5">
+                      {romRange && (
+                        <span className="rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-900">
+                          {formatMuscleWorkRange(romRange, language)}
+                          {arcDeg ? ` · ${arcDeg[0]}°–${arcDeg[1]}°` : ""}
+                        </span>
+                      )}
+                      {equipment && (
+                        <span className="rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-900">
+                          {formatExerciseEquipment(equipment, language)}
+                        </span>
+                      )}
+                      {bodyPos && (
+                        <span className="rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-medium text-slate-700">
+                          {formatBodyPosition(bodyPos, language)}
+                        </span>
+                      )}
+                    </div>
+                  )}
+
+                  {selectionReason && (
+                    <p
+                      data-testid={`selection-reason-${ex.id}`}
+                      className="text-[11px] font-medium text-[#0F766E] leading-snug"
+                    >
+                      {selectionReason}
+                    </p>
+                  )}
                 </div>
+
+                {/* Inline Alternative Exercise Swap Drawer */}
+                {isSwapping && (
+                  <div
+                    data-testid={`swap-alternatives-panel-${ex.id}`}
+                    className="no-print rounded-lg border border-teal-300 bg-white p-3 space-y-2"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-bold text-[#0F172A]">
+                        {language === "th"
+                          ? "เลือกท่าทดแทนที่ปลอดภัยจากคลังท่า"
+                          : "Safe Alternatives from Exercise Library"}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setSwappingId(null)}
+                        className="text-[11px] font-semibold text-slate-500 hover:text-slate-800 cursor-pointer"
+                      >
+                        {language === "th" ? "ปิด" : "Close"}
+                      </button>
+                    </div>
+                    {alternatives.length === 0 ? (
+                      <p className="text-[11px] text-slate-500">
+                        {language === "th"
+                          ? "ไม่พบท่าทดแทนเพิ่มเติมที่ตรงเงื่อนไขปัจจุบัน"
+                          : "No additional safe alternatives match the current constraints."}
+                      </p>
+                    ) : (
+                      <ul className="space-y-1.5">
+                        {alternatives.map((opt) => (
+                          <li
+                            key={opt.exercise.id}
+                            data-testid={`swap-option-${opt.exercise.id}`}
+                            className="flex flex-col gap-1.5 rounded-md border border-slate-200 bg-slate-50 p-2 sm:flex-row sm:items-center sm:justify-between"
+                          >
+                            <div className="min-w-0 space-y-0.5">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span className="font-bold text-[#0F172A] text-[11px]">
+                                  {language === "th"
+                                    ? opt.exercise.name_th
+                                    : opt.exercise.name_en}
+                                </span>
+                                {opt.is_regression && (
+                                  <span className="rounded bg-sky-100 px-1.5 py-0.5 text-[10px] font-semibold text-sky-900">
+                                    {language === "th" ? "ท่าเบาลง" : "Regression"}
+                                  </span>
+                                )}
+                                {opt.is_progression && (
+                                  <span className="rounded bg-violet-100 px-1.5 py-0.5 text-[10px] font-semibold text-violet-900">
+                                    {language === "th" ? "ท่าก้าวหน้า" : "Progression"}
+                                  </span>
+                                )}
+                              </div>
+                              <p className="text-[10px] text-[#475569]">
+                                {language === "th" ? opt.reason_th : opt.reason_en}
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              data-testid={`btn-select-swap-${ex.id}-to-${opt.exercise.id}`}
+                              disabled={submittingSwapId !== null}
+                              onClick={() =>
+                                void handleConfirmSwap(ex.id, opt.exercise.id)
+                              }
+                              className="shrink-0 rounded-md bg-[#0D9488] px-2.5 py-1 text-[11px] font-bold text-white hover:bg-[#0F766E] disabled:opacity-60 cursor-pointer"
+                            >
+                              {submittingSwapId === opt.exercise.id
+                                ? language === "th"
+                                  ? "กำลังสลับ..."
+                                  : "Swapping..."
+                                : language === "th"
+                                  ? "เลือกท่านี้"
+                                  : "Select"}
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                )}
 
                 {isEditing && (
                   <div

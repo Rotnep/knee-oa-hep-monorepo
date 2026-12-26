@@ -38,6 +38,20 @@
         "pain_relief",
         "quad_strength",
         "rom_mobility"
+      ],
+      "muscle_work_range": "isometric",
+      "knee_flexion_arc_deg": [
+        0,
+        10
+      ],
+      "equipment": "towel_pillow",
+      "body_position": "supine",
+      "contraction_type": "isometric",
+      "pfj_load": "low",
+      "wb_load": "unloaded",
+      "progression_to": [
+        "ex_knee_slr",
+        "ex_knee_saq"
       ]
     },
     {
@@ -61,6 +75,20 @@
       "clinical_priorities": [
         "rom_mobility",
         "pain_relief"
+      ],
+      "muscle_work_range": "full_range",
+      "knee_flexion_arc_deg": [
+        0,
+        110
+      ],
+      "equipment": "none",
+      "body_position": "supine",
+      "contraction_type": "concentric",
+      "pfj_load": "low",
+      "wb_load": "unloaded",
+      "progression_to": [
+        "ex_knee_seated_heel_slide",
+        "ex_knee_standing_hamstring_curl"
       ]
     },
     {
@@ -83,6 +111,20 @@
       "clinical_priorities": [
         "pain_relief",
         "rom_mobility"
+      ],
+      "muscle_work_range": "mid_range",
+      "knee_flexion_arc_deg": [
+        60,
+        90
+      ],
+      "equipment": "chair",
+      "body_position": "seated",
+      "contraction_type": "concentric",
+      "pfj_load": "low",
+      "wb_load": "unloaded",
+      "progression_to": [
+        "ex_knee_seated_heel_slide",
+        "ex_knee_laq_mid_range"
       ]
     },
     {
@@ -105,6 +147,20 @@
       "clinical_priorities": [
         "pain_relief",
         "hip_hamstring_strength"
+      ],
+      "muscle_work_range": "isometric",
+      "knee_flexion_arc_deg": [
+        60,
+        75
+      ],
+      "equipment": "towel_pillow",
+      "body_position": "supine",
+      "contraction_type": "isometric",
+      "pfj_load": "low",
+      "wb_load": "unloaded",
+      "progression_to": [
+        "ex_hip_clamshell",
+        "ex_hip_sidelying_abd"
       ]
     },
     {
@@ -126,6 +182,23 @@
       ],
       "clinical_priorities": [
         "quad_strength"
+      ],
+      "muscle_work_range": "isometric",
+      "knee_flexion_arc_deg": [
+        0,
+        5
+      ],
+      "equipment": "none",
+      "body_position": "supine",
+      "contraction_type": "isometric",
+      "pfj_load": "low",
+      "wb_load": "unloaded",
+      "regression_to": [
+        "ex_knee_iso_quad"
+      ],
+      "progression_to": [
+        "ex_knee_saq",
+        "ex_ckc_sit_to_stand"
       ]
     },
     {
@@ -148,6 +221,24 @@
       "clinical_priorities": [
         "quad_strength",
         "rom_mobility"
+      ],
+      "muscle_work_range": "inner_range",
+      "knee_flexion_arc_deg": [
+        0,
+        30
+      ],
+      "equipment": "towel_pillow",
+      "body_position": "supine",
+      "contraction_type": "concentric",
+      "pfj_load": "moderate",
+      "wb_load": "unloaded",
+      "regression_to": [
+        "ex_knee_iso_quad",
+        "ex_knee_laq_mid_range"
+      ],
+      "progression_to": [
+        "ex_knee_terminal_ext_wall_press",
+        "ex_ckc_wall_mini_squat"
       ]
     },
     {
@@ -169,6 +260,23 @@
       ],
       "clinical_priorities": [
         "hip_hamstring_strength"
+      ],
+      "muscle_work_range": "mid_range",
+      "knee_flexion_arc_deg": [
+        45,
+        60
+      ],
+      "equipment": "none",
+      "body_position": "side_lying",
+      "contraction_type": "concentric",
+      "pfj_load": "low",
+      "wb_load": "unloaded",
+      "regression_to": [
+        "ex_hip_iso_abd"
+      ],
+      "progression_to": [
+        "ex_hip_sidelying_abd",
+        "ex_hip_standing_abd"
       ]
     },
     {
@@ -192,6 +300,24 @@
       "clinical_priorities": [
         "hip_hamstring_strength",
         "functional_ckc"
+      ],
+      "muscle_work_range": "mid_range",
+      "knee_flexion_arc_deg": [
+        70,
+        90
+      ],
+      "equipment": "none",
+      "body_position": "supine",
+      "contraction_type": "concentric",
+      "pfj_load": "low",
+      "wb_load": "partial_wb",
+      "regression_to": [
+        "ex_knee_iso_hamstring",
+        "ex_hip_glute_squeeze"
+      ],
+      "progression_to": [
+        "ex_hip_marching_bridge",
+        "ex_ckc_sit_to_stand"
       ]
     },
     {
@@ -215,6 +341,23 @@
       "clinical_priorities": [
         "functional_ckc",
         "quad_strength"
+      ],
+      "muscle_work_range": "mid_range",
+      "knee_flexion_arc_deg": [
+        0,
+        85
+      ],
+      "equipment": "chair",
+      "body_position": "standing",
+      "contraction_type": "concentric",
+      "pfj_load": "moderate",
+      "wb_load": "full_wb",
+      "regression_to": [
+        "ex_ckc_high_chair_sit_to_stand",
+        "ex_ckc_wall_iso_sit"
+      ],
+      "progression_to": [
+        "ex_ckc_split_squat_assisted"
       ]
     },
     {
@@ -238,6 +381,24 @@
       "clinical_priorities": [
         "functional_ckc",
         "quad_strength"
+      ],
+      "muscle_work_range": "inner_range",
+      "knee_flexion_arc_deg": [
+        0,
+        45
+      ],
+      "equipment": "wall",
+      "body_position": "standing",
+      "contraction_type": "eccentric",
+      "pfj_load": "moderate",
+      "wb_load": "full_wb",
+      "regression_to": [
+        "ex_ckc_wall_iso_sit",
+        "ex_knee_slr"
+      ],
+      "progression_to": [
+        "ex_ckc_sit_to_stand",
+        "ex_ckc_split_squat_assisted"
       ]
     },
     {
@@ -262,6 +423,23 @@
       "clinical_priorities": [
         "functional_ckc",
         "balance_stability"
+      ],
+      "muscle_work_range": "mid_range",
+      "knee_flexion_arc_deg": [
+        0,
+        60
+      ],
+      "equipment": "step",
+      "body_position": "standing",
+      "contraction_type": "concentric",
+      "pfj_load": "high",
+      "wb_load": "full_wb",
+      "regression_to": [
+        "ex_ckc_high_chair_sit_to_stand",
+        "ex_ckc_sit_to_stand"
+      ],
+      "progression_to": [
+        "ex_ckc_split_squat_assisted"
       ]
     },
     {
@@ -285,6 +463,22 @@
       ],
       "clinical_priorities": [
         "balance_stability"
+      ],
+      "muscle_work_range": "isometric",
+      "knee_flexion_arc_deg": [
+        0,
+        10
+      ],
+      "equipment": "chair",
+      "body_position": "standing",
+      "contraction_type": "isometric",
+      "pfj_load": "low",
+      "wb_load": "full_wb",
+      "regression_to": [
+        "ex_ankle_calf_raise"
+      ],
+      "progression_to": [
+        "ex_balance_single_leg_stand"
       ]
     },
     {
@@ -310,6 +504,20 @@
         "functional_ckc",
         "quad_strength",
         "balance_stability"
+      ],
+      "muscle_work_range": "full_range",
+      "knee_flexion_arc_deg": [
+        0,
+        75
+      ],
+      "equipment": "chair",
+      "body_position": "standing",
+      "contraction_type": "eccentric",
+      "pfj_load": "high",
+      "wb_load": "full_wb",
+      "regression_to": [
+        "ex_ckc_sit_to_stand",
+        "ex_ckc_wall_mini_squat"
       ]
     },
     {
@@ -333,6 +541,20 @@
       "clinical_priorities": [
         "hip_hamstring_strength",
         "balance_stability"
+      ],
+      "muscle_work_range": "inner_range",
+      "knee_flexion_arc_deg": [
+        15,
+        30
+      ],
+      "equipment": "band",
+      "body_position": "standing",
+      "contraction_type": "concentric",
+      "pfj_load": "moderate",
+      "wb_load": "full_wb",
+      "regression_to": [
+        "ex_hip_side_step_bodyweight",
+        "ex_hip_standing_abd"
       ]
     },
     {
@@ -355,7 +577,21 @@
       "precaution": "Stop if posterior knee cramping or sharp hamstring tendon pain occurs",
       "image_url": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20400%20220%22%20width%3D%22400%22%20height%3D%22220%22%20role%3D%22img%22%20aria-label%3D%22Isometric%20Hamstring%20Set%22%3E%0A%20%20%3Cdefs%3E%0A%20%20%20%20%3ClinearGradient%20id%3D%22bgGrad%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23F8FAFC%22%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23F0FDFA%22%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%3Cmarker%20id%3D%22arrowOrange%22%20viewBox%3D%220%200%2010%2010%22%20refX%3D%227%22%20refY%3D%225%22%20markerWidth%3D%226%22%20markerHeight%3D%226%22%20orient%3D%22auto-start-reverse%22%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%200%201.5%20L%208.5%205%20L%200%208.5%20z%22%20fill%3D%22%23EA580C%22%2F%3E%0A%20%20%20%20%3C%2Fmarker%3E%0A%20%20%20%20%3Cmarker%20id%3D%22arrowTeal%22%20viewBox%3D%220%200%2010%2010%22%20refX%3D%227%22%20refY%3D%225%22%20markerWidth%3D%226%22%20markerHeight%3D%226%22%20orient%3D%22auto-start-reverse%22%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%200%201.5%20L%208.5%205%20L%200%208.5%20z%22%20fill%3D%22%230F766E%22%2F%3E%0A%20%20%20%20%3C%2Fmarker%3E%0A%20%20%3C%2Fdefs%3E%0A%20%20%3Crect%20x%3D%222%22%20y%3D%222%22%20width%3D%22396%22%20height%3D%22216%22%20rx%3D%2218%22%20fill%3D%22url(%23bgGrad)%22%20stroke%3D%22%23CBD5E1%22%20stroke-width%3D%222%22%2F%3E%0A%20%20%0A%20%20%20%20%20%20%3C!--%20Mat%20--%3E%0A%20%20%20%20%20%20%3Crect%20x%3D%2234%22%20y%3D%22176%22%20width%3D%22332%22%20height%3D%2214%22%20rx%3D%227%22%20fill%3D%22%23CBD5E1%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Head%20%26%20Torso%20--%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%2276%22%20cy%3D%22148%22%20r%3D%2218%22%20fill%3D%22%23E2E8F0%22%20stroke%3D%22%23334155%22%20stroke-width%3D%223%22%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%2094%20162%20L%20194%20162%22%20stroke%3D%22%23334155%22%20stroke-width%3D%2218%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Arm%20resting%20--%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20118%20160%20L%20176%20170%22%20stroke%3D%22%2364748B%22%20stroke-width%3D%229%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Bent%20active%20leg%20~30%20deg%20with%20heel%20resting%20--%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20194%20160%20L%20252%20134%20L%20308%20166%22%20fill%3D%22none%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%2215%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Hamstring%20highlight%20underneath%20thigh%20--%3E%0A%20%20%20%20%20%20%3Cellipse%20cx%3D%22225%22%20cy%3D%22154%22%20rx%3D%2222%22%20ry%3D%227%22%20transform%3D%22rotate(-24%20225%20154)%22%20fill%3D%22%2314B8A6%22%20fill-opacity%3D%220.4%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%222%22%20stroke-dasharray%3D%224%203%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Foot%20toes%20slightly%20up%20--%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20308%20166%20L%20315%20148%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%2210%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%22252%22%20cy%3D%22134%22%20r%3D%228%22%20fill%3D%22%23FFFFFF%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%223%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Downward%2Fbackward%20heel%20dig%20arrows%20--%3E%0A%20%20%20%20%20%20%3Cline%20x1%3D%22308%22%20y1%3D%22126%22%20x2%3D%22308%22%20y2%3D%22156%22%20stroke%3D%22%23EA580C%22%20stroke-width%3D%223.5%22%20stroke-linecap%3D%22round%22%20marker-end%3D%22url(%23arrowOrange)%22%2F%3E%0A%20%20%20%20%20%20%3Cline%20x1%3D%22302%22%20y1%3D%22170%22%20x2%3D%22266%22%20y2%3D%22170%22%20stroke%3D%22%23EA580C%22%20stroke-width%3D%223.5%22%20stroke-linecap%3D%22round%22%20marker-end%3D%22url(%23arrowOrange)%22%2F%3E%0A%20%20%20%20%20%20%3Ctext%20x%3D%22242%22%20y%3D%22118%22%20font-family%3D%22system-ui%2C%20sans-serif%22%20font-size%3D%2213%22%20font-weight%3D%22700%22%20fill%3D%22%23EA580C%22%3E~30%C2%B0%3C%2Ftext%3E%0A%20%20%20%20%20%20%0A%3C%2Fsvg%3E",
       "image_alt_th": "ภาพประกอบท่านอนหงายชันเข่าเล็กน้อยและกดส้นเท้าลงเบาๆ เพื่อเกร็งต้นขาด้านหลัง",
-      "image_alt_en": "Illustration of Isometric Hamstring Set pressing the heel gently down with slight knee bend"
+      "image_alt_en": "Illustration of Isometric Hamstring Set pressing the heel gently down with slight knee bend",
+      "muscle_work_range": "isometric",
+      "knee_flexion_arc_deg": [
+        30,
+        45
+      ],
+      "equipment": "none",
+      "body_position": "supine",
+      "contraction_type": "isometric",
+      "pfj_load": "low",
+      "wb_load": "unloaded",
+      "progression_to": [
+        "ex_knee_iso_hamstring_outer",
+        "ex_hip_glute_bridge"
+      ]
     },
     {
       "id": "ex_stretch_hamstring_calf",
@@ -378,7 +614,20 @@
       "precaution": "Keep back straight and hinge gently forward at hips without rounding lumbar spine",
       "image_url": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20400%20220%22%20width%3D%22400%22%20height%3D%22220%22%20role%3D%22img%22%20aria-label%3D%22Seated%20Hamstring%20and%20Calf%20Stretch%22%3E%0A%20%20%3Cdefs%3E%0A%20%20%20%20%3ClinearGradient%20id%3D%22bgGrad%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23F8FAFC%22%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23F0FDFA%22%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%3Cmarker%20id%3D%22arrowOrange%22%20viewBox%3D%220%200%2010%2010%22%20refX%3D%227%22%20refY%3D%225%22%20markerWidth%3D%226%22%20markerHeight%3D%226%22%20orient%3D%22auto-start-reverse%22%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%200%201.5%20L%208.5%205%20L%200%208.5%20z%22%20fill%3D%22%23EA580C%22%2F%3E%0A%20%20%20%20%3C%2Fmarker%3E%0A%20%20%20%20%3Cmarker%20id%3D%22arrowTeal%22%20viewBox%3D%220%200%2010%2010%22%20refX%3D%227%22%20refY%3D%225%22%20markerWidth%3D%226%22%20markerHeight%3D%226%22%20orient%3D%22auto-start-reverse%22%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%200%201.5%20L%208.5%205%20L%200%208.5%20z%22%20fill%3D%22%230F766E%22%2F%3E%0A%20%20%20%20%3C%2Fmarker%3E%0A%20%20%3C%2Fdefs%3E%0A%20%20%3Crect%20x%3D%222%22%20y%3D%222%22%20width%3D%22396%22%20height%3D%22216%22%20rx%3D%2218%22%20fill%3D%22url(%23bgGrad)%22%20stroke%3D%22%23CBD5E1%22%20stroke-width%3D%222%22%2F%3E%0A%20%20%0A%20%20%20%20%20%20%3C!--%20Floor%20--%3E%0A%20%20%20%20%20%20%3Crect%20x%3D%2244%22%20y%3D%22192%22%20width%3D%22312%22%20height%3D%228%22%20rx%3D%224%22%20fill%3D%22%23CBD5E1%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Sturdy%20Chair%20--%3E%0A%20%20%20%20%20%20%3Crect%20x%3D%22108%22%20y%3D%22132%22%20width%3D%2284%22%20height%3D%2212%22%20rx%3D%224%22%20fill%3D%22%2394A3B8%22%2F%3E%0A%20%20%20%20%20%20%3Crect%20x%3D%22110%22%20y%3D%2272%22%20width%3D%2212%22%20height%3D%2262%22%20rx%3D%224%22%20fill%3D%22%2394A3B8%22%2F%3E%0A%20%20%20%20%20%20%3Cline%20x1%3D%22118%22%20y1%3D%22144%22%20x2%3D%22118%22%20y2%3D%22192%22%20stroke%3D%22%2364748B%22%20stroke-width%3D%228%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3Cline%20x1%3D%22184%22%20y1%3D%22144%22%20x2%3D%22184%22%20y2%3D%22192%22%20stroke%3D%22%2364748B%22%20stroke-width%3D%228%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Seated%20person%20hinging%20slightly%20forward%20with%20straight%20back%20--%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%22176%22%20cy%3D%2254%22%20r%3D%2216%22%20fill%3D%22%23E2E8F0%22%20stroke%3D%22%23334155%22%20stroke-width%3D%223%22%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20168%2072%20L%20152%20124%22%20stroke%3D%22%23334155%22%20stroke-width%3D%2217%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Support%20leg%20bent%20foot%20flat%20--%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20152%20124%20L%20200%20132%20L%20200%20186%22%20fill%3D%22none%22%20stroke%3D%22%2364748B%22%20stroke-width%3D%2212%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20opacity%3D%220.72%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Hands%20resting%20on%20support%20thigh%20--%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20166%2084%20L%20194%20128%22%20stroke%3D%22%2364748B%22%20stroke-width%3D%228%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Extended%20straight%20stretch%20leg%2C%20heel%20on%20floor%2C%20toes%20pulled%20up%20--%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20152%20124%20L%20278%20186%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%2214%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20278%20186%20L%20284%20166%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%2210%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%22215%22%20cy%3D%22155%22%20r%3D%228%22%20fill%3D%22%23FFFFFF%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%223%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Hip%20hinge%20%26%20stretch%20cue%20--%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20192%2058%20Q%20214%2070%20218%2094%22%20fill%3D%22none%22%20stroke%3D%22%23EA580C%22%20stroke-width%3D%223.5%22%20stroke-linecap%3D%22round%22%20marker-end%3D%22url(%23arrowOrange)%22%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20206%20164%20L%20246%20184%22%20stroke%3D%22%230284C7%22%20stroke-width%3D%223%22%20stroke-dasharray%3D%224%203%22%2F%3E%0A%20%20%20%20%20%20%0A%3C%2Fsvg%3E",
       "image_alt_th": "ภาพประกอบท่านั่งขอบเก้าอี้เหยียดขาตรงและกระดกปลายเท้าขึ้นเพื่อยืดกล้ามเนื้อด้านหลังขา",
-      "image_alt_en": "Illustration of Seated Hamstring and Calf Stretch extending one knee forward on a chair"
+      "image_alt_en": "Illustration of Seated Hamstring and Calf Stretch extending one knee forward on a chair",
+      "muscle_work_range": "outer_range",
+      "knee_flexion_arc_deg": [
+        0,
+        10
+      ],
+      "equipment": "towel_pillow",
+      "body_position": "supine",
+      "contraction_type": "stretch",
+      "pfj_load": "low",
+      "wb_load": "unloaded",
+      "progression_to": [
+        "ex_stretch_wall_calf"
+      ]
     },
     {
       "id": "ex_knee_standing_hamstring_curl",
@@ -399,7 +648,24 @@
       "precaution": "Hold chair securely; avoid bending knee deeper than 90 degrees or arching low back",
       "image_url": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20400%20220%22%20width%3D%22400%22%20height%3D%22220%22%20role%3D%22img%22%20aria-label%3D%22Supported%20Standing%20Hamstring%20Curl%22%3E%0A%20%20%3Cdefs%3E%0A%20%20%20%20%3ClinearGradient%20id%3D%22bgGrad%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23F8FAFC%22%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23F0FDFA%22%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%3Cmarker%20id%3D%22arrowOrange%22%20viewBox%3D%220%200%2010%2010%22%20refX%3D%227%22%20refY%3D%225%22%20markerWidth%3D%226%22%20markerHeight%3D%226%22%20orient%3D%22auto-start-reverse%22%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%200%201.5%20L%208.5%205%20L%200%208.5%20z%22%20fill%3D%22%23EA580C%22%2F%3E%0A%20%20%20%20%3C%2Fmarker%3E%0A%20%20%20%20%3Cmarker%20id%3D%22arrowTeal%22%20viewBox%3D%220%200%2010%2010%22%20refX%3D%227%22%20refY%3D%225%22%20markerWidth%3D%226%22%20markerHeight%3D%226%22%20orient%3D%22auto-start-reverse%22%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%200%201.5%20L%208.5%205%20L%200%208.5%20z%22%20fill%3D%22%230F766E%22%2F%3E%0A%20%20%20%20%3C%2Fmarker%3E%0A%20%20%3C%2Fdefs%3E%0A%20%20%3Crect%20x%3D%222%22%20y%3D%222%22%20width%3D%22396%22%20height%3D%22216%22%20rx%3D%2218%22%20fill%3D%22url(%23bgGrad)%22%20stroke%3D%22%23CBD5E1%22%20stroke-width%3D%222%22%2F%3E%0A%20%20%0A%20%20%20%20%20%20%3C!--%20Floor%20--%3E%0A%20%20%20%20%20%20%3Crect%20x%3D%2244%22%20y%3D%22192%22%20width%3D%22312%22%20height%3D%228%22%20rx%3D%224%22%20fill%3D%22%23CBD5E1%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Support%20Chair%20in%20front%20(right)%20--%3E%0A%20%20%20%20%20%20%3Crect%20x%3D%22242%22%20y%3D%22132%22%20width%3D%2252%22%20height%3D%2210%22%20rx%3D%224%22%20fill%3D%22%2394A3B8%22%2F%3E%0A%20%20%20%20%20%20%3Crect%20x%3D%22244%22%20y%3D%2276%22%20width%3D%2210%22%20height%3D%2258%22%20rx%3D%224%22%20fill%3D%22%2394A3B8%22%2F%3E%0A%20%20%20%20%20%20%3Cline%20x1%3D%22250%22%20y1%3D%22142%22%20x2%3D%22250%22%20y2%3D%22192%22%20stroke%3D%22%2364748B%22%20stroke-width%3D%227%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3Cline%20x1%3D%22288%22%20y1%3D%22142%22%20x2%3D%22288%22%20y2%3D%22192%22%20stroke%3D%22%2364748B%22%20stroke-width%3D%227%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Upright%20person%20holding%20chair%20back%20--%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%22186%22%20cy%3D%2240%22%20r%3D%2215%22%20fill%3D%22%23E2E8F0%22%20stroke%3D%22%23334155%22%20stroke-width%3D%223%22%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20186%2058%20L%20186%20112%22%20stroke%3D%22%23334155%22%20stroke-width%3D%2216%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20188%2068%20L%20244%2078%22%20stroke%3D%22%2364748B%22%20stroke-width%3D%229%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Standing%20support%20leg%20--%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20186%20112%20L%20186%20186%22%20stroke%3D%22%2364748B%22%20stroke-width%3D%2212%22%20stroke-linecap%3D%22round%22%20opacity%3D%220.72%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Active%20curling%20leg%3A%20thigh%20vertical%2C%20shin%20lifted%20to%20~90%20deg%20behind%20--%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20186%20112%20L%20186%20148%20L%20128%20144%22%20fill%3D%22none%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%2214%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20128%20144%20L%20122%20128%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%229%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%22186%22%20cy%3D%22148%22%20r%3D%228%22%20fill%3D%22%23FFFFFF%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%223%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Curl%20arc%20arrow%20--%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20164%20184%20Q%20134%20176%20124%20156%22%20fill%3D%22none%22%20stroke%3D%22%23EA580C%22%20stroke-width%3D%223.5%22%20stroke-linecap%3D%22round%22%20marker-end%3D%22url(%23arrowOrange)%22%2F%3E%0A%20%20%20%20%20%20%3Ctext%20x%3D%22100%22%20y%3D%22176%22%20font-family%3D%22system-ui%2C%20sans-serif%22%20font-size%3D%2212%22%20font-weight%3D%22700%22%20fill%3D%22%23EA580C%22%3E%E2%89%A490%C2%B0%3C%2Ftext%3E%0A%20%20%20%20%20%20%0A%3C%2Fsvg%3E",
       "image_alt_th": "ภาพประกอบท่ายืนจับพนักเก้าอี้แล้วพับเข่างอส้นเท้าขึ้นด้านหลัง",
-      "image_alt_en": "Illustration of Supported Standing Hamstring Curl bending the knee backward while holding a chair"
+      "image_alt_en": "Illustration of Supported Standing Hamstring Curl bending the knee backward while holding a chair",
+      "muscle_work_range": "mid_range",
+      "knee_flexion_arc_deg": [
+        0,
+        80
+      ],
+      "equipment": "chair",
+      "body_position": "standing",
+      "contraction_type": "concentric",
+      "pfj_load": "low",
+      "wb_load": "partial_wb",
+      "regression_to": [
+        "ex_knee_iso_hamstring",
+        "ex_knee_prone_hamstring_curl"
+      ],
+      "progression_to": [
+        "ex_hip_marching_bridge"
+      ]
     },
     {
       "id": "ex_hip_sidelying_abd",
@@ -421,7 +687,24 @@
       "precaution": "Keep toes pointing forward and avoid rolling torso backward",
       "image_url": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20400%20220%22%20width%3D%22400%22%20height%3D%22220%22%20role%3D%22img%22%20aria-label%3D%22Side-Lying%20Straight-Leg%20Hip%20Abduction%22%3E%0A%20%20%3Cdefs%3E%0A%20%20%20%20%3ClinearGradient%20id%3D%22bgGrad%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23F8FAFC%22%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23F0FDFA%22%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%3Cmarker%20id%3D%22arrowOrange%22%20viewBox%3D%220%200%2010%2010%22%20refX%3D%227%22%20refY%3D%225%22%20markerWidth%3D%226%22%20markerHeight%3D%226%22%20orient%3D%22auto-start-reverse%22%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%200%201.5%20L%208.5%205%20L%200%208.5%20z%22%20fill%3D%22%23EA580C%22%2F%3E%0A%20%20%20%20%3C%2Fmarker%3E%0A%20%20%20%20%3Cmarker%20id%3D%22arrowTeal%22%20viewBox%3D%220%200%2010%2010%22%20refX%3D%227%22%20refY%3D%225%22%20markerWidth%3D%226%22%20markerHeight%3D%226%22%20orient%3D%22auto-start-reverse%22%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%200%201.5%20L%208.5%205%20L%200%208.5%20z%22%20fill%3D%22%230F766E%22%2F%3E%0A%20%20%20%20%3C%2Fmarker%3E%0A%20%20%3C%2Fdefs%3E%0A%20%20%3Crect%20x%3D%222%22%20y%3D%222%22%20width%3D%22396%22%20height%3D%22216%22%20rx%3D%2218%22%20fill%3D%22url(%23bgGrad)%22%20stroke%3D%22%23CBD5E1%22%20stroke-width%3D%222%22%2F%3E%0A%20%20%0A%20%20%20%20%20%20%3C!--%20Mat%20--%3E%0A%20%20%20%20%20%20%3Crect%20x%3D%2234%22%20y%3D%22176%22%20width%3D%22332%22%20height%3D%2214%22%20rx%3D%227%22%20fill%3D%22%23CBD5E1%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Head%20%26%20Torso%20side-lying%20--%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%2280%22%20cy%3D%22146%22%20r%3D%2217%22%20fill%3D%22%23E2E8F0%22%20stroke%3D%22%23334155%22%20stroke-width%3D%223%22%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%2098%20154%20L%20194%20154%22%20stroke%3D%22%23334155%22%20stroke-width%3D%2220%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Bottom%20stabilizing%20bent%20leg%20--%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20194%20158%20L%20254%20166%20L%20216%20170%22%20fill%3D%22none%22%20stroke%3D%22%2364748B%22%20stroke-width%3D%2212%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20opacity%3D%220.65%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Dashed%20starting%20line%20--%3E%0A%20%20%20%20%20%20%3Cline%20x1%3D%22194%22%20y1%3D%22152%22%20x2%3D%22328%22%20y2%3D%22162%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%224%22%20stroke-dasharray%3D%225%205%22%20opacity%3D%220.35%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Top%20active%20straight%20leg%20lifted%2035%20deg%20--%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20194%20148%20L%20316%2096%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%2215%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20316%2096%20L%20320%2079%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%2210%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%22255%22%20cy%3D%22122%22%20r%3D%228%22%20fill%3D%22%23FFFFFF%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%223%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Gluteus%20medius%20highlight%20--%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%22192%22%20cy%3D%22144%22%20r%3D%2211%22%20fill%3D%22%2314B8A6%22%20fill-opacity%3D%220.45%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%222%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Upward%20abduction%20arc%20--%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20326%20154%20Q%20336%20128%20324%20106%22%20fill%3D%22none%22%20stroke%3D%22%23EA580C%22%20stroke-width%3D%223.5%22%20stroke-linecap%3D%22round%22%20marker-end%3D%22url(%23arrowOrange)%22%2F%3E%0A%20%20%20%20%20%20%3Ctext%20x%3D%22336%22%20y%3D%22134%22%20font-family%3D%22system-ui%2C%20sans-serif%22%20font-size%3D%2212%22%20font-weight%3D%22700%22%20fill%3D%22%23EA580C%22%3E35%C2%B0%3C%2Ftext%3E%0A%20%20%20%20%20%20%0A%3C%2Fsvg%3E",
       "image_alt_th": "ภาพประกอบท่านอนตะแคงยกขาข้างบนเหยียดตรงขึ้นด้านข้างช้าๆ",
-      "image_alt_en": "Illustration of Side-Lying Straight-Leg Hip Abduction lifting the top straight leg"
+      "image_alt_en": "Illustration of Side-Lying Straight-Leg Hip Abduction lifting the top straight leg",
+      "muscle_work_range": "outer_range",
+      "knee_flexion_arc_deg": [
+        0,
+        10
+      ],
+      "equipment": "none",
+      "body_position": "side_lying",
+      "contraction_type": "concentric",
+      "pfj_load": "low",
+      "wb_load": "unloaded",
+      "regression_to": [
+        "ex_hip_clamshell"
+      ],
+      "progression_to": [
+        "ex_hip_standing_abd",
+        "ex_hip_side_step_bodyweight"
+      ]
     },
     {
       "id": "ex_ankle_calf_raise",
@@ -444,7 +727,24 @@
       "precaution": "Always hold sturdy support; rise and lower slowly without locking knees",
       "image_url": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20400%20220%22%20width%3D%22400%22%20height%3D%22220%22%20role%3D%22img%22%20aria-label%3D%22Supported%20Double-Leg%20Heel%20Raise%22%3E%0A%20%20%3Cdefs%3E%0A%20%20%20%20%3ClinearGradient%20id%3D%22bgGrad%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23F8FAFC%22%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23F0FDFA%22%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%3Cmarker%20id%3D%22arrowOrange%22%20viewBox%3D%220%200%2010%2010%22%20refX%3D%227%22%20refY%3D%225%22%20markerWidth%3D%226%22%20markerHeight%3D%226%22%20orient%3D%22auto-start-reverse%22%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%200%201.5%20L%208.5%205%20L%200%208.5%20z%22%20fill%3D%22%23EA580C%22%2F%3E%0A%20%20%20%20%3C%2Fmarker%3E%0A%20%20%20%20%3Cmarker%20id%3D%22arrowTeal%22%20viewBox%3D%220%200%2010%2010%22%20refX%3D%227%22%20refY%3D%225%22%20markerWidth%3D%226%22%20markerHeight%3D%226%22%20orient%3D%22auto-start-reverse%22%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%200%201.5%20L%208.5%205%20L%200%208.5%20z%22%20fill%3D%22%230F766E%22%2F%3E%0A%20%20%20%20%3C%2Fmarker%3E%0A%20%20%3C%2Fdefs%3E%0A%20%20%3Crect%20x%3D%222%22%20y%3D%222%22%20width%3D%22396%22%20height%3D%22216%22%20rx%3D%2218%22%20fill%3D%22url(%23bgGrad)%22%20stroke%3D%22%23CBD5E1%22%20stroke-width%3D%222%22%2F%3E%0A%20%20%0A%20%20%20%20%20%20%3C!--%20Floor%20--%3E%0A%20%20%20%20%20%20%3Crect%20x%3D%2244%22%20y%3D%22192%22%20width%3D%22312%22%20height%3D%228%22%20rx%3D%224%22%20fill%3D%22%23CBD5E1%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Support%20Chair%20in%20front%20(right)%20--%3E%0A%20%20%20%20%20%20%3Crect%20x%3D%22244%22%20y%3D%22132%22%20width%3D%2252%22%20height%3D%2210%22%20rx%3D%224%22%20fill%3D%22%2394A3B8%22%2F%3E%0A%20%20%20%20%20%20%3Crect%20x%3D%22246%22%20y%3D%2276%22%20width%3D%2210%22%20height%3D%2258%22%20rx%3D%224%22%20fill%3D%22%2394A3B8%22%2F%3E%0A%20%20%20%20%20%20%3Cline%20x1%3D%22252%22%20y1%3D%22142%22%20x2%3D%22252%22%20y2%3D%22192%22%20stroke%3D%22%2364748B%22%20stroke-width%3D%227%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3Cline%20x1%3D%22290%22%20y1%3D%22142%22%20x2%3D%22290%22%20y2%3D%22192%22%20stroke%3D%22%2364748B%22%20stroke-width%3D%227%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Upright%20person%20on%20balls%20of%20feet%20--%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%22186%22%20cy%3D%2236%22%20r%3D%2215%22%20fill%3D%22%23E2E8F0%22%20stroke%3D%22%23334155%22%20stroke-width%3D%223%22%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20186%2054%20L%20186%20106%22%20stroke%3D%22%23334155%22%20stroke-width%3D%2216%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20188%2064%20L%20246%2078%22%20stroke%3D%22%2364748B%22%20stroke-width%3D%229%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Straight%20legs%20%26%20raised%20heels%20on%20tiptoe%20--%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20186%20106%20L%20186%20142%20L%20188%20172%22%20fill%3D%22none%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%2215%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Foot%20tilted%20on%20toes%20--%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20188%20172%20L%20206%20188%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%2210%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Calf%20highlight%20--%3E%0A%20%20%20%20%20%20%3Cellipse%20cx%3D%22180%22%20cy%3D%22156%22%20rx%3D%228%22%20ry%3D%2215%22%20fill%3D%22%2314B8A6%22%20fill-opacity%3D%220.4%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%222%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Upward%20heel%20lift%20arrow%20--%3E%0A%20%20%20%20%20%20%3Cline%20x1%3D%22158%22%20y1%3D%22186%22%20x2%3D%22158%22%20y2%3D%22152%22%20stroke%3D%22%23EA580C%22%20stroke-width%3D%224%22%20stroke-linecap%3D%22round%22%20marker-end%3D%22url(%23arrowOrange)%22%2F%3E%0A%20%20%20%20%20%20%0A%3C%2Fsvg%3E",
       "image_alt_th": "ภาพประกอบท่ายืนมือจับพนักเก้าอี้แล้วเขย่งส้นเท้าขึ้นช้าๆ",
-      "image_alt_en": "Illustration of Supported Double-Leg Heel Raise lifting heels beside a chair"
+      "image_alt_en": "Illustration of Supported Double-Leg Heel Raise lifting heels beside a chair",
+      "muscle_work_range": "full_range",
+      "knee_flexion_arc_deg": [
+        0,
+        10
+      ],
+      "equipment": "chair",
+      "body_position": "standing",
+      "contraction_type": "concentric",
+      "pfj_load": "low",
+      "wb_load": "full_wb",
+      "regression_to": [
+        "ex_ankle_pumps",
+        "ex_ankle_seated_calf_raise"
+      ],
+      "progression_to": [
+        "ex_balance_tandem_stand"
+      ]
     },
     {
       "id": "ex_knee_terminal_ext_band",
@@ -466,7 +766,642 @@
       "precaution": "Avoid forceful hyperextension snap at end range; control slow return",
       "image_url": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20400%20220%22%20width%3D%22400%22%20height%3D%22220%22%20role%3D%22img%22%20aria-label%3D%22Standing%20Terminal%20Knee%20Extension%22%3E%0A%20%20%3Cdefs%3E%0A%20%20%20%20%3ClinearGradient%20id%3D%22bgGrad%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23F8FAFC%22%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23F0FDFA%22%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%3Cmarker%20id%3D%22arrowOrange%22%20viewBox%3D%220%200%2010%2010%22%20refX%3D%227%22%20refY%3D%225%22%20markerWidth%3D%226%22%20markerHeight%3D%226%22%20orient%3D%22auto-start-reverse%22%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%200%201.5%20L%208.5%205%20L%200%208.5%20z%22%20fill%3D%22%23EA580C%22%2F%3E%0A%20%20%20%20%3C%2Fmarker%3E%0A%20%20%20%20%3Cmarker%20id%3D%22arrowTeal%22%20viewBox%3D%220%200%2010%2010%22%20refX%3D%227%22%20refY%3D%225%22%20markerWidth%3D%226%22%20markerHeight%3D%226%22%20orient%3D%22auto-start-reverse%22%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%200%201.5%20L%208.5%205%20L%200%208.5%20z%22%20fill%3D%22%230F766E%22%2F%3E%0A%20%20%20%20%3C%2Fmarker%3E%0A%20%20%3C%2Fdefs%3E%0A%20%20%3Crect%20x%3D%222%22%20y%3D%222%22%20width%3D%22396%22%20height%3D%22216%22%20rx%3D%2218%22%20fill%3D%22url(%23bgGrad)%22%20stroke%3D%22%23CBD5E1%22%20stroke-width%3D%222%22%2F%3E%0A%20%20%0A%20%20%20%20%20%20%3C!--%20Floor%20--%3E%0A%20%20%20%20%20%20%3Crect%20x%3D%2244%22%20y%3D%22192%22%20width%3D%22312%22%20height%3D%228%22%20rx%3D%224%22%20fill%3D%22%23CBD5E1%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Anchor%20post%20on%20right%20--%3E%0A%20%20%20%20%20%20%3Crect%20x%3D%22296%22%20y%3D%2272%22%20width%3D%2214%22%20height%3D%22120%22%20rx%3D%224%22%20fill%3D%22%2394A3B8%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Upright%20person%20--%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%22164%22%20cy%3D%2240%22%20r%3D%2215%22%20fill%3D%22%23E2E8F0%22%20stroke%3D%22%23334155%22%20stroke-width%3D%223%22%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20164%2058%20L%20164%20112%22%20stroke%3D%22%23334155%22%20stroke-width%3D%2216%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Ghost%20support%20leg%20--%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20164%20112%20L%20152%20150%20L%20146%20186%22%20fill%3D%22none%22%20stroke%3D%22%2364748B%22%20stroke-width%3D%2212%22%20stroke-linecap%3D%22round%22%20opacity%3D%220.65%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Active%20leg%20extending%20backward%20to%200%20deg%20against%20band%20--%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20166%20112%20L%20178%20148%20L%20174%20186%22%20fill%3D%22none%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%2215%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20174%20186%20L%20194%20186%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%229%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Resistance%20band%20anchored%20from%20post%20to%20back%20of%20knee%20--%3E%0A%20%20%20%20%20%20%3Cline%20x1%3D%22178%22%20y1%3D%22148%22%20x2%3D%22298%22%20y2%3D%22148%22%20stroke%3D%22%230284C7%22%20stroke-width%3D%226%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%22178%22%20cy%3D%22148%22%20r%3D%228%22%20fill%3D%22%23FFFFFF%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%223%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Backward%20knee%20press%20arrow%20--%3E%0A%20%20%20%20%20%20%3Cline%20x1%3D%22216%22%20y1%3D%22130%22%20x2%3D%22186%22%20y2%3D%22130%22%20stroke%3D%22%23EA580C%22%20stroke-width%3D%224%22%20stroke-linecap%3D%22round%22%20marker-end%3D%22url(%23arrowOrange)%22%2F%3E%0A%20%20%20%20%20%20%3Ctext%20x%3D%22194%22%20y%3D%22120%22%20font-family%3D%22system-ui%2C%20sans-serif%22%20font-size%3D%2212%22%20font-weight%3D%22700%22%20fill%3D%22%23EA580C%22%3E0%C2%B0%3C%2Ftext%3E%0A%20%20%20%20%20%20%0A%3C%2Fsvg%3E",
       "image_alt_th": "ภาพประกอบท่ายืนคล้องยางยืดหลังข้อพับเข่าแล้วเหยียดเข่าตรงเบาๆ",
-      "image_alt_en": "Illustration of Standing Terminal Knee Extension with resistance band behind the knee"
+      "image_alt_en": "Illustration of Standing Terminal Knee Extension with resistance band behind the knee",
+      "muscle_work_range": "inner_range",
+      "knee_flexion_arc_deg": [
+        0,
+        30
+      ],
+      "equipment": "band",
+      "body_position": "standing",
+      "contraction_type": "concentric",
+      "pfj_load": "moderate",
+      "wb_load": "full_wb",
+      "regression_to": [
+        "ex_knee_terminal_ext_wall_press",
+        "ex_knee_saq"
+      ],
+      "progression_to": [
+        "ex_ckc_wall_mini_squat"
+      ]
+    },
+    {
+      "id": "ex_ankle_pumps",
+      "tier": 1,
+      "category": "circulation_mobility",
+      "name_th": "กระดกและงอปลายเท้านอนหงาย",
+      "name_en": "Supine Ankle Pumps",
+      "dosage": "15-20 reps, 3 sets/day",
+      "max_nprs": 6,
+      "precaution": "Move smoothly through pain-free ankle range without tensing the knee",
+      "image_url": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20400%20220%22%20width%3D%22400%22%20height%3D%22220%22%20role%3D%22img%22%20aria-label%3D%22Supine%20Ankle%20Pumps%22%3E%0A%20%20%3Cdefs%3E%0A%20%20%20%20%3ClinearGradient%20id%3D%22bgGrad%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23F8FAFC%22%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23F0FDFA%22%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%3Cmarker%20id%3D%22arrowOrange%22%20viewBox%3D%220%200%2010%2010%22%20refX%3D%227%22%20refY%3D%225%22%20markerWidth%3D%226%22%20markerHeight%3D%226%22%20orient%3D%22auto-start-reverse%22%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%200%201.5%20L%208.5%205%20L%200%208.5%20z%22%20fill%3D%22%23EA580C%22%2F%3E%0A%20%20%20%20%3C%2Fmarker%3E%0A%20%20%20%20%3Cmarker%20id%3D%22arrowTeal%22%20viewBox%3D%220%200%2010%2010%22%20refX%3D%227%22%20refY%3D%225%22%20markerWidth%3D%226%22%20markerHeight%3D%226%22%20orient%3D%22auto-start-reverse%22%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%200%201.5%20L%208.5%205%20L%200%208.5%20z%22%20fill%3D%22%230F766E%22%2F%3E%0A%20%20%20%20%3C%2Fmarker%3E%0A%20%20%3C%2Fdefs%3E%0A%20%20%3Crect%20x%3D%222%22%20y%3D%222%22%20width%3D%22396%22%20height%3D%22216%22%20rx%3D%2218%22%20fill%3D%22url(%23bgGrad)%22%20stroke%3D%22%23CBD5E1%22%20stroke-width%3D%222%22%2F%3E%0A%20%20%3Crect%20x%3D%2234%22%20y%3D%22176%22%20width%3D%22332%22%20height%3D%2214%22%20rx%3D%227%22%20fill%3D%22%23CBD5E1%22%2F%3E%0A%20%20%20%20%20%20%3Cellipse%20cx%3D%2278%22%20cy%3D%22166%22%20rx%3D%2222%22%20ry%3D%2210%22%20fill%3D%22%23E2E8F0%22%20stroke%3D%22%2394A3B8%22%20stroke-width%3D%222%22%2F%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%2280%22%20cy%3D%22144%22%20r%3D%2218%22%20fill%3D%22%23E2E8F0%22%20stroke%3D%22%23334155%22%20stroke-width%3D%223%22%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%2098%20158%20L%20194%20160%22%20stroke%3D%22%23334155%22%20stroke-width%3D%2218%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20194%20160%20L%20318%20160%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%2215%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%22256%22%20cy%3D%22158%22%20r%3D%228%22%20fill%3D%22%23FFFFFF%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%222.5%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Dorsiflexion%20ghost%20--%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20318%20160%20L%20312%20132%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%229%22%20stroke-linecap%3D%22round%22%20stroke-dasharray%3D%225%204%22%20opacity%3D%220.4%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Plantarflexion%20active%20--%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20318%20160%20L%20344%20148%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%2210%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Curved%20arc%20arrows%20--%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20318%20120%20Q%20344%20120%20352%20140%22%20fill%3D%22none%22%20stroke%3D%22%23EA580C%22%20stroke-width%3D%223.5%22%20marker-start%3D%22url(%23arrowOrange)%22%20marker-end%3D%22url(%23arrowOrange)%22%2F%3E%0A%3C%2Fsvg%3E",
+      "image_alt_th": "ภาพประกอบท่านอนหงายกระดกปลายเท้าขึ้นและกดปลายเท้าลงสลับกันเพื่อกระตุ้นการไหลเวียนเลือด",
+      "image_alt_en": "Illustration of supine ankle pumps flexing and pointing the feet smoothly",
+      "movement_type": "isolated",
+      "kinetic_chain": "okc",
+      "target_muscles": [
+        "calves",
+        "mobility"
+      ],
+      "clinical_priorities": [
+        "pain_relief",
+        "rom_mobility"
+      ],
+      "muscle_work_range": "full_range",
+      "knee_flexion_arc_deg": [
+        0,
+        5
+      ],
+      "equipment": "none",
+      "body_position": "supine",
+      "contraction_type": "concentric",
+      "pfj_load": "low",
+      "wb_load": "unloaded",
+      "progression_to": [
+        "ex_ankle_seated_calf_raise",
+        "ex_ankle_calf_raise"
+      ]
+    },
+    {
+      "id": "ex_hip_glute_squeeze",
+      "tier": 1,
+      "category": "analgesic_isometric",
+      "name_th": "นอนหงายขมิบเกร็งกล้ามเนื้อสะโพก",
+      "name_en": "Supine Isometric Glute Squeeze",
+      "dosage": "Hold 5-8 sec x 10 reps, 2 sets/day",
+      "max_nprs": 6,
+      "precaution": "Keep lower back relaxed and breathe normally without arching",
+      "image_url": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20400%20220%22%20width%3D%22400%22%20height%3D%22220%22%20role%3D%22img%22%20aria-label%3D%22Supine%20Isometric%20Glute%20Squeeze%22%3E%0A%20%20%3Cdefs%3E%0A%20%20%20%20%3ClinearGradient%20id%3D%22bgGrad%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23F8FAFC%22%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23F0FDFA%22%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%3Cmarker%20id%3D%22arrowOrange%22%20viewBox%3D%220%200%2010%2010%22%20refX%3D%227%22%20refY%3D%225%22%20markerWidth%3D%226%22%20markerHeight%3D%226%22%20orient%3D%22auto-start-reverse%22%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%200%201.5%20L%208.5%205%20L%200%208.5%20z%22%20fill%3D%22%23EA580C%22%2F%3E%0A%20%20%20%20%3C%2Fmarker%3E%0A%20%20%20%20%3Cmarker%20id%3D%22arrowTeal%22%20viewBox%3D%220%200%2010%2010%22%20refX%3D%227%22%20refY%3D%225%22%20markerWidth%3D%226%22%20markerHeight%3D%226%22%20orient%3D%22auto-start-reverse%22%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%200%201.5%20L%208.5%205%20L%200%208.5%20z%22%20fill%3D%22%230F766E%22%2F%3E%0A%20%20%20%20%3C%2Fmarker%3E%0A%20%20%3C%2Fdefs%3E%0A%20%20%3Crect%20x%3D%222%22%20y%3D%222%22%20width%3D%22396%22%20height%3D%22216%22%20rx%3D%2218%22%20fill%3D%22url(%23bgGrad)%22%20stroke%3D%22%23CBD5E1%22%20stroke-width%3D%222%22%2F%3E%0A%20%20%3Crect%20x%3D%2234%22%20y%3D%22176%22%20width%3D%22332%22%20height%3D%2214%22%20rx%3D%227%22%20fill%3D%22%23CBD5E1%22%2F%3E%0A%20%20%20%20%20%20%3Cellipse%20cx%3D%2276%22%20cy%3D%22166%22%20rx%3D%2222%22%20ry%3D%2210%22%20fill%3D%22%23E2E8F0%22%20stroke%3D%22%2394A3B8%22%20stroke-width%3D%222%22%2F%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%2278%22%20cy%3D%22144%22%20r%3D%2218%22%20fill%3D%22%23E2E8F0%22%20stroke%3D%22%23334155%22%20stroke-width%3D%223%22%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%2096%20158%20L%20196%20160%20L%20330%20160%22%20fill%3D%22none%22%20stroke%3D%22%23334155%22%20stroke-width%3D%2218%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3Cellipse%20cx%3D%22192%22%20cy%3D%22158%22%20rx%3D%2228%22%20ry%3D%2214%22%20fill%3D%22%2314B8A6%22%20fill-opacity%3D%220.35%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%222.5%22%20stroke-dasharray%3D%225%203%22%2F%3E%0A%20%20%20%20%20%20%3Cline%20x1%3D%22168%22%20y1%3D%22126%22%20x2%3D%22184%22%20y2%3D%22146%22%20stroke%3D%22%23EA580C%22%20stroke-width%3D%223.5%22%20marker-end%3D%22url(%23arrowOrange)%22%2F%3E%0A%20%20%20%20%20%20%3Cline%20x1%3D%22216%22%20y1%3D%22126%22%20x2%3D%22200%22%20y2%3D%22146%22%20stroke%3D%22%23EA580C%22%20stroke-width%3D%223.5%22%20marker-end%3D%22url(%23arrowOrange)%22%2F%3E%0A%3C%2Fsvg%3E",
+      "image_alt_th": "ภาพประกอบท่านอนหงายเกร็งกล้ามเนื้อก้นค้างไว้โดยไม่ยกสะโพกขึ้นจากพื้น",
+      "image_alt_en": "Illustration of supine isometric glute squeeze keeping hips resting on the mat",
+      "movement_type": "isolated",
+      "kinetic_chain": "isometric",
+      "target_muscles": [
+        "hip_extensors"
+      ],
+      "clinical_priorities": [
+        "pain_relief",
+        "hip_hamstring_strength"
+      ],
+      "muscle_work_range": "isometric",
+      "knee_flexion_arc_deg": [
+        0,
+        5
+      ],
+      "equipment": "none",
+      "body_position": "supine",
+      "contraction_type": "isometric",
+      "pfj_load": "low",
+      "wb_load": "unloaded",
+      "progression_to": [
+        "ex_hip_glute_bridge"
+      ]
+    },
+    {
+      "id": "ex_knee_iso_quad_bent45",
+      "tier": 1,
+      "category": "analgesic_isometric",
+      "name_th": "เกร็งหน้าขาช่วงเข่างอ 45 องศา (รองหมอน)",
+      "name_en": "Mid-Range Isometric Quad Set (45° Knee Flexion)",
+      "dosage": "Hold 6-8 sec x 10 reps, 2 sets/day",
+      "max_nprs": 5,
+      "precaution": "Use a thick pillow so the knee stays comfortably bent around 40-50 degrees",
+      "image_url": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20400%20220%22%20width%3D%22400%22%20height%3D%22220%22%20role%3D%22img%22%20aria-label%3D%22Mid-Range%20Isometric%20Quad%20Set%2045%20deg%22%3E%0A%20%20%3Cdefs%3E%0A%20%20%20%20%3ClinearGradient%20id%3D%22bgGrad%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23F8FAFC%22%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23F0FDFA%22%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%3Cmarker%20id%3D%22arrowOrange%22%20viewBox%3D%220%200%2010%2010%22%20refX%3D%227%22%20refY%3D%225%22%20markerWidth%3D%226%22%20markerHeight%3D%226%22%20orient%3D%22auto-start-reverse%22%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%200%201.5%20L%208.5%205%20L%200%208.5%20z%22%20fill%3D%22%23EA580C%22%2F%3E%0A%20%20%20%20%3C%2Fmarker%3E%0A%20%20%20%20%3Cmarker%20id%3D%22arrowTeal%22%20viewBox%3D%220%200%2010%2010%22%20refX%3D%227%22%20refY%3D%225%22%20markerWidth%3D%226%22%20markerHeight%3D%226%22%20orient%3D%22auto-start-reverse%22%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%200%201.5%20L%208.5%205%20L%200%208.5%20z%22%20fill%3D%22%230F766E%22%2F%3E%0A%20%20%20%20%3C%2Fmarker%3E%0A%20%20%3C%2Fdefs%3E%0A%20%20%3Crect%20x%3D%222%22%20y%3D%222%22%20width%3D%22396%22%20height%3D%22216%22%20rx%3D%2218%22%20fill%3D%22url(%23bgGrad)%22%20stroke%3D%22%23CBD5E1%22%20stroke-width%3D%222%22%2F%3E%0A%20%20%3Crect%20x%3D%2234%22%20y%3D%22176%22%20width%3D%22332%22%20height%3D%2214%22%20rx%3D%227%22%20fill%3D%22%23CBD5E1%22%2F%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%2276%22%20cy%3D%22144%22%20r%3D%2218%22%20fill%3D%22%23E2E8F0%22%20stroke%3D%22%23334155%22%20stroke-width%3D%223%22%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%2094%20158%20L%20182%20160%22%20stroke%3D%22%23334155%22%20stroke-width%3D%2218%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Pillow%20bolster%20supporting%2045%20deg%20flexion%20--%3E%0A%20%20%20%20%20%20%3Crect%20x%3D%22218%22%20y%3D%22138%22%20width%3D%2254%22%20height%3D%2236%22%20rx%3D%2214%22%20fill%3D%22%230284C7%22%20fill-opacity%3D%220.24%22%20stroke%3D%22%230284C7%22%20stroke-width%3D%223%22%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20182%20160%20L%20244%20126%20L%20316%20164%22%20fill%3D%22none%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%2216%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3Cellipse%20cx%3D%22212%22%20cy%3D%22136%22%20rx%3D%2222%22%20ry%3D%228%22%20transform%3D%22rotate(-28%20212%20136)%22%20fill%3D%22%2314B8A6%22%20fill-opacity%3D%220.4%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%222%22%20stroke-dasharray%3D%224%203%22%2F%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%22244%22%20cy%3D%22126%22%20r%3D%229%22%20fill%3D%22%23FFFFFF%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%223%22%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20316%20164%20L%20326%20146%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%2210%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3Cline%20x1%3D%22244%22%20y1%3D%2288%22%20x2%3D%22244%22%20y2%3D%22112%22%20stroke%3D%22%23EA580C%22%20stroke-width%3D%224%22%20marker-end%3D%22url(%23arrowOrange)%22%2F%3E%0A%3C%2Fsvg%3E",
+      "image_alt_th": "ภาพประกอบท่านอนหงายวางหมอนหนาใต้ข้อพับเข่าให้งอ 45 องศา แล้วเกร็งหน้าขากดหมอนเบาๆ",
+      "image_alt_en": "Illustration of isometric quadriceps contraction at 45 degrees knee flexion over a pillow",
+      "movement_type": "isolated",
+      "kinetic_chain": "isometric",
+      "target_muscles": [
+        "quadriceps"
+      ],
+      "clinical_priorities": [
+        "pain_relief",
+        "quad_strength"
+      ],
+      "muscle_work_range": "mid_range",
+      "knee_flexion_arc_deg": [
+        40,
+        50
+      ],
+      "equipment": "towel_pillow",
+      "body_position": "supine",
+      "contraction_type": "isometric",
+      "pfj_load": "low",
+      "wb_load": "unloaded",
+      "regression_to": [
+        "ex_knee_iso_quad"
+      ],
+      "progression_to": [
+        "ex_knee_laq_mid_range",
+        "ex_ckc_wall_iso_sit"
+      ]
+    },
+    {
+      "id": "ex_knee_iso_hamstring_outer",
+      "tier": 1,
+      "category": "analgesic_isometric",
+      "name_th": "กดส้นเท้าเกร็งหลังขาช่วงเข่าเกือบตรง",
+      "name_en": "Outer-Range Isometric Hamstring Heel Dig",
+      "dosage": "Hold 5-8 sec x 10 reps, 2 sets/day",
+      "max_nprs": 5,
+      "precaution": "Keep knee slightly bent (10-20°) and dig heel downward gently without cramping",
+      "image_url": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20400%20220%22%20width%3D%22400%22%20height%3D%22220%22%20role%3D%22img%22%20aria-label%3D%22Outer-Range%20Isometric%20Hamstring%20Heel%20Dig%22%3E%0A%20%20%3Cdefs%3E%0A%20%20%20%20%3ClinearGradient%20id%3D%22bgGrad%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23F8FAFC%22%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23F0FDFA%22%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%3Cmarker%20id%3D%22arrowOrange%22%20viewBox%3D%220%200%2010%2010%22%20refX%3D%227%22%20refY%3D%225%22%20markerWidth%3D%226%22%20markerHeight%3D%226%22%20orient%3D%22auto-start-reverse%22%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%200%201.5%20L%208.5%205%20L%200%208.5%20z%22%20fill%3D%22%23EA580C%22%2F%3E%0A%20%20%20%20%3C%2Fmarker%3E%0A%20%20%20%20%3Cmarker%20id%3D%22arrowTeal%22%20viewBox%3D%220%200%2010%2010%22%20refX%3D%227%22%20refY%3D%225%22%20markerWidth%3D%226%22%20markerHeight%3D%226%22%20orient%3D%22auto-start-reverse%22%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%200%201.5%20L%208.5%205%20L%200%208.5%20z%22%20fill%3D%22%230F766E%22%2F%3E%0A%20%20%20%20%3C%2Fmarker%3E%0A%20%20%3C%2Fdefs%3E%0A%20%20%3Crect%20x%3D%222%22%20y%3D%222%22%20width%3D%22396%22%20height%3D%22216%22%20rx%3D%2218%22%20fill%3D%22url(%23bgGrad)%22%20stroke%3D%22%23CBD5E1%22%20stroke-width%3D%222%22%2F%3E%0A%20%20%3Crect%20x%3D%2234%22%20y%3D%22176%22%20width%3D%22332%22%20height%3D%2214%22%20rx%3D%227%22%20fill%3D%22%23CBD5E1%22%2F%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%2274%22%20cy%3D%22144%22%20r%3D%2218%22%20fill%3D%22%23E2E8F0%22%20stroke%3D%22%23334155%22%20stroke-width%3D%223%22%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%2092%20158%20L%20184%20160%22%20stroke%3D%22%23334155%22%20stroke-width%3D%2218%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20184%20160%20L%20258%20144%20L%20332%20168%22%20fill%3D%22none%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%2215%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3Cellipse%20cx%3D%22222%22%20cy%3D%22158%22%20rx%3D%2226%22%20ry%3D%227%22%20transform%3D%22rotate(-11%20222%20158)%22%20fill%3D%22%2314B8A6%22%20fill-opacity%3D%220.38%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%222%22%20stroke-dasharray%3D%224%203%22%2F%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%22258%22%20cy%3D%22144%22%20r%3D%228%22%20fill%3D%22%23FFFFFF%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%222.5%22%2F%3E%0A%20%20%20%20%20%20%3Cline%20x1%3D%22332%22%20y1%3D%22128%22%20x2%3D%22332%22%20y2%3D%22156%22%20stroke%3D%22%23EA580C%22%20stroke-width%3D%224%22%20marker-end%3D%22url(%23arrowOrange)%22%2F%3E%0A%20%20%20%20%20%20%3Cline%20x1%3D%22316%22%20y1%3D%22162%22%20x2%3D%22288%22%20y2%3D%22162%22%20stroke%3D%22%23EA580C%22%20stroke-width%3D%223.5%22%20marker-end%3D%22url(%23arrowOrange)%22%2F%3E%0A%3C%2Fsvg%3E",
+      "image_alt_th": "ภาพประกอบท่านอนหงายเข่างอเล็กน้อย 10-20 องศา กดส้นเท้าลงพื้นเบาๆ เพื่อเกร็งกล้ามเนื้อหลังขา",
+      "image_alt_en": "Illustration of outer-range isometric hamstring heel dig with slight knee bend",
+      "movement_type": "isolated",
+      "kinetic_chain": "isometric",
+      "target_muscles": [
+        "hamstrings"
+      ],
+      "clinical_priorities": [
+        "pain_relief",
+        "hip_hamstring_strength"
+      ],
+      "muscle_work_range": "outer_range",
+      "knee_flexion_arc_deg": [
+        10,
+        20
+      ],
+      "equipment": "none",
+      "body_position": "supine",
+      "contraction_type": "isometric",
+      "pfj_load": "low",
+      "wb_load": "unloaded",
+      "regression_to": [
+        "ex_knee_iso_hamstring"
+      ],
+      "progression_to": [
+        "ex_knee_standing_hamstring_curl"
+      ]
+    },
+    {
+      "id": "ex_knee_seated_heel_slide",
+      "tier": 1,
+      "category": "mobility_lubrication",
+      "name_th": "นั่งเก้าอี้เลื่อนเท้าเข้า-ออกเพิ่มมุมเข่า",
+      "name_en": "Seated Heel Slides",
+      "dosage": "10-15 slow reps, 2 sets/day",
+      "max_nprs": 4,
+      "precaution": "Slide only within a comfortable range; stop before sharp pinching",
+      "image_url": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20400%20220%22%20width%3D%22400%22%20height%3D%22220%22%20role%3D%22img%22%20aria-label%3D%22Seated%20Heel%20Slides%22%3E%0A%20%20%3Cdefs%3E%0A%20%20%20%20%3ClinearGradient%20id%3D%22bgGrad%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23F8FAFC%22%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23F0FDFA%22%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%3Cmarker%20id%3D%22arrowOrange%22%20viewBox%3D%220%200%2010%2010%22%20refX%3D%227%22%20refY%3D%225%22%20markerWidth%3D%226%22%20markerHeight%3D%226%22%20orient%3D%22auto-start-reverse%22%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%200%201.5%20L%208.5%205%20L%200%208.5%20z%22%20fill%3D%22%23EA580C%22%2F%3E%0A%20%20%20%20%3C%2Fmarker%3E%0A%20%20%20%20%3Cmarker%20id%3D%22arrowTeal%22%20viewBox%3D%220%200%2010%2010%22%20refX%3D%227%22%20refY%3D%225%22%20markerWidth%3D%226%22%20markerHeight%3D%226%22%20orient%3D%22auto-start-reverse%22%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%200%201.5%20L%208.5%205%20L%200%208.5%20z%22%20fill%3D%22%230F766E%22%2F%3E%0A%20%20%20%20%3C%2Fmarker%3E%0A%20%20%3C%2Fdefs%3E%0A%20%20%3Crect%20x%3D%222%22%20y%3D%222%22%20width%3D%22396%22%20height%3D%22216%22%20rx%3D%2218%22%20fill%3D%22url(%23bgGrad)%22%20stroke%3D%22%23CBD5E1%22%20stroke-width%3D%222%22%2F%3E%0A%20%20%3Crect%20x%3D%2244%22%20y%3D%22192%22%20width%3D%22312%22%20height%3D%228%22%20rx%3D%224%22%20fill%3D%22%23CBD5E1%22%2F%3E%0A%20%20%20%20%20%20%3Crect%20x%3D%22110%22%20y%3D%22132%22%20width%3D%22102%22%20height%3D%2212%22%20rx%3D%224%22%20fill%3D%22%2394A3B8%22%2F%3E%0A%20%20%20%20%20%20%3Crect%20x%3D%22114%22%20y%3D%2272%22%20width%3D%2212%22%20height%3D%2262%22%20rx%3D%224%22%20fill%3D%22%2394A3B8%22%2F%3E%0A%20%20%20%20%20%20%3Cline%20x1%3D%22122%22%20y1%3D%22144%22%20x2%3D%22122%22%20y2%3D%22192%22%20stroke%3D%22%2364748B%22%20stroke-width%3D%228%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3Cline%20x1%3D%22200%22%20y1%3D%22144%22%20x2%3D%22200%22%20y2%3D%22192%22%20stroke%3D%22%2364748B%22%20stroke-width%3D%228%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%22150%22%20cy%3D%2252%22%20r%3D%2217%22%20fill%3D%22%23E2E8F0%22%20stroke%3D%22%23334155%22%20stroke-width%3D%223%22%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20148%2072%20L%20152%20124%22%20stroke%3D%22%23334155%22%20stroke-width%3D%2218%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20152%20124%20L%20222%20124%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%2216%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Extended%20ghost%20shin%20--%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20222%20124%20L%20278%20184%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%2210%22%20stroke-linecap%3D%22round%22%20stroke-dasharray%3D%225%205%22%20opacity%3D%220.35%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Bent%20active%20shin%20--%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20222%20124%20L%20210%20184%20L%20228%20186%22%20fill%3D%22none%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%2213%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%22222%22%20cy%3D%22124%22%20r%3D%229%22%20fill%3D%22%23FFFFFF%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%223%22%2F%3E%0A%20%20%20%20%20%20%3Cline%20x1%3D%22278%22%20y1%3D%22172%22%20x2%3D%22226%22%20y2%3D%22172%22%20stroke%3D%22%23EA580C%22%20stroke-width%3D%224%22%20marker-end%3D%22url(%23arrowOrange)%22%2F%3E%0A%3C%2Fsvg%3E",
+      "image_alt_th": "ภาพประกอบท่านั่งเก้าอี้ค่อยๆ เลื่อนเท้าเข้าใต้เก้าอี้และเหยียดออกสลับกัน",
+      "image_alt_en": "Illustration of seated heel slides gliding the foot smoothly under and forward from a chair",
+      "movement_type": "isolated",
+      "kinetic_chain": "okc",
+      "target_muscles": [
+        "mobility",
+        "hamstrings"
+      ],
+      "clinical_priorities": [
+        "rom_mobility",
+        "pain_relief"
+      ],
+      "muscle_work_range": "mid_range",
+      "knee_flexion_arc_deg": [
+        30,
+        90
+      ],
+      "equipment": "chair",
+      "body_position": "seated",
+      "contraction_type": "concentric",
+      "pfj_load": "low",
+      "wb_load": "unloaded",
+      "regression_to": [
+        "ex_knee_seated_dangle"
+      ],
+      "progression_to": [
+        "ex_knee_standing_hamstring_curl"
+      ]
+    },
+    {
+      "id": "ex_knee_laq_mid_range",
+      "tier": 2,
+      "category": "isolated_strength",
+      "name_th": "นั่งเก้าอี้เหยียดเข่าช่วงกลาง (35–85 องศา)",
+      "name_en": "Seated Mid-Range Knee Extension (Partial Arc)",
+      "dosage": "10-12 reps, 2 sets/day (stop at ~35° bend)",
+      "max_nprs": 4,
+      "precaution": "Stop before full terminal lockout if inner-range extension irritates the kneecap",
+      "image_url": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20400%20220%22%20width%3D%22400%22%20height%3D%22220%22%20role%3D%22img%22%20aria-label%3D%22Seated%20Mid-Range%20Knee%20Extension%22%3E%0A%20%20%3Cdefs%3E%0A%20%20%20%20%3ClinearGradient%20id%3D%22bgGrad%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23F8FAFC%22%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23F0FDFA%22%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%3Cmarker%20id%3D%22arrowOrange%22%20viewBox%3D%220%200%2010%2010%22%20refX%3D%227%22%20refY%3D%225%22%20markerWidth%3D%226%22%20markerHeight%3D%226%22%20orient%3D%22auto-start-reverse%22%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%200%201.5%20L%208.5%205%20L%200%208.5%20z%22%20fill%3D%22%23EA580C%22%2F%3E%0A%20%20%20%20%3C%2Fmarker%3E%0A%20%20%20%20%3Cmarker%20id%3D%22arrowTeal%22%20viewBox%3D%220%200%2010%2010%22%20refX%3D%227%22%20refY%3D%225%22%20markerWidth%3D%226%22%20markerHeight%3D%226%22%20orient%3D%22auto-start-reverse%22%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%200%201.5%20L%208.5%205%20L%200%208.5%20z%22%20fill%3D%22%230F766E%22%2F%3E%0A%20%20%20%20%3C%2Fmarker%3E%0A%20%20%3C%2Fdefs%3E%0A%20%20%3Crect%20x%3D%222%22%20y%3D%222%22%20width%3D%22396%22%20height%3D%22216%22%20rx%3D%2218%22%20fill%3D%22url(%23bgGrad)%22%20stroke%3D%22%23CBD5E1%22%20stroke-width%3D%222%22%2F%3E%0A%20%20%3Crect%20x%3D%2244%22%20y%3D%22192%22%20width%3D%22312%22%20height%3D%228%22%20rx%3D%224%22%20fill%3D%22%23CBD5E1%22%2F%3E%0A%20%20%20%20%20%20%3Crect%20x%3D%22110%22%20y%3D%22132%22%20width%3D%22102%22%20height%3D%2212%22%20rx%3D%224%22%20fill%3D%22%2394A3B8%22%2F%3E%0A%20%20%20%20%20%20%3Crect%20x%3D%22114%22%20y%3D%2272%22%20width%3D%2212%22%20height%3D%2262%22%20rx%3D%224%22%20fill%3D%22%2394A3B8%22%2F%3E%0A%20%20%20%20%20%20%3Cline%20x1%3D%22122%22%20y1%3D%22144%22%20x2%3D%22122%22%20y2%3D%22192%22%20stroke%3D%22%2364748B%22%20stroke-width%3D%228%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3Cline%20x1%3D%22200%22%20y1%3D%22144%22%20x2%3D%22200%22%20y2%3D%22192%22%20stroke%3D%22%2364748B%22%20stroke-width%3D%228%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%22150%22%20cy%3D%2252%22%20r%3D%2217%22%20fill%3D%22%23E2E8F0%22%20stroke%3D%22%23334155%22%20stroke-width%3D%223%22%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20148%2072%20L%20152%20124%22%20stroke%3D%22%23334155%22%20stroke-width%3D%2218%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20152%20124%20L%20224%20124%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%2216%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Starting%20bent%20shin%20--%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20224%20124%20L%20224%20184%22%20stroke%3D%22%2394A3B8%22%20stroke-width%3D%2210%22%20stroke-linecap%3D%22round%22%20stroke-dasharray%3D%225%205%22%20opacity%3D%220.5%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Mid-range%20target%20(~35%20deg%20from%20horizontal)%20--%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20224%20124%20L%20274%20162%20L%20288%20152%22%20fill%3D%22none%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%2214%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3Cellipse%20cx%3D%22188%22%20cy%3D%22112%22%20rx%3D%2222%22%20ry%3D%227%22%20fill%3D%22%2314B8A6%22%20fill-opacity%3D%220.4%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%222%22%20stroke-dasharray%3D%224%203%22%2F%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%22224%22%20cy%3D%22124%22%20r%3D%229%22%20fill%3D%22%23FFFFFF%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%223%22%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20244%20182%20Q%20272%20182%20284%20162%22%20fill%3D%22none%22%20stroke%3D%22%23EA580C%22%20stroke-width%3D%223.5%22%20marker-end%3D%22url(%23arrowOrange)%22%2F%3E%0A%3C%2Fsvg%3E",
+      "image_alt_th": "ภาพประกอบท่านั่งเก้าอี้เหยียดเข่าขึ้นเฉพาะช่วงกลางถึงมุม 35 องศา โดยไม่ต้องเหยียดตรงสุด",
+      "image_alt_en": "Illustration of seated partial-arc knee extension stopping smoothly in the mid-range",
+      "movement_type": "isolated",
+      "kinetic_chain": "okc",
+      "target_muscles": [
+        "quadriceps"
+      ],
+      "clinical_priorities": [
+        "quad_strength",
+        "pain_relief"
+      ],
+      "muscle_work_range": "mid_range",
+      "knee_flexion_arc_deg": [
+        35,
+        85
+      ],
+      "equipment": "chair",
+      "body_position": "seated",
+      "contraction_type": "concentric",
+      "pfj_load": "moderate",
+      "wb_load": "unloaded",
+      "regression_to": [
+        "ex_knee_iso_quad_bent45",
+        "ex_knee_iso_quad"
+      ],
+      "progression_to": [
+        "ex_ckc_wall_iso_sit",
+        "ex_ckc_sit_to_stand"
+      ]
+    },
+    {
+      "id": "ex_knee_prone_hamstring_curl",
+      "tier": 2,
+      "category": "isolated_strength",
+      "name_th": "นอนคว่ำงอเข่าบริหารกล้ามเนื้อหลังขา",
+      "name_en": "Prone Hamstring Curl (No Equipment)",
+      "dosage": "10-12 reps/leg, 2 sets/day",
+      "max_nprs": 4,
+      "precaution": "Keep hips pressed gently against the mat and avoid arching the lower back",
+      "image_url": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20400%20220%22%20width%3D%22400%22%20height%3D%22220%22%20role%3D%22img%22%20aria-label%3D%22Prone%20Hamstring%20Curl%22%3E%0A%20%20%3Cdefs%3E%0A%20%20%20%20%3ClinearGradient%20id%3D%22bgGrad%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23F8FAFC%22%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23F0FDFA%22%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%3Cmarker%20id%3D%22arrowOrange%22%20viewBox%3D%220%200%2010%2010%22%20refX%3D%227%22%20refY%3D%225%22%20markerWidth%3D%226%22%20markerHeight%3D%226%22%20orient%3D%22auto-start-reverse%22%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%200%201.5%20L%208.5%205%20L%200%208.5%20z%22%20fill%3D%22%23EA580C%22%2F%3E%0A%20%20%20%20%3C%2Fmarker%3E%0A%20%20%20%20%3Cmarker%20id%3D%22arrowTeal%22%20viewBox%3D%220%200%2010%2010%22%20refX%3D%227%22%20refY%3D%225%22%20markerWidth%3D%226%22%20markerHeight%3D%226%22%20orient%3D%22auto-start-reverse%22%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%200%201.5%20L%208.5%205%20L%200%208.5%20z%22%20fill%3D%22%230F766E%22%2F%3E%0A%20%20%20%20%3C%2Fmarker%3E%0A%20%20%3C%2Fdefs%3E%0A%20%20%3Crect%20x%3D%222%22%20y%3D%222%22%20width%3D%22396%22%20height%3D%22216%22%20rx%3D%2218%22%20fill%3D%22url(%23bgGrad)%22%20stroke%3D%22%23CBD5E1%22%20stroke-width%3D%222%22%2F%3E%0A%20%20%3Crect%20x%3D%2234%22%20y%3D%22176%22%20width%3D%22332%22%20height%3D%2214%22%20rx%3D%227%22%20fill%3D%22%23CBD5E1%22%2F%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%2284%22%20cy%3D%22150%22%20r%3D%2217%22%20fill%3D%22%23E2E8F0%22%20stroke%3D%22%23334155%22%20stroke-width%3D%223%22%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20102%20162%20L%20204%20162%22%20stroke%3D%22%23334155%22%20stroke-width%3D%2218%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20204%20162%20L%20278%20162%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%2216%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Starting%20flat%20shin%20--%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20278%20162%20L%20342%20162%22%20stroke%3D%22%2394A3B8%22%20stroke-width%3D%2210%22%20stroke-linecap%3D%22round%22%20stroke-dasharray%3D%225%205%22%20opacity%3D%220.5%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Active%20bent%20shin%20--%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20278%20162%20L%20298%20100%20L%20316%2098%22%20fill%3D%22none%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%2214%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3Cellipse%20cx%3D%22242%22%20cy%3D%22150%22%20rx%3D%2224%22%20ry%3D%227%22%20fill%3D%22%2314B8A6%22%20fill-opacity%3D%220.38%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%222%22%20stroke-dasharray%3D%224%203%22%2F%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%22278%22%20cy%3D%22162%22%20r%3D%229%22%20fill%3D%22%23FFFFFF%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%223%22%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20338%20148%20Q%20338%20118%20316%20106%22%20fill%3D%22none%22%20stroke%3D%22%23EA580C%22%20stroke-width%3D%223.5%22%20marker-end%3D%22url(%23arrowOrange)%22%2F%3E%0A%3C%2Fsvg%3E",
+      "image_alt_th": "ภาพประกอบท่านอนคว่ำงอส้นเท้าเข้าหาสะโพกช้าๆ เพื่อฝึกกล้ามเนื้อหลังขา",
+      "image_alt_en": "Illustration of prone hamstring curl bending the heel smoothly toward the glutes",
+      "movement_type": "isolated",
+      "kinetic_chain": "okc",
+      "target_muscles": [
+        "hamstrings"
+      ],
+      "clinical_priorities": [
+        "hip_hamstring_strength",
+        "rom_mobility"
+      ],
+      "muscle_work_range": "inner_range",
+      "knee_flexion_arc_deg": [
+        0,
+        75
+      ],
+      "equipment": "none",
+      "body_position": "prone",
+      "contraction_type": "concentric",
+      "pfj_load": "low",
+      "wb_load": "unloaded",
+      "regression_to": [
+        "ex_knee_iso_hamstring"
+      ],
+      "progression_to": [
+        "ex_knee_standing_hamstring_curl"
+      ]
+    },
+    {
+      "id": "ex_hip_standing_abd",
+      "tier": 2,
+      "category": "isolated_strength",
+      "name_th": "ยืนจับเก้าอี้กางขาออกด้านข้าง",
+      "name_en": "Standing Hip Abduction (Chair Supported)",
+      "dosage": "10-12 reps/side, 2 sets/day",
+      "max_nprs": 4,
+      "precaution": "Keep torso upright and toes pointing straight forward; avoid leaning sideways",
+      "image_url": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20400%20220%22%20width%3D%22400%22%20height%3D%22220%22%20role%3D%22img%22%20aria-label%3D%22Standing%20Hip%20Abduction%22%3E%0A%20%20%3Cdefs%3E%0A%20%20%20%20%3ClinearGradient%20id%3D%22bgGrad%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23F8FAFC%22%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23F0FDFA%22%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%3Cmarker%20id%3D%22arrowOrange%22%20viewBox%3D%220%200%2010%2010%22%20refX%3D%227%22%20refY%3D%225%22%20markerWidth%3D%226%22%20markerHeight%3D%226%22%20orient%3D%22auto-start-reverse%22%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%200%201.5%20L%208.5%205%20L%200%208.5%20z%22%20fill%3D%22%23EA580C%22%2F%3E%0A%20%20%20%20%3C%2Fmarker%3E%0A%20%20%20%20%3Cmarker%20id%3D%22arrowTeal%22%20viewBox%3D%220%200%2010%2010%22%20refX%3D%227%22%20refY%3D%225%22%20markerWidth%3D%226%22%20markerHeight%3D%226%22%20orient%3D%22auto-start-reverse%22%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%200%201.5%20L%208.5%205%20L%200%208.5%20z%22%20fill%3D%22%230F766E%22%2F%3E%0A%20%20%20%20%3C%2Fmarker%3E%0A%20%20%3C%2Fdefs%3E%0A%20%20%3Crect%20x%3D%222%22%20y%3D%222%22%20width%3D%22396%22%20height%3D%22216%22%20rx%3D%2218%22%20fill%3D%22url(%23bgGrad)%22%20stroke%3D%22%23CBD5E1%22%20stroke-width%3D%222%22%2F%3E%0A%20%20%3Crect%20x%3D%2244%22%20y%3D%22192%22%20width%3D%22312%22%20height%3D%228%22%20rx%3D%224%22%20fill%3D%22%23CBD5E1%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Chair%20support%20on%20left%20--%3E%0A%20%20%20%20%20%20%3Crect%20x%3D%22116%22%20y%3D%22114%22%20width%3D%2212%22%20height%3D%2278%22%20rx%3D%224%22%20fill%3D%22%2394A3B8%22%2F%3E%0A%20%20%20%20%20%20%3Crect%20x%3D%22108%22%20y%3D%22108%22%20width%3D%2228%22%20height%3D%2210%22%20rx%3D%224%22%20fill%3D%22%2364748B%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Person%20facing%20front%20--%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%22204%22%20cy%3D%2244%22%20r%3D%2216%22%20fill%3D%22%23E2E8F0%22%20stroke%3D%22%23334155%22%20stroke-width%3D%223%22%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20204%2062%20L%20204%20114%22%20stroke%3D%22%23334155%22%20stroke-width%3D%2218%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Arm%20reaching%20to%20chair%20--%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20196%2072%20L%20128%20110%22%20stroke%3D%22%2364748B%22%20stroke-width%3D%228%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Standing%20support%20leg%20--%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20194%20114%20L%20194%20190%22%20stroke%3D%22%2364748B%22%20stroke-width%3D%2212%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Active%20abducting%20leg%20--%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20214%20114%20L%20258%20182%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%2213%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3Cellipse%20cx%3D%22222%22%20cy%3D%22126%22%20rx%3D%2210%22%20ry%3D%2218%22%20transform%3D%22rotate(-25%20222%20126)%22%20fill%3D%22%2314B8A6%22%20fill-opacity%3D%220.38%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%222%22%20stroke-dasharray%3D%224%203%22%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20224%20182%20Q%20248%20182%20266%20168%22%20fill%3D%22none%22%20stroke%3D%22%23EA580C%22%20stroke-width%3D%223.5%22%20marker-end%3D%22url(%23arrowOrange)%22%2F%3E%0A%3C%2Fsvg%3E",
+      "image_alt_th": "ภาพประกอบท่ายืนจับพนักเก้าอี้มั่นคงแล้วกางขาข้างหนึ่งออกด้านข้างอย่างช้าๆ",
+      "image_alt_en": "Illustration of standing hip abduction holding a sturdy chair for balance",
+      "movement_type": "isolated",
+      "kinetic_chain": "okc",
+      "target_muscles": [
+        "hip_abductors",
+        "balance"
+      ],
+      "clinical_priorities": [
+        "hip_hamstring_strength",
+        "balance_stability"
+      ],
+      "muscle_work_range": "mid_range",
+      "knee_flexion_arc_deg": [
+        0,
+        10
+      ],
+      "equipment": "chair",
+      "body_position": "standing",
+      "contraction_type": "concentric",
+      "pfj_load": "low",
+      "wb_load": "partial_wb",
+      "regression_to": [
+        "ex_hip_clamshell",
+        "ex_hip_sidelying_abd"
+      ],
+      "progression_to": [
+        "ex_hip_side_step_bodyweight"
+      ]
+    },
+    {
+      "id": "ex_ankle_seated_calf_raise",
+      "tier": 2,
+      "category": "isolated_strength",
+      "name_th": "นั่งเก้าอี้เขย่งส้นเท้าบริหารน่อง",
+      "name_en": "Seated Calf Raises",
+      "dosage": "12-15 reps, 2 sets/day",
+      "max_nprs": 5,
+      "precaution": "Lift and lower heels smoothly without bouncing",
+      "image_url": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20400%20220%22%20width%3D%22400%22%20height%3D%22220%22%20role%3D%22img%22%20aria-label%3D%22Seated%20Calf%20Raises%22%3E%0A%20%20%3Cdefs%3E%0A%20%20%20%20%3ClinearGradient%20id%3D%22bgGrad%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23F8FAFC%22%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23F0FDFA%22%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%3Cmarker%20id%3D%22arrowOrange%22%20viewBox%3D%220%200%2010%2010%22%20refX%3D%227%22%20refY%3D%225%22%20markerWidth%3D%226%22%20markerHeight%3D%226%22%20orient%3D%22auto-start-reverse%22%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%200%201.5%20L%208.5%205%20L%200%208.5%20z%22%20fill%3D%22%23EA580C%22%2F%3E%0A%20%20%20%20%3C%2Fmarker%3E%0A%20%20%20%20%3Cmarker%20id%3D%22arrowTeal%22%20viewBox%3D%220%200%2010%2010%22%20refX%3D%227%22%20refY%3D%225%22%20markerWidth%3D%226%22%20markerHeight%3D%226%22%20orient%3D%22auto-start-reverse%22%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%200%201.5%20L%208.5%205%20L%200%208.5%20z%22%20fill%3D%22%230F766E%22%2F%3E%0A%20%20%20%20%3C%2Fmarker%3E%0A%20%20%3C%2Fdefs%3E%0A%20%20%3Crect%20x%3D%222%22%20y%3D%222%22%20width%3D%22396%22%20height%3D%22216%22%20rx%3D%2218%22%20fill%3D%22url(%23bgGrad)%22%20stroke%3D%22%23CBD5E1%22%20stroke-width%3D%222%22%2F%3E%0A%20%20%3Crect%20x%3D%2244%22%20y%3D%22192%22%20width%3D%22312%22%20height%3D%228%22%20rx%3D%224%22%20fill%3D%22%23CBD5E1%22%2F%3E%0A%20%20%20%20%20%20%3Crect%20x%3D%22110%22%20y%3D%22132%22%20width%3D%22102%22%20height%3D%2212%22%20rx%3D%224%22%20fill%3D%22%2394A3B8%22%2F%3E%0A%20%20%20%20%20%20%3Crect%20x%3D%22114%22%20y%3D%2272%22%20width%3D%2212%22%20height%3D%2262%22%20rx%3D%224%22%20fill%3D%22%2394A3B8%22%2F%3E%0A%20%20%20%20%20%20%3Cline%20x1%3D%22122%22%20y1%3D%22144%22%20x2%3D%22122%22%20y2%3D%22192%22%20stroke%3D%22%2364748B%22%20stroke-width%3D%228%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3Cline%20x1%3D%22200%22%20y1%3D%22144%22%20x2%3D%22200%22%20y2%3D%22192%22%20stroke%3D%22%2364748B%22%20stroke-width%3D%228%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%22150%22%20cy%3D%2252%22%20r%3D%2217%22%20fill%3D%22%23E2E8F0%22%20stroke%3D%22%23334155%22%20stroke-width%3D%223%22%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20148%2072%20L%20152%20124%22%20stroke%3D%22%23334155%22%20stroke-width%3D%2218%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20152%20124%20L%20222%20124%22%20stroke%3D%22%23334155%22%20stroke-width%3D%2216%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20222%20124%20L%20228%20170%20L%20252%20188%22%20fill%3D%22none%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%2213%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3Cellipse%20cx%3D%22222%22%20cy%3D%22152%22%20rx%3D%227%22%20ry%3D%2218%22%20fill%3D%22%2314B8A6%22%20fill-opacity%3D%220.4%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%222%22%20stroke-dasharray%3D%224%203%22%2F%3E%0A%20%20%20%20%20%20%3Cline%20x1%3D%22210%22%20y1%3D%22184%22%20x2%3D%22210%22%20y2%3D%22152%22%20stroke%3D%22%23EA580C%22%20stroke-width%3D%224%22%20marker-end%3D%22url(%23arrowOrange)%22%2F%3E%0A%3C%2Fsvg%3E",
+      "image_alt_th": "ภาพประกอบท่านั่งเก้าอี้วางปลายเท้าบนพื้นแล้วยกส้นเท้าขึ้น-ลงเบาๆ เพื่อฝึกน่องโดยไม่ลงน้ำหนัก",
+      "image_alt_en": "Illustration of seated calf raises lifting the heels off the floor with knees bent",
+      "movement_type": "isolated",
+      "kinetic_chain": "okc",
+      "target_muscles": [
+        "calves"
+      ],
+      "clinical_priorities": [
+        "pain_relief",
+        "rom_mobility"
+      ],
+      "muscle_work_range": "full_range",
+      "knee_flexion_arc_deg": [
+        80,
+        90
+      ],
+      "equipment": "chair",
+      "body_position": "seated",
+      "contraction_type": "concentric",
+      "pfj_load": "low",
+      "wb_load": "unloaded",
+      "regression_to": [
+        "ex_ankle_pumps"
+      ],
+      "progression_to": [
+        "ex_ankle_calf_raise"
+      ]
+    },
+    {
+      "id": "ex_stretch_wall_calf",
+      "tier": 2,
+      "category": "mobility_stretch",
+      "name_th": "ยืนดันกำแพงยืดกล้ามเนื้อน่อง",
+      "name_en": "Standing Wall Calf Stretch",
+      "dosage": "Hold 20-30 sec x 3 reps/side, 1-2 times/day",
+      "max_nprs": 5,
+      "precaution": "Keep back heel planted flat and knee comfortably straight without bouncing",
+      "image_url": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20400%20220%22%20width%3D%22400%22%20height%3D%22220%22%20role%3D%22img%22%20aria-label%3D%22Standing%20Wall%20Calf%20Stretch%22%3E%0A%20%20%3Cdefs%3E%0A%20%20%20%20%3ClinearGradient%20id%3D%22bgGrad%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23F8FAFC%22%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23F0FDFA%22%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%3Cmarker%20id%3D%22arrowOrange%22%20viewBox%3D%220%200%2010%2010%22%20refX%3D%227%22%20refY%3D%225%22%20markerWidth%3D%226%22%20markerHeight%3D%226%22%20orient%3D%22auto-start-reverse%22%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%200%201.5%20L%208.5%205%20L%200%208.5%20z%22%20fill%3D%22%23EA580C%22%2F%3E%0A%20%20%20%20%3C%2Fmarker%3E%0A%20%20%20%20%3Cmarker%20id%3D%22arrowTeal%22%20viewBox%3D%220%200%2010%2010%22%20refX%3D%227%22%20refY%3D%225%22%20markerWidth%3D%226%22%20markerHeight%3D%226%22%20orient%3D%22auto-start-reverse%22%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%200%201.5%20L%208.5%205%20L%200%208.5%20z%22%20fill%3D%22%230F766E%22%2F%3E%0A%20%20%20%20%3C%2Fmarker%3E%0A%20%20%3C%2Fdefs%3E%0A%20%20%3Crect%20x%3D%222%22%20y%3D%222%22%20width%3D%22396%22%20height%3D%22216%22%20rx%3D%2218%22%20fill%3D%22url(%23bgGrad)%22%20stroke%3D%22%23CBD5E1%22%20stroke-width%3D%222%22%2F%3E%0A%20%20%3Crect%20x%3D%2244%22%20y%3D%22192%22%20width%3D%22312%22%20height%3D%228%22%20rx%3D%224%22%20fill%3D%22%23CBD5E1%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Wall%20--%3E%0A%20%20%20%20%20%20%3Crect%20x%3D%22282%22%20y%3D%2224%22%20width%3D%2216%22%20height%3D%22170%22%20rx%3D%224%22%20fill%3D%22%2394A3B8%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Person%20leaning%20toward%20wall%20--%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%22216%22%20cy%3D%2254%22%20r%3D%2216%22%20fill%3D%22%23E2E8F0%22%20stroke%3D%22%23334155%22%20stroke-width%3D%223%22%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20210%2072%20L%20194%20126%22%20stroke%3D%22%23334155%22%20stroke-width%3D%2217%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Arms%20on%20wall%20--%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20206%2082%20L%20280%2086%22%20stroke%3D%22%2364748B%22%20stroke-width%3D%229%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Front%20bent%20leg%20--%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20194%20126%20L%20236%20150%20L%20236%20190%22%20fill%3D%22none%22%20stroke%3D%22%2364748B%22%20stroke-width%3D%2212%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Back%20straight%20stretching%20leg%20--%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20194%20126%20L%20136%20190%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%2213%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3Cellipse%20cx%3D%22152%22%20cy%3D%22170%22%20rx%3D%2222%22%20ry%3D%228%22%20transform%3D%22rotate(-48%20152%20170)%22%20fill%3D%22%2314B8A6%22%20fill-opacity%3D%220.4%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%222%22%20stroke-dasharray%3D%224%203%22%2F%3E%0A%20%20%20%20%20%20%3Cline%20x1%3D%22112%22%20y1%3D%22168%22%20x2%3D%22128%22%20y2%3D%22184%22%20stroke%3D%22%23EA580C%22%20stroke-width%3D%223.5%22%20marker-end%3D%22url(%23arrowOrange)%22%2F%3E%0A%3C%2Fsvg%3E",
+      "image_alt_th": "ภาพประกอบท่ายืนใช้มือดันกำแพง ก้าวขาข้างที่ยืดไปด้านหลังให้ส้นเท้าแนบพื้นเพื่อยืดน่อง",
+      "image_alt_en": "Illustration of standing wall calf stretch with back heel pressed flat to the floor",
+      "movement_type": "isolated",
+      "kinetic_chain": "ckc",
+      "target_muscles": [
+        "calves",
+        "mobility"
+      ],
+      "clinical_priorities": [
+        "rom_mobility",
+        "pain_relief"
+      ],
+      "muscle_work_range": "outer_range",
+      "knee_flexion_arc_deg": [
+        0,
+        15
+      ],
+      "equipment": "wall",
+      "body_position": "standing",
+      "contraction_type": "stretch",
+      "pfj_load": "low",
+      "wb_load": "partial_wb",
+      "regression_to": [
+        "ex_stretch_hamstring_calf"
+      ],
+      "progression_to": [
+        "ex_ankle_calf_raise"
+      ]
+    },
+    {
+      "id": "ex_ckc_wall_iso_sit",
+      "tier": 2,
+      "category": "functional_ckc",
+      "name_th": "ยืนพิงกำแพงย่อเข่าตื้นๆ ค้างไว้",
+      "name_en": "Shallow Isometric Wall Sit (30–45°)",
+      "dosage": "Hold 10-20 sec x 5 reps, 1-2 sets/day",
+      "max_nprs": 4,
+      "precaution": "Keep depth shallow (30-45°) with knees aligned over toes; slide up if anterior pain rises",
+      "image_url": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20400%20220%22%20width%3D%22400%22%20height%3D%22220%22%20role%3D%22img%22%20aria-label%3D%22Shallow%20Isometric%20Wall%20Sit%22%3E%0A%20%20%3Cdefs%3E%0A%20%20%20%20%3ClinearGradient%20id%3D%22bgGrad%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23F8FAFC%22%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23F0FDFA%22%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%3Cmarker%20id%3D%22arrowOrange%22%20viewBox%3D%220%200%2010%2010%22%20refX%3D%227%22%20refY%3D%225%22%20markerWidth%3D%226%22%20markerHeight%3D%226%22%20orient%3D%22auto-start-reverse%22%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%200%201.5%20L%208.5%205%20L%200%208.5%20z%22%20fill%3D%22%23EA580C%22%2F%3E%0A%20%20%20%20%3C%2Fmarker%3E%0A%20%20%20%20%3Cmarker%20id%3D%22arrowTeal%22%20viewBox%3D%220%200%2010%2010%22%20refX%3D%227%22%20refY%3D%225%22%20markerWidth%3D%226%22%20markerHeight%3D%226%22%20orient%3D%22auto-start-reverse%22%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%200%201.5%20L%208.5%205%20L%200%208.5%20z%22%20fill%3D%22%230F766E%22%2F%3E%0A%20%20%20%20%3C%2Fmarker%3E%0A%20%20%3C%2Fdefs%3E%0A%20%20%3Crect%20x%3D%222%22%20y%3D%222%22%20width%3D%22396%22%20height%3D%22216%22%20rx%3D%2218%22%20fill%3D%22url(%23bgGrad)%22%20stroke%3D%22%23CBD5E1%22%20stroke-width%3D%222%22%2F%3E%0A%20%20%3Crect%20x%3D%2244%22%20y%3D%22192%22%20width%3D%22312%22%20height%3D%228%22%20rx%3D%224%22%20fill%3D%22%23CBD5E1%22%2F%3E%0A%20%20%20%20%20%20%3Crect%20x%3D%22128%22%20y%3D%2224%22%20width%3D%2216%22%20height%3D%22170%22%20rx%3D%224%22%20fill%3D%22%2394A3B8%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Person%20leaning%20back%20against%20wall%20in%20shallow%2035%20deg%20sit%20--%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%22164%22%20cy%3D%2252%22%20r%3D%2216%22%20fill%3D%22%23E2E8F0%22%20stroke%3D%22%23334155%22%20stroke-width%3D%223%22%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20162%2072%20L%20160%20124%22%20stroke%3D%22%23334155%22%20stroke-width%3D%2218%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20160%20124%20L%20216%20146%20L%20220%20190%22%20fill%3D%22none%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%2215%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3Cellipse%20cx%3D%22188%22%20cy%3D%22128%22%20rx%3D%2222%22%20ry%3D%228%22%20transform%3D%22rotate(20%20188%20128)%22%20fill%3D%22%2314B8A6%22%20fill-opacity%3D%220.4%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%222%22%20stroke-dasharray%3D%224%203%22%2F%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%22216%22%20cy%3D%22146%22%20r%3D%229%22%20fill%3D%22%23FFFFFF%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%223%22%2F%3E%0A%20%20%20%20%20%20%3Ctext%20x%3D%22242%22%20y%3D%22148%22%20fill%3D%22%230F766E%22%20font-family%3D%22sans-serif%22%20font-size%3D%2213%22%20font-weight%3D%22bold%22%3E30%E2%80%9345%C2%B0%3C%2Ftext%3E%0A%3C%2Fsvg%3E",
+      "image_alt_th": "ภาพประกอบท่ายืนพิงกำแพงย่อเข่าเล็กน้อยประมาณ 30-45 องศา เกร็งหน้าขาค้างไว้",
+      "image_alt_en": "Illustration of shallow isometric wall sit holding a gentle 30 to 45 degree knee bend",
+      "movement_type": "compound",
+      "kinetic_chain": "isometric",
+      "target_muscles": [
+        "quadriceps",
+        "hip_extensors"
+      ],
+      "clinical_priorities": [
+        "quad_strength",
+        "pain_relief",
+        "functional_ckc"
+      ],
+      "muscle_work_range": "mid_range",
+      "knee_flexion_arc_deg": [
+        30,
+        45
+      ],
+      "equipment": "wall",
+      "body_position": "standing",
+      "contraction_type": "isometric",
+      "pfj_load": "moderate",
+      "wb_load": "partial_wb",
+      "regression_to": [
+        "ex_knee_iso_quad_bent45",
+        "ex_knee_slr"
+      ],
+      "progression_to": [
+        "ex_ckc_wall_mini_squat",
+        "ex_ckc_high_chair_sit_to_stand"
+      ]
+    },
+    {
+      "id": "ex_knee_terminal_ext_wall_press",
+      "tier": 3,
+      "category": "isolated_strength",
+      "name_th": "ยืนกดหมอน/ผ้าม้วนเข้ากำแพงเหยียดเข่า (ไม่ใช้ยางยืด)",
+      "name_en": "Wall-Towel Terminal Knee Extension (No Band)",
+      "dosage": "Hold 3 sec x 12 reps/leg, 2-3 sets/day",
+      "max_nprs": 4,
+      "precaution": "Press smoothly into the towel without snapping the knee into hyperextension",
+      "image_url": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20400%20220%22%20width%3D%22400%22%20height%3D%22220%22%20role%3D%22img%22%20aria-label%3D%22Wall-Towel%20Terminal%20Knee%20Extension%22%3E%0A%20%20%3Cdefs%3E%0A%20%20%20%20%3ClinearGradient%20id%3D%22bgGrad%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23F8FAFC%22%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23F0FDFA%22%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%3Cmarker%20id%3D%22arrowOrange%22%20viewBox%3D%220%200%2010%2010%22%20refX%3D%227%22%20refY%3D%225%22%20markerWidth%3D%226%22%20markerHeight%3D%226%22%20orient%3D%22auto-start-reverse%22%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%200%201.5%20L%208.5%205%20L%200%208.5%20z%22%20fill%3D%22%23EA580C%22%2F%3E%0A%20%20%20%20%3C%2Fmarker%3E%0A%20%20%20%20%3Cmarker%20id%3D%22arrowTeal%22%20viewBox%3D%220%200%2010%2010%22%20refX%3D%227%22%20refY%3D%225%22%20markerWidth%3D%226%22%20markerHeight%3D%226%22%20orient%3D%22auto-start-reverse%22%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%200%201.5%20L%208.5%205%20L%200%208.5%20z%22%20fill%3D%22%230F766E%22%2F%3E%0A%20%20%20%20%3C%2Fmarker%3E%0A%20%20%3C%2Fdefs%3E%0A%20%20%3Crect%20x%3D%222%22%20y%3D%222%22%20width%3D%22396%22%20height%3D%22216%22%20rx%3D%2218%22%20fill%3D%22url(%23bgGrad)%22%20stroke%3D%22%23CBD5E1%22%20stroke-width%3D%222%22%2F%3E%0A%20%20%3Crect%20x%3D%2244%22%20y%3D%22192%22%20width%3D%22312%22%20height%3D%228%22%20rx%3D%224%22%20fill%3D%22%23CBD5E1%22%2F%3E%0A%20%20%20%20%20%20%3Crect%20x%3D%22132%22%20y%3D%2224%22%20width%3D%2216%22%20height%3D%22170%22%20rx%3D%224%22%20fill%3D%22%2394A3B8%22%2F%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%22196%22%20cy%3D%2246%22%20r%3D%2216%22%20fill%3D%22%23E2E8F0%22%20stroke%3D%22%23334155%22%20stroke-width%3D%223%22%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20196%2064%20L%20196%20116%22%20stroke%3D%22%23334155%22%20stroke-width%3D%2218%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Towel%20between%20back%20of%20knee%20and%20wall%20--%3E%0A%20%20%20%20%20%20%3Cellipse%20cx%3D%22164%22%20cy%3D%22150%22%20rx%3D%2214%22%20ry%3D%2218%22%20fill%3D%22%230284C7%22%20fill-opacity%3D%220.28%22%20stroke%3D%22%230284C7%22%20stroke-width%3D%223%22%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20196%20116%20L%20184%20150%20L%20198%20190%22%20fill%3D%22none%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%2214%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%22184%22%20cy%3D%22150%22%20r%3D%228%22%20fill%3D%22%23FFFFFF%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%223%22%2F%3E%0A%20%20%20%20%20%20%3Cline%20x1%3D%22226%22%20y1%3D%22150%22%20x2%3D%22196%22%20y2%3D%22150%22%20stroke%3D%22%23EA580C%22%20stroke-width%3D%224%22%20marker-end%3D%22url(%23arrowOrange)%22%2F%3E%0A%3C%2Fsvg%3E",
+      "image_alt_th": "ภาพประกอบท่ายืนพิงหลังเข่ากับผ้าขนหนูม้วนแนบกำแพง แล้วเกร็งหน้าขาดันผ้าเข้าหากำแพง",
+      "image_alt_en": "Illustration of band-free terminal knee extension pressing a rolled towel back into a wall",
+      "movement_type": "isolated",
+      "kinetic_chain": "ckc",
+      "target_muscles": [
+        "quadriceps"
+      ],
+      "clinical_priorities": [
+        "quad_strength",
+        "functional_ckc"
+      ],
+      "muscle_work_range": "inner_range",
+      "knee_flexion_arc_deg": [
+        0,
+        25
+      ],
+      "equipment": "wall",
+      "body_position": "standing",
+      "contraction_type": "concentric",
+      "pfj_load": "low",
+      "wb_load": "full_wb",
+      "regression_to": [
+        "ex_knee_saq",
+        "ex_knee_iso_quad"
+      ],
+      "progression_to": [
+        "ex_ckc_wall_mini_squat"
+      ]
+    },
+    {
+      "id": "ex_ckc_high_chair_sit_to_stand",
+      "tier": 3,
+      "category": "functional_ckc",
+      "name_th": "ลุก-นั่งจากเก้าอี้สูงหรือเบาะเสริม (งอเข่าไม่ลึก)",
+      "name_en": "Elevated Sit-to-Stand (High Chair, ≤60°)",
+      "dosage": "8-10 controlled reps, 2 sets/day",
+      "max_nprs": 3,
+      "precaution": "Place a firm cushion on the chair so knee flexion stays within 60 degrees",
+      "image_url": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20400%20220%22%20width%3D%22400%22%20height%3D%22220%22%20role%3D%22img%22%20aria-label%3D%22Elevated%20Sit-to-Stand%22%3E%0A%20%20%3Cdefs%3E%0A%20%20%20%20%3ClinearGradient%20id%3D%22bgGrad%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23F8FAFC%22%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23F0FDFA%22%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%3Cmarker%20id%3D%22arrowOrange%22%20viewBox%3D%220%200%2010%2010%22%20refX%3D%227%22%20refY%3D%225%22%20markerWidth%3D%226%22%20markerHeight%3D%226%22%20orient%3D%22auto-start-reverse%22%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%200%201.5%20L%208.5%205%20L%200%208.5%20z%22%20fill%3D%22%23EA580C%22%2F%3E%0A%20%20%20%20%3C%2Fmarker%3E%0A%20%20%20%20%3Cmarker%20id%3D%22arrowTeal%22%20viewBox%3D%220%200%2010%2010%22%20refX%3D%227%22%20refY%3D%225%22%20markerWidth%3D%226%22%20markerHeight%3D%226%22%20orient%3D%22auto-start-reverse%22%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%200%201.5%20L%208.5%205%20L%200%208.5%20z%22%20fill%3D%22%230F766E%22%2F%3E%0A%20%20%20%20%3C%2Fmarker%3E%0A%20%20%3C%2Fdefs%3E%0A%20%20%3Crect%20x%3D%222%22%20y%3D%222%22%20width%3D%22396%22%20height%3D%22216%22%20rx%3D%2218%22%20fill%3D%22url(%23bgGrad)%22%20stroke%3D%22%23CBD5E1%22%20stroke-width%3D%222%22%2F%3E%0A%20%20%3Crect%20x%3D%2244%22%20y%3D%22192%22%20width%3D%22312%22%20height%3D%228%22%20rx%3D%224%22%20fill%3D%22%23CBD5E1%22%2F%3E%0A%20%20%20%20%20%20%3Crect%20x%3D%22108%22%20y%3D%22132%22%20width%3D%2288%22%20height%3D%2212%22%20rx%3D%224%22%20fill%3D%22%2394A3B8%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Cushion%20raising%20seat%20height%20--%3E%0A%20%20%20%20%20%20%3Crect%20x%3D%22114%22%20y%3D%22114%22%20width%3D%2276%22%20height%3D%2218%22%20rx%3D%228%22%20fill%3D%22%230284C7%22%20fill-opacity%3D%220.24%22%20stroke%3D%22%230284C7%22%20stroke-width%3D%222.5%22%2F%3E%0A%20%20%20%20%20%20%3Cline%20x1%3D%22118%22%20y1%3D%22144%22%20x2%3D%22118%22%20y2%3D%22192%22%20stroke%3D%22%2364748B%22%20stroke-width%3D%228%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3Cline%20x1%3D%22186%22%20y1%3D%22144%22%20x2%3D%22186%22%20y2%3D%22192%22%20stroke%3D%22%2364748B%22%20stroke-width%3D%228%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%22204%22%20cy%3D%2248%22%20r%3D%2216%22%20fill%3D%22%23E2E8F0%22%20stroke%3D%22%23334155%22%20stroke-width%3D%223%22%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20196%2066%20L%20176%20112%22%20stroke%3D%22%23334155%22%20stroke-width%3D%2218%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20176%20112%20L%20222%20140%20L%20224%20190%22%20fill%3D%22none%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%2214%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%22222%22%20cy%3D%22140%22%20r%3D%228%22%20fill%3D%22%23FFFFFF%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%223%22%2F%3E%0A%20%20%20%20%20%20%3Cline%20x1%3D%22256%22%20y1%3D%22130%22%20x2%3D%22256%22%20y2%3D%2272%22%20stroke%3D%22%23EA580C%22%20stroke-width%3D%224%22%20marker-end%3D%22url(%23arrowOrange)%22%2F%3E%0A%20%20%20%20%20%20%3Ctext%20x%3D%22266%22%20y%3D%22106%22%20fill%3D%22%230F766E%22%20font-family%3D%22sans-serif%22%20font-size%3D%2213%22%20font-weight%3D%22bold%22%3E%E2%89%A460%C2%B0%3C%2Ftext%3E%0A%3C%2Fsvg%3E",
+      "image_alt_th": "ภาพประกอบท่าลุกขึ้นยืนและนั่งลงบนเก้าอี้สูงหรือเบาะรองเสริมเพื่อจำกัดมุมงอเข่าไม่เกิน 60 องศา",
+      "image_alt_en": "Illustration of elevated sit-to-stand using a firm cushion to limit knee bend within 60 degrees",
+      "movement_type": "compound",
+      "kinetic_chain": "ckc",
+      "target_muscles": [
+        "quadriceps",
+        "hip_extensors"
+      ],
+      "clinical_priorities": [
+        "functional_ckc",
+        "quad_strength"
+      ],
+      "muscle_work_range": "inner_range",
+      "knee_flexion_arc_deg": [
+        0,
+        60
+      ],
+      "equipment": "chair",
+      "body_position": "standing",
+      "contraction_type": "concentric",
+      "pfj_load": "moderate",
+      "wb_load": "full_wb",
+      "regression_to": [
+        "ex_ckc_wall_iso_sit",
+        "ex_hip_glute_bridge"
+      ],
+      "progression_to": [
+        "ex_ckc_sit_to_stand"
+      ]
+    },
+    {
+      "id": "ex_hip_marching_bridge",
+      "tier": 3,
+      "category": "functional_ckc",
+      "name_th": "นอนหงายยกสะโพกสลับย่ำเท้าอยู่กับที่",
+      "name_en": "Marching Glute Bridge",
+      "dosage": "8-10 alternating lifts, 2 sets/day",
+      "max_nprs": 3,
+      "precaution": "Keep pelvis level without twisting or letting the lower back sag",
+      "image_url": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20400%20220%22%20width%3D%22400%22%20height%3D%22220%22%20role%3D%22img%22%20aria-label%3D%22Marching%20Glute%20Bridge%22%3E%0A%20%20%3Cdefs%3E%0A%20%20%20%20%3ClinearGradient%20id%3D%22bgGrad%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23F8FAFC%22%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23F0FDFA%22%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%3Cmarker%20id%3D%22arrowOrange%22%20viewBox%3D%220%200%2010%2010%22%20refX%3D%227%22%20refY%3D%225%22%20markerWidth%3D%226%22%20markerHeight%3D%226%22%20orient%3D%22auto-start-reverse%22%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%200%201.5%20L%208.5%205%20L%200%208.5%20z%22%20fill%3D%22%23EA580C%22%2F%3E%0A%20%20%20%20%3C%2Fmarker%3E%0A%20%20%20%20%3Cmarker%20id%3D%22arrowTeal%22%20viewBox%3D%220%200%2010%2010%22%20refX%3D%227%22%20refY%3D%225%22%20markerWidth%3D%226%22%20markerHeight%3D%226%22%20orient%3D%22auto-start-reverse%22%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%200%201.5%20L%208.5%205%20L%200%208.5%20z%22%20fill%3D%22%230F766E%22%2F%3E%0A%20%20%20%20%3C%2Fmarker%3E%0A%20%20%3C%2Fdefs%3E%0A%20%20%3Crect%20x%3D%222%22%20y%3D%222%22%20width%3D%22396%22%20height%3D%22216%22%20rx%3D%2218%22%20fill%3D%22url(%23bgGrad)%22%20stroke%3D%22%23CBD5E1%22%20stroke-width%3D%222%22%2F%3E%0A%20%20%3Crect%20x%3D%2234%22%20y%3D%22176%22%20width%3D%22332%22%20height%3D%2214%22%20rx%3D%227%22%20fill%3D%22%23CBD5E1%22%2F%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%2276%22%20cy%3D%22148%22%20r%3D%2217%22%20fill%3D%22%23E2E8F0%22%20stroke%3D%22%23334155%22%20stroke-width%3D%223%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Elevated%20torso%20%26%20bridge%20pelvis%20--%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%2094%20156%20L%20194%20118%22%20stroke%3D%22%23334155%22%20stroke-width%3D%2218%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Planted%20support%20leg%20--%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20194%20118%20L%20252%20114%20L%20264%20170%22%20fill%3D%22none%22%20stroke%3D%22%2364748B%22%20stroke-width%3D%2213%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Marching%20lifted%20leg%20--%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20194%20118%20L%20222%2072%20L%20264%2082%22%20fill%3D%22none%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%2214%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%22222%22%20cy%3D%2272%22%20r%3D%228%22%20fill%3D%22%23FFFFFF%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%223%22%2F%3E%0A%20%20%20%20%20%20%3Cline%20x1%3D%22278%22%20y1%3D%22118%22%20x2%3D%22278%22%20y2%3D%2286%22%20stroke%3D%22%23EA580C%22%20stroke-width%3D%223.5%22%20marker-end%3D%22url(%23arrowOrange)%22%2F%3E%0A%3C%2Fsvg%3E",
+      "image_alt_th": "ภาพประกอบท่านอนหงายยกสะโพกค้างไว้แล้วค่อยๆ ยกเท้าสลับซ้าย-ขวาอย่างมั่นคง",
+      "image_alt_en": "Illustration of marching glute bridge lifting alternating feet while keeping hips steady",
+      "movement_type": "compound",
+      "kinetic_chain": "ckc",
+      "target_muscles": [
+        "hip_extensors",
+        "hamstrings",
+        "balance"
+      ],
+      "clinical_priorities": [
+        "hip_hamstring_strength",
+        "balance_stability"
+      ],
+      "muscle_work_range": "mid_range",
+      "knee_flexion_arc_deg": [
+        70,
+        90
+      ],
+      "equipment": "none",
+      "body_position": "supine",
+      "contraction_type": "concentric",
+      "pfj_load": "low",
+      "wb_load": "partial_wb",
+      "regression_to": [
+        "ex_hip_glute_bridge"
+      ],
+      "progression_to": [
+        "ex_ckc_sit_to_stand"
+      ]
+    },
+    {
+      "id": "ex_balance_single_leg_stand",
+      "tier": 3,
+      "category": "balance_proprioception",
+      "name_th": "ยืนทรงตัวขาเดียวข้างเก้าอี้ (มีจุดจับพยุง)",
+      "name_en": "Assisted Single-Leg Balance Stand",
+      "dosage": "Hold 15-20 sec x 3 reps/side, daily",
+      "max_nprs": 3,
+      "precaution": "Keep fingertips lightly on a sturdy chair back and avoid locking the standing knee backward",
+      "image_url": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20400%20220%22%20width%3D%22400%22%20height%3D%22220%22%20role%3D%22img%22%20aria-label%3D%22Assisted%20Single-Leg%20Balance%20Stand%22%3E%0A%20%20%3Cdefs%3E%0A%20%20%20%20%3ClinearGradient%20id%3D%22bgGrad%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23F8FAFC%22%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23F0FDFA%22%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%3Cmarker%20id%3D%22arrowOrange%22%20viewBox%3D%220%200%2010%2010%22%20refX%3D%227%22%20refY%3D%225%22%20markerWidth%3D%226%22%20markerHeight%3D%226%22%20orient%3D%22auto-start-reverse%22%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%200%201.5%20L%208.5%205%20L%200%208.5%20z%22%20fill%3D%22%23EA580C%22%2F%3E%0A%20%20%20%20%3C%2Fmarker%3E%0A%20%20%20%20%3Cmarker%20id%3D%22arrowTeal%22%20viewBox%3D%220%200%2010%2010%22%20refX%3D%227%22%20refY%3D%225%22%20markerWidth%3D%226%22%20markerHeight%3D%226%22%20orient%3D%22auto-start-reverse%22%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%200%201.5%20L%208.5%205%20L%200%208.5%20z%22%20fill%3D%22%230F766E%22%2F%3E%0A%20%20%20%20%3C%2Fmarker%3E%0A%20%20%3C%2Fdefs%3E%0A%20%20%3Crect%20x%3D%222%22%20y%3D%222%22%20width%3D%22396%22%20height%3D%22216%22%20rx%3D%2218%22%20fill%3D%22url(%23bgGrad)%22%20stroke%3D%22%23CBD5E1%22%20stroke-width%3D%222%22%2F%3E%0A%20%20%3Crect%20x%3D%2244%22%20y%3D%22192%22%20width%3D%22312%22%20height%3D%228%22%20rx%3D%224%22%20fill%3D%22%23CBD5E1%22%2F%3E%0A%20%20%20%20%20%20%3Crect%20x%3D%22116%22%20y%3D%22114%22%20width%3D%2212%22%20height%3D%2278%22%20rx%3D%224%22%20fill%3D%22%2394A3B8%22%2F%3E%0A%20%20%20%20%20%20%3Crect%20x%3D%22108%22%20y%3D%22108%22%20width%3D%2228%22%20height%3D%2210%22%20rx%3D%224%22%20fill%3D%22%2364748B%22%2F%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%22204%22%20cy%3D%2244%22%20r%3D%2216%22%20fill%3D%22%23E2E8F0%22%20stroke%3D%22%23334155%22%20stroke-width%3D%223%22%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20204%2062%20L%20204%20114%22%20stroke%3D%22%23334155%22%20stroke-width%3D%2218%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20196%2072%20L%20128%20110%22%20stroke%3D%22%2364748B%22%20stroke-width%3D%228%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Standing%20active%20leg%20--%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20200%20114%20L%20200%20190%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%2213%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%22200%22%20cy%3D%22150%22%20r%3D%228%22%20fill%3D%22%23FFFFFF%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%223%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Raised%20bent%20leg%20--%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20210%20114%20L%20238%20140%20L%20234%20166%22%20fill%3D%22none%22%20stroke%3D%22%2364748B%22%20stroke-width%3D%2211%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20176%20184%20Q%20200%20198%20224%20184%22%20fill%3D%22none%22%20stroke%3D%22%23EA580C%22%20stroke-width%3D%223%22%20marker-start%3D%22url(%23arrowOrange)%22%20marker-end%3D%22url(%23arrowOrange)%22%2F%3E%0A%3C%2Fsvg%3E",
+      "image_alt_th": "ภาพประกอบท่ายืนจับพนักเก้าอี้เบาๆ แล้วยืนทรงตัวบนขาข้างเดียวอย่างมั่นคง",
+      "image_alt_en": "Illustration of assisted single-leg balance stand with fingertips resting on a sturdy chair",
+      "movement_type": "compound",
+      "kinetic_chain": "ckc",
+      "target_muscles": [
+        "balance",
+        "hip_abductors"
+      ],
+      "clinical_priorities": [
+        "balance_stability",
+        "functional_ckc"
+      ],
+      "muscle_work_range": "isometric",
+      "knee_flexion_arc_deg": [
+        0,
+        10
+      ],
+      "equipment": "chair",
+      "body_position": "standing",
+      "contraction_type": "isometric",
+      "pfj_load": "low",
+      "wb_load": "full_wb",
+      "regression_to": [
+        "ex_balance_tandem_stand"
+      ]
+    },
+    {
+      "id": "ex_hip_side_step_bodyweight",
+      "tier": 4,
+      "category": "functional_ckc",
+      "name_th": "เดินก้าวข้างย่อเข่าเล็กน้อย (ไม่ใช้ยางยืด)",
+      "name_en": "Bodyweight Lateral Side-Stepping",
+      "dosage": "10 steps each direction, 2 sets/day",
+      "max_nprs": 3,
+      "precaution": "Keep knees pointing over toes and stay upright; stop if lateral knee pain rises",
+      "image_url": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20400%20220%22%20width%3D%22400%22%20height%3D%22220%22%20role%3D%22img%22%20aria-label%3D%22Bodyweight%20Lateral%20Side-Stepping%22%3E%0A%20%20%3Cdefs%3E%0A%20%20%20%20%3ClinearGradient%20id%3D%22bgGrad%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23F8FAFC%22%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23F0FDFA%22%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%3Cmarker%20id%3D%22arrowOrange%22%20viewBox%3D%220%200%2010%2010%22%20refX%3D%227%22%20refY%3D%225%22%20markerWidth%3D%226%22%20markerHeight%3D%226%22%20orient%3D%22auto-start-reverse%22%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%200%201.5%20L%208.5%205%20L%200%208.5%20z%22%20fill%3D%22%23EA580C%22%2F%3E%0A%20%20%20%20%3C%2Fmarker%3E%0A%20%20%20%20%3Cmarker%20id%3D%22arrowTeal%22%20viewBox%3D%220%200%2010%2010%22%20refX%3D%227%22%20refY%3D%225%22%20markerWidth%3D%226%22%20markerHeight%3D%226%22%20orient%3D%22auto-start-reverse%22%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%200%201.5%20L%208.5%205%20L%200%208.5%20z%22%20fill%3D%22%230F766E%22%2F%3E%0A%20%20%20%20%3C%2Fmarker%3E%0A%20%20%3C%2Fdefs%3E%0A%20%20%3Crect%20x%3D%222%22%20y%3D%222%22%20width%3D%22396%22%20height%3D%22216%22%20rx%3D%2218%22%20fill%3D%22url(%23bgGrad)%22%20stroke%3D%22%23CBD5E1%22%20stroke-width%3D%222%22%2F%3E%0A%20%20%3Crect%20x%3D%2244%22%20y%3D%22192%22%20width%3D%22312%22%20height%3D%228%22%20rx%3D%224%22%20fill%3D%22%23CBD5E1%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Person%20in%20athletic%20quarter-squat%20stance%20--%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%22200%22%20cy%3D%2248%22%20r%3D%2216%22%20fill%3D%22%23E2E8F0%22%20stroke%3D%22%23334155%22%20stroke-width%3D%223%22%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20200%2066%20L%20200%20116%22%20stroke%3D%22%23334155%22%20stroke-width%3D%2218%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Left%20leg%20--%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20192%20116%20L%20166%20152%20L%20166%20190%22%20fill%3D%22none%22%20stroke%3D%22%2364748B%22%20stroke-width%3D%2212%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Stepping%20right%20leg%20--%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20208%20116%20L%20246%20152%20L%20256%20190%22%20fill%3D%22none%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%2213%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%22246%22%20cy%3D%22152%22%20r%3D%228%22%20fill%3D%22%23FFFFFF%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%223%22%2F%3E%0A%20%20%20%20%20%20%3Cline%20x1%3D%22226%22%20y1%3D%22172%22%20x2%3D%22294%22%20y2%3D%22172%22%20stroke%3D%22%23EA580C%22%20stroke-width%3D%224%22%20marker-end%3D%22url(%23arrowOrange)%22%2F%3E%0A%20%20%20%20%20%20%3Cline%20x1%3D%22174%22%20y1%3D%22172%22%20x2%3D%22112%22%20y2%3D%22172%22%20stroke%3D%22%23EA580C%22%20stroke-width%3D%223%22%20stroke-dasharray%3D%225%204%22%20marker-end%3D%22url(%23arrowOrange)%22%2F%3E%0A%3C%2Fsvg%3E",
+      "image_alt_th": "ภาพประกอบท่าย่อเข่าตื้นๆ และก้าวขาออกด้านข้างสลับซ้าย-ขวาโดยไม่ต้องใช้ยางยืด",
+      "image_alt_en": "Illustration of bodyweight lateral side-stepping in a gentle quarter-squat stance",
+      "movement_type": "compound",
+      "kinetic_chain": "ckc",
+      "target_muscles": [
+        "hip_abductors",
+        "quadriceps"
+      ],
+      "clinical_priorities": [
+        "functional_ckc",
+        "hip_hamstring_strength",
+        "balance_stability"
+      ],
+      "muscle_work_range": "mid_range",
+      "knee_flexion_arc_deg": [
+        15,
+        35
+      ],
+      "equipment": "none",
+      "body_position": "standing",
+      "contraction_type": "concentric",
+      "pfj_load": "moderate",
+      "wb_load": "full_wb",
+      "regression_to": [
+        "ex_hip_standing_abd",
+        "ex_hip_sidelying_abd"
+      ]
     }
   ]
 }

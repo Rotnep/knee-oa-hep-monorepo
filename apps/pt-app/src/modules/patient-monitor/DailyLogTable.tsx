@@ -25,6 +25,7 @@ import {
 } from "@knee-oa/ui-tokens";
 import {
   formatClinicalStatus,
+  formatPainfulRomRange,
   formatVitalStatusLabel,
 } from "../../utils/clinicalFormatters";
 
@@ -284,6 +285,29 @@ export function DailyLogTable({
                       })}
                     </div>
                   )}
+
+                  {/* Patient-Reported Painful ROM Ranges */}
+                  {checkin.painful_rom_ranges &&
+                    checkin.painful_rom_ranges.length > 0 && (
+                      <div
+                        data-testid={`monitor-log-rom-pain-${checkin.date}`}
+                        className="flex flex-wrap items-center gap-1.5"
+                      >
+                        <span className="font-medium text-slate-500">
+                          {language === "th"
+                            ? "ช่วงมุมที่เจ็บ:"
+                            : "Painful Ranges:"}
+                        </span>
+                        {checkin.painful_rom_ranges.map((r) => (
+                          <span
+                            key={r}
+                            className="inline-flex items-center rounded-md border border-amber-300 bg-amber-50 px-2 py-0.5 font-medium text-amber-900"
+                          >
+                            {formatPainfulRomRange(r, language)}
+                          </span>
+                        ))}
+                      </div>
+                    )}
 
                   {/* Patient-Recorded Vital Signs */}
                   {(() => {

@@ -5,6 +5,7 @@ import {
   evaluateVitalSigns,
   normalizeVitalSigns,
   type PTVitalSigns,
+  type PainfulRomRange,
   type SymptomQuality,
 } from "@knee-oa/core-engine";
 import {
@@ -15,7 +16,7 @@ import {
   type KneeZoneKey,
   type Language,
 } from "@knee-oa/ui-tokens";
-import { getPainLevelLabel } from "./Step3PainAndSymptoms";
+import { CLIENT_ROM_PAIN_LABELS, getPainLevelLabel } from "./Step3PainAndSymptoms";
 
 export interface Step4ReviewSubmitProps {
   language: Language;
@@ -29,6 +30,7 @@ export interface Step4ReviewSubmitProps {
   noPainSelected: boolean;
   nprs: number;
   symptomQualities: SymptomQuality[];
+  painfulRomRanges?: PainfulRomRange[];
   dailyNote: string;
   onJumpToStep: (step: 1 | 2 | 3) => void;
 }
@@ -61,6 +63,7 @@ export function Step4ReviewSubmit({
   noPainSelected,
   nprs,
   symptomQualities,
+  painfulRomRanges = [],
   dailyNote,
   onJumpToStep,
 }: Step4ReviewSubmitProps): React.JSX.Element {
@@ -408,6 +411,31 @@ export function Step4ReviewSubmit({
               </p>
             )}
           </div>
+
+          {painfulRomRanges.length > 0 && (
+            <div
+              data-testid="review-rom-pain-row"
+              className="space-y-2 border-t border-[#E5E7EB] pt-3"
+            >
+              <div className="text-[1em] font-bold text-[#1F2937]">
+                {language === "th"
+                  ? "จังหวะการขยับเข่าที่รู้สึกปวด"
+                  : "Painful Movement Ranges"}
+              </div>
+              <div className="flex flex-wrap gap-2.5">
+                {painfulRomRanges.map((range) => (
+                  <span
+                    key={range}
+                    className="inline-flex items-center rounded-xl border-2 border-[#92400E] bg-[#FFFBEB] px-4 py-2 text-[1em] font-bold text-[#111827]"
+                  >
+                    {language === "th"
+                      ? CLIENT_ROM_PAIN_LABELS[range].th
+                      : CLIENT_ROM_PAIN_LABELS[range].en}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
 
           <div className="space-y-1.5 border-t border-[#E5E7EB] pt-3">
             <div className="text-[1em] font-bold text-[#1F2937]">

@@ -961,6 +961,9 @@ export function createLocalDataRepository(
               },
             }
           : {}),
+        ...(input.painful_rom_ranges && input.painful_rom_ranges.length > 0
+          ? { painful_rom_ranges: Array.from(new Set(input.painful_rom_ranges)) }
+          : {}),
         nprs: input.nprs,
         symptom_qualities: [...input.symptom_qualities],
         red_flag_fever: input.red_flag_fever,

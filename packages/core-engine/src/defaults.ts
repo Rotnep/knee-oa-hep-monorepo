@@ -1,19 +1,25 @@
-import type {
-  AffectedSide,
-  AppliedDefault,
-  AssessmentPriority,
-  DeformityType,
-  ExerciseTier,
-  FindingSeverity,
-  MuscleTightnessLevel,
-  PTAbsoluteOrders,
-  PTBaselineAssessment,
-  PTLegLengthAssessment,
-  PTSurgicalHistory,
-  PTVitalSigns,
-  ResolvedPTBaseline,
-  VitalSignFlag,
-  VitalSignsEvaluation,
+import {
+  BODY_POSITIONS,
+  EXERCISE_EQUIPMENT,
+  PAINFUL_ROM_RANGES,
+  type AffectedSide,
+  type AppliedDefault,
+  type AssessmentPriority,
+  type BodyPosition,
+  type DeformityType,
+  type ExerciseEquipment,
+  type ExerciseTier,
+  type FindingSeverity,
+  type MuscleTightnessLevel,
+  type PTAbsoluteOrders,
+  type PTBaselineAssessment,
+  type PTLegLengthAssessment,
+  type PTSurgicalHistory,
+  type PTVitalSigns,
+  type PainfulRomRange,
+  type ResolvedPTBaseline,
+  type VitalSignFlag,
+  type VitalSignsEvaluation,
 } from "./schemas";
 
 /**
@@ -510,6 +516,57 @@ export function resolveBaselineWithDefaults(
     ? (input.pt_movement_preference as "auto" | "isolated" | "compound")
     : null;
 
+  const validPainfulRanges = new Set<string>(PAINFUL_ROM_RANGES);
+  const pt_painful_ranges: PainfulRomRange[] = Array.isArray(
+    input.pt_painful_ranges
+  )
+    ? Array.from(
+        new Set(
+          input.pt_painful_ranges.filter(
+            (r): r is PainfulRomRange =>
+              typeof r === "string" && validPainfulRanges.has(r)
+          )
+        )
+      )
+    : [];
+
+  const pt_pain_free_flex_max_deg =
+    !isMissingValue(input.pt_pain_free_flex_max_deg) &&
+    typeof input.pt_pain_free_flex_max_deg === "number" &&
+    Number.isFinite(input.pt_pain_free_flex_max_deg)
+      ? Math.min(145, Math.max(0, input.pt_pain_free_flex_max_deg))
+      : null;
+
+  const validEquipment = new Set<string>(EXERCISE_EQUIPMENT);
+  const normalizedEquipment: ExerciseEquipment[] = Array.isArray(
+    input.pt_available_equipment
+  )
+    ? Array.from(
+        new Set(
+          input.pt_available_equipment.filter(
+            (eq): eq is ExerciseEquipment =>
+              typeof eq === "string" && validEquipment.has(eq)
+          )
+        )
+      )
+    : [];
+  const pt_available_equipment: ExerciseEquipment[] | null =
+    normalizedEquipment.length > 0 ? normalizedEquipment : null;
+
+  const validPositions = new Set<string>(BODY_POSITIONS);
+  const pt_position_restrictions: BodyPosition[] = Array.isArray(
+    input.pt_position_restrictions
+  )
+    ? Array.from(
+        new Set(
+          input.pt_position_restrictions.filter(
+            (p): p is BodyPosition =>
+              typeof p === "string" && validPositions.has(p)
+          )
+        )
+      )
+    : [];
+
   const resolved: ResolvedPTBaseline = {
     patient_id:
       typeof input.patient_id === "string" && input.patient_id.trim() !== ""
@@ -545,6 +602,10 @@ export function resolveBaselineWithDefaults(
     pt_primary_priority,
     pt_secondary_priority,
     pt_movement_preference,
+    pt_painful_ranges,
+    pt_pain_free_flex_max_deg,
+    pt_available_equipment,
+    pt_position_restrictions,
     pt_absolute,
     pt_body_chart_findings: Array.isArray(input.pt_body_chart_findings)
       ? input.pt_body_chart_findings

@@ -13,11 +13,15 @@ import {
   Sparkles,
 } from "lucide-react";
 import {
+  EXERCISE_EQUIPMENT,
+  MUSCLE_WORK_RANGES,
   getAllExercises,
   type Exercise,
+  type ExerciseEquipment,
   type ExerciseTargetMuscle,
   type ExerciseTier,
   type MovementType,
+  type MuscleWorkRange,
   type PTAbsoluteOrders,
   type PTBaselineAssessment,
 } from "@knee-oa/core-engine";
@@ -25,14 +29,24 @@ import { useDataRepository, type PatientProfile } from "@knee-oa/shared-storage"
 import { TIER_DESCRIPTIONS, t, type Language } from "@knee-oa/ui-tokens";
 import type { PTModuleProps } from "../../types";
 import {
+  formatBodyPosition,
+  formatExerciseEquipment,
   formatKineticChain,
   formatMovementType,
+  formatMuscleWorkRange,
   formatTargetMuscle,
 } from "../../utils/clinicalFormatters";
 
 type GroupByMode = "movement" | "tier";
+type EquipmentFilterValue = "all" | "bodyweight_home" | ExerciseEquipment;
 
 const TIER_LIST: ExerciseTier[] = [1, 2, 3, 4];
+const HOME_EQUIPMENT_SET = new Set<ExerciseEquipment>([
+  "none",
+  "chair",
+  "wall",
+  "towel_pillow",
+]);
 
 const TARGET_MUSCLE_OPTIONS: ExerciseTargetMuscle[] = [
   "quadriceps",
@@ -67,6 +81,11 @@ export function ExerciseLibraryModule({
   const [muscleFilter, setMuscleFilter] = React.useState<
     "all" | ExerciseTargetMuscle
   >("all");
+  const [romRangeFilter, setRomRangeFilter] = React.useState<
+    "all" | MuscleWorkRange
+  >("all");
+  const [equipmentFilter, setEquipmentFilter] =
+    React.useState<EquipmentFilterValue>("all");
   const [groupBy, setGroupBy] = React.useState<GroupByMode>("movement");
   const [mobileFiltersOpen, setMobileFiltersOpen] =
     React.useState<boolean>(false);
@@ -120,6 +139,10 @@ export function ExerciseLibraryModule({
     () => allExercises.filter((e) => e.movement_type === "compound").length,
     [allExercises]
   );
+  const homeNoGearTotal = React.useMemo(
+    () => allExercises.filter((e) => HOME_EQUIPMENT_SET.has(e.equipment)).length,
+    [allExercises]
+  );
 
   const filteredExercises = React.useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -136,13 +159,29 @@ export function ExerciseLibraryModule({
       ) {
         return false;
       }
+      if (romRangeFilter !== "all" && ex.muscle_work_range !== romRangeFilter) {
+        return false;
+      }
+      if (equipmentFilter === "bodyweight_home") {
+        if (!HOME_EQUIPMENT_SET.has(ex.equipment)) return false;
+      } else if (equipmentFilter !== "all" && ex.equipment !== equipmentFilter) {
+        return false;
+      }
       if (q) {
         const hay = `${ex.name_th} ${ex.name_en} ${ex.category}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     });
-  }, [allExercises, movementFilter, tierFilter, muscleFilter, searchQuery]);
+  }, [
+    allExercises,
+    movementFilter,
+    tierFilter,
+    muscleFilter,
+    romRangeFilter,
+    equipmentFilter,
+    searchQuery,
+  ]);
 
   const groupedSections = React.useMemo((): Array<{
     key: string;
@@ -317,6 +356,11 @@ export function ExerciseLibraryModule({
                 ? `หลายข้อต่อ ${compoundTotal} ท่า`
                 : `Compound ${compoundTotal}`}
             </span>
+            <span className="inline-flex items-center rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] sm:text-xs font-semibold text-emerald-900">
+              {language === "th"
+                ? `ไม่ใช้อุปกรณ์/ของใช้ในบ้าน ${homeNoGearTotal} ท่า`
+                : `${homeNoGearTotal} Home / No-Gear`}
+            </span>
             {patient && (
               <button
                 type="button"
@@ -366,7 +410,9 @@ export function ExerciseLibraryModule({
                 mobileFiltersOpen ||
                 movementFilter !== "all" ||
                 tierFilter !== "all" ||
-                muscleFilter !== "all"
+                muscleFilter !== "all" ||
+                romRangeFilter !== "all" ||
+                equipmentFilter !== "all"
                   ? "border-[#0D9488] bg-[#F0FDFA] text-[#0F766E]"
                   : "border-slate-300 bg-white text-[#0F172A]"
               }`}
@@ -448,39 +494,92 @@ export function ExerciseLibraryModule({
           </div>
         </div>
 
-        {/* Tier Filter Row */}
+        {/* Tier, ROM Range & Equipment Filter Row */}
         <div
-          className={`${mobileFiltersOpen ? "flex" : "hidden"} md:flex flex-wrap items-center gap-1.5`}
+          className={`${mobileFiltersOpen ? "flex" : "hidden"} md:flex flex-wrap items-center justify-between gap-2.5`}
         >
-          <span className="text-xs font-semibold text-[#475569] mr-1">
-            {language === "th" ? "ระดับความหนัก:" : "Tier Filter:"}
-          </span>
-          <button
-            type="button"
-            onClick={() => setTierFilter("all")}
-            className={`rounded-md border px-2.5 py-1 text-xs font-semibold cursor-pointer ${
-              tierFilter === "all"
-                ? "border-[#0F172A] bg-[#0F172A] text-white"
-                : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
-            }`}
-          >
-            {t(language, "pt.exercises.filterAll")}
-          </button>
-          {TIER_LIST.map((tier) => (
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-xs font-semibold text-[#475569] mr-1">
+              {language === "th" ? "ระดับความหนัก:" : "Tier Filter:"}
+            </span>
             <button
-              key={tier}
               type="button"
-              data-testid={`filter-tier-${tier}`}
-              onClick={() => setTierFilter(tier)}
+              onClick={() => setTierFilter("all")}
               className={`rounded-md border px-2.5 py-1 text-xs font-semibold cursor-pointer ${
-                tierFilter === tier
+                tierFilter === "all"
                   ? "border-[#0F172A] bg-[#0F172A] text-white"
                   : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
               }`}
             >
-              {language === "th" ? `ระดับ ${tier}` : `Tier ${tier}`}
+              {t(language, "pt.exercises.filterAll")}
             </button>
-          ))}
+            {TIER_LIST.map((tier) => (
+              <button
+                key={tier}
+                type="button"
+                data-testid={`filter-tier-${tier}`}
+                onClick={() => setTierFilter(tier)}
+                className={`rounded-md border px-2.5 py-1 text-xs font-semibold cursor-pointer ${
+                  tierFilter === tier
+                    ? "border-[#0F172A] bg-[#0F172A] text-white"
+                    : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                }`}
+              >
+                {language === "th" ? `ระดับ ${tier}` : `Tier ${tier}`}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              id="select-library-rom-range"
+              data-testid="select-library-rom-range"
+              aria-label={
+                language === "th" ? "กรองตามช่วงมุมการเคลื่อนไหว" : "Filter by ROM range"
+              }
+              value={romRangeFilter}
+              onChange={(e) =>
+                setRomRangeFilter(e.target.value as "all" | MuscleWorkRange)
+              }
+              className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-[#0F172A]"
+            >
+              <option value="all">
+                {language === "th" ? "ทุกช่วงมุมข้อ (ROM)" : "All ROM Ranges"}
+              </option>
+              {MUSCLE_WORK_RANGES.map((range) => (
+                <option key={range} value={range}>
+                  {formatMuscleWorkRange(range, language)}
+                </option>
+              ))}
+            </select>
+
+            <select
+              id="select-library-equipment"
+              data-testid="select-library-equipment"
+              aria-label={
+                language === "th" ? "กรองตามอุปกรณ์" : "Filter by equipment"
+              }
+              value={equipmentFilter}
+              onChange={(e) =>
+                setEquipmentFilter(e.target.value as EquipmentFilterValue)
+              }
+              className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-[#0F172A]"
+            >
+              <option value="all">
+                {language === "th" ? "ทุกอุปกรณ์" : "All Equipment"}
+              </option>
+              <option value="bodyweight_home">
+                {language === "th"
+                  ? "ไม่ใช้อุปกรณ์ / ของใช้ในบ้าน"
+                  : "Bodyweight / Household Only"}
+              </option>
+              {EXERCISE_EQUIPMENT.map((eq) => (
+                <option key={eq} value={eq}>
+                  {formatExerciseEquipment(eq, language)}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
 
         {feedbackMsg && (
@@ -614,6 +713,20 @@ export function ExerciseLibraryModule({
                             {formatTargetMuscle(muscle, language)}
                           </span>
                         ))}
+                      </div>
+
+                      {/* Biomechanics Range, Equipment & Position Tags */}
+                      <div className="flex flex-wrap gap-1">
+                        <span className="rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-900">
+                          {formatMuscleWorkRange(ex.muscle_work_range, language)}{" "}
+                          · {ex.knee_flexion_arc_deg[0]}°–{ex.knee_flexion_arc_deg[1]}°
+                        </span>
+                        <span className="rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-900">
+                          {formatExerciseEquipment(ex.equipment, language)}
+                        </span>
+                        <span className="rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-700">
+                          {formatBodyPosition(ex.body_position, language)}
+                        </span>
                       </div>
 
                       {/* Dosage & Precaution */}

@@ -101,6 +101,60 @@ export const MOVEMENT_RESTRICTIONS = [
 ] as const;
 export type MovementRestriction = (typeof MOVEMENT_RESTRICTIONS)[number];
 
+export const MUSCLE_WORK_RANGES = [
+  "isometric",
+  "outer_range",
+  "mid_range",
+  "inner_range",
+  "full_range",
+] as const;
+export type MuscleWorkRange = (typeof MUSCLE_WORK_RANGES)[number];
+
+export const PAINFUL_ROM_RANGES = [
+  "outer_range",
+  "mid_range",
+  "inner_range",
+  "deep_flexion",
+] as const;
+export type PainfulRomRange = (typeof PAINFUL_ROM_RANGES)[number];
+
+export const EXERCISE_EQUIPMENT = [
+  "none",
+  "chair",
+  "wall",
+  "towel_pillow",
+  "step",
+  "band",
+] as const;
+export type ExerciseEquipment = (typeof EXERCISE_EQUIPMENT)[number];
+
+export const BODY_POSITIONS = [
+  "supine",
+  "side_lying",
+  "prone",
+  "seated",
+  "standing",
+] as const;
+export type BodyPosition = (typeof BODY_POSITIONS)[number];
+
+export const CONTRACTION_TYPES = [
+  "isometric",
+  "concentric",
+  "eccentric",
+  "stretch",
+] as const;
+export type ContractionType = (typeof CONTRACTION_TYPES)[number];
+
+export const JOINT_LOAD_LEVELS = ["low", "moderate", "high"] as const;
+export type JointLoadLevel = (typeof JOINT_LOAD_LEVELS)[number];
+
+export const WEIGHT_BEARING_LOADS = [
+  "unloaded",
+  "partial_wb",
+  "full_wb",
+] as const;
+export type WeightBearingLoad = (typeof WEIGHT_BEARING_LOADS)[number];
+
 export const CLINICAL_FINDING_TYPES = [
   "pain",
   "tenderness",
@@ -225,6 +279,10 @@ export interface PTBaselineAssessment {
   pt_primary_priority?: AssessmentPriority | null;
   pt_secondary_priority?: AssessmentPriority | null;
   pt_movement_preference?: "auto" | "isolated" | "compound" | null;
+  pt_painful_ranges?: PainfulRomRange[];
+  pt_pain_free_flex_max_deg?: number | null;
+  pt_available_equipment?: ExerciseEquipment[] | null;
+  pt_position_restrictions?: BodyPosition[];
   pt_absolute?: PTAbsoluteOrders | null;
   pt_body_chart_findings?: ClinicalZoneFinding[];
   pt_symptom_summary?: string;
@@ -244,6 +302,7 @@ export interface ClientDailyCheckIn {
   date: string;
   pain_zones: KneeZone[];
   pain_zones_by_side?: PainZonesBySide;
+  painful_rom_ranges?: PainfulRomRange[];
   nprs: number;
   symptom_qualities: SymptomQuality[];
   red_flag_fever: boolean;
@@ -281,6 +340,17 @@ export interface Exercise {
   kinetic_chain: KineticChain;
   target_muscles: ExerciseTargetMuscle[];
   clinical_priorities: AssessmentPriority[];
+  muscle_work_range: MuscleWorkRange;
+  knee_flexion_arc_deg: [number, number];
+  equipment: ExerciseEquipment;
+  body_position: BodyPosition;
+  contraction_type: ContractionType;
+  pfj_load: JointLoadLevel;
+  wb_load: WeightBearingLoad;
+  progression_to?: string[];
+  regression_to?: string[];
+  selection_reason_th?: string;
+  selection_reason_en?: string;
   category: string;
   name_th: string;
   name_en: string;
@@ -296,6 +366,28 @@ export interface Exercise {
   dosage_badges: DosageBadges;
   pt_custom_dosage_applied?: boolean;
   pt_pinned?: boolean;
+}
+
+export interface ClinicalPrescriptionProfile {
+  effective_max_tier: ExerciseTier;
+  avoided_rom_ranges: PainfulRomRange[];
+  max_safe_flexion_deg: number | null;
+  allowed_equipment: ExerciseEquipment[] | null;
+  avoided_positions: BodyPosition[];
+  target_muscles_ranked: ExerciseTargetMuscle[];
+  bodyweight_priority: boolean;
+  adapted_by_constraints: boolean;
+  summary_th: string;
+  summary_en: string;
+}
+
+export interface AlternativeExerciseOption {
+  exercise: Exercise;
+  reason_th: string;
+  reason_en: string;
+  match_score: number;
+  is_progression: boolean;
+  is_regression: boolean;
 }
 
 export interface AppliedDefault {
@@ -368,6 +460,10 @@ export interface ResolvedPTBaseline {
   pt_primary_priority: AssessmentPriority | null;
   pt_secondary_priority: AssessmentPriority | null;
   pt_movement_preference: "auto" | "isolated" | "compound" | null;
+  pt_painful_ranges: PainfulRomRange[];
+  pt_pain_free_flex_max_deg: number | null;
+  pt_available_equipment: ExerciseEquipment[] | null;
+  pt_position_restrictions: BodyPosition[];
   pt_absolute: PTAbsoluteOrders | null;
   pt_body_chart_findings: ClinicalZoneFinding[];
   pt_symptom_summary: string;
@@ -395,6 +491,7 @@ export interface InferenceResult {
   uncapped_exercises: Exercise[];
   capped_out_exercises: Exercise[];
   recommended_exercises: Exercise[];
+  prescription_profile?: ClinicalPrescriptionProfile;
   leaf_node_id: string | null;
   leaf_clinical_summary_en: string | null;
   leaf_clinical_summary_th: string | null;
@@ -470,6 +567,9 @@ const VALID_POST_OP_PHASES = new Set<string>(POST_OP_PHASES);
 const VALID_PRIORITIES = new Set<string>(ASSESSMENT_PRIORITIES);
 const VALID_RESTRICTIONS = new Set<string>(MOVEMENT_RESTRICTIONS);
 const VALID_MOVEMENT_PREFS = new Set<string>(["auto", "isolated", "compound"]);
+const VALID_PAINFUL_RANGES = new Set<string>(PAINFUL_ROM_RANGES);
+const VALID_EQUIPMENT = new Set<string>(EXERCISE_EQUIPMENT);
+const VALID_BODY_POSITIONS = new Set<string>(BODY_POSITIONS);
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -798,6 +898,66 @@ export function validatePTBaseline(
     errors.push('pt_movement_preference must be "auto", "isolated", or "compound".');
   }
 
+  if (
+    input.pt_painful_ranges !== undefined &&
+    input.pt_painful_ranges !== null
+  ) {
+    if (!Array.isArray(input.pt_painful_ranges)) {
+      errors.push("pt_painful_ranges must be an array.");
+    } else {
+      for (const r of input.pt_painful_ranges) {
+        if (typeof r !== "string" || !VALID_PAINFUL_RANGES.has(r)) {
+          errors.push(`Invalid pt_painful_ranges value: ${String(r)}.`);
+        }
+      }
+    }
+  }
+
+  if (
+    input.pt_pain_free_flex_max_deg !== undefined &&
+    input.pt_pain_free_flex_max_deg !== null
+  ) {
+    if (
+      !isFiniteNumber(input.pt_pain_free_flex_max_deg) ||
+      input.pt_pain_free_flex_max_deg < 0 ||
+      input.pt_pain_free_flex_max_deg > 145
+    ) {
+      errors.push(
+        "pt_pain_free_flex_max_deg must be a number between 0 and 145 degrees."
+      );
+    }
+  }
+
+  if (
+    input.pt_available_equipment !== undefined &&
+    input.pt_available_equipment !== null
+  ) {
+    if (!Array.isArray(input.pt_available_equipment)) {
+      errors.push("pt_available_equipment must be an array.");
+    } else {
+      for (const eq of input.pt_available_equipment) {
+        if (typeof eq !== "string" || !VALID_EQUIPMENT.has(eq)) {
+          errors.push(`Invalid pt_available_equipment value: ${String(eq)}.`);
+        }
+      }
+    }
+  }
+
+  if (
+    input.pt_position_restrictions !== undefined &&
+    input.pt_position_restrictions !== null
+  ) {
+    if (!Array.isArray(input.pt_position_restrictions)) {
+      errors.push("pt_position_restrictions must be an array.");
+    } else {
+      for (const pos of input.pt_position_restrictions) {
+        if (typeof pos !== "string" || !VALID_BODY_POSITIONS.has(pos)) {
+          errors.push(`Invalid pt_position_restrictions value: ${String(pos)}.`);
+        }
+      }
+    }
+  }
+
   if (input.pt_absolute !== undefined && input.pt_absolute !== null) {
     if (!isRecord(input.pt_absolute)) {
       errors.push("pt_absolute must be an object.");
@@ -980,6 +1140,21 @@ export function validateDailyCheckIn(
               errors.push(`Invalid pain_zones_by_side.${side} value: ${String(zone)}.`);
             }
           }
+        }
+      }
+    }
+  }
+
+  if (
+    input.painful_rom_ranges !== undefined &&
+    input.painful_rom_ranges !== null
+  ) {
+    if (!Array.isArray(input.painful_rom_ranges)) {
+      errors.push("painful_rom_ranges must be an array.");
+    } else {
+      for (const r of input.painful_rom_ranges) {
+        if (typeof r !== "string" || !VALID_PAINFUL_RANGES.has(r)) {
+          errors.push(`Invalid painful_rom_ranges value: ${String(r)}.`);
         }
       }
     }
