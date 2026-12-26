@@ -18,7 +18,11 @@ import {
 import { NewPatientModal } from "./components/NewPatientModal";
 import { PatientContextHeader } from "./components/PatientContextHeader";
 import { Sidebar } from "./components/Sidebar";
-import { buildPathForRoute, parseLocationToRoute } from "./components/routing";
+import {
+  buildPathForRoute,
+  normalizePTModuleId,
+  parseLocationToRoute,
+} from "./components/routing";
 import { getPTModuleById, PT_APP_MODULES } from "./registry/moduleRegistry";
 import type { PTModuleId } from "./types";
 
@@ -172,6 +176,7 @@ export function App(): React.ReactElement {
     if (importedPatientId) {
       setActivePatientId(importedPatientId);
       setInvalidPatientNotice(false);
+      setActiveModuleId("patient-summary");
       setSyncNotice(
         language === "th"
           ? `นำเข้าข้อมูลซิงก์ของผู้ป่วย ${importedPatientId} เรียบร้อยแล้ว`
@@ -189,7 +194,7 @@ export function App(): React.ReactElement {
         window.location.pathname,
         window.location.search
       );
-      setActiveModuleId(parsed.moduleId);
+      setActiveModuleId(normalizePTModuleId(parsed.moduleId));
       setIsNotFound(Boolean(parsed.isNotFound));
       if (parsed.patientIdFromUrl) {
         setActivePatientId(parsed.patientIdFromUrl);
@@ -202,9 +207,14 @@ export function App(): React.ReactElement {
   const pushRouteUrl = React.useCallback(
     (moduleId: PTModuleId, patientId: string) => {
       if (typeof window === "undefined") return;
-      const nextPath = buildPathForRoute(moduleId, patientId);
+      const normalized = normalizePTModuleId(moduleId);
+      const nextPath = buildPathForRoute(normalized, patientId);
       if (window.location.pathname !== nextPath || window.location.search) {
-        window.history.pushState({ moduleId, patientId }, "", nextPath);
+        window.history.pushState(
+          { moduleId: normalized, patientId },
+          "",
+          nextPath
+        );
       }
     },
     []
@@ -213,25 +223,35 @@ export function App(): React.ReactElement {
   const handleNavigate = React.useCallback(
     (moduleId: PTModuleId, patientId?: string) => {
       setIsNotFound(false);
+      const normalized = normalizePTModuleId(moduleId);
       const targetPatientId = patientId?.trim() || activePatientId;
       if (patientId?.trim()) {
         setActivePatientId(patientId.trim());
         setInvalidPatientNotice(false);
       }
-      setActiveModuleId(moduleId);
-      pushRouteUrl(moduleId, targetPatientId);
+      setActiveModuleId(normalized);
+      pushRouteUrl(normalized, targetPatientId);
     },
     [activePatientId, pushRouteUrl]
   );
 
   const handleSelectPatient = React.useCallback(
-    (patientId: string) => {
+    (patientId: string, options?: { stayOnCurrentModule?: boolean }) => {
       const trimmed = patientId.trim();
-      if (!trimmed) return;
+      if (!trimmed) {
+        setActivePatientId("");
+        return;
+      }
       setIsNotFound(false);
       setInvalidPatientNotice(false);
       setActivePatientId(trimmed);
-      if (activeModuleId !== "dashboard") {
+      if (options?.stayOnCurrentModule) {
+        return;
+      }
+      if (activeModuleId === "dashboard") {
+        setActiveModuleId("patient-summary");
+        pushRouteUrl("patient-summary", trimmed);
+      } else {
         pushRouteUrl(activeModuleId, trimmed);
       }
     },

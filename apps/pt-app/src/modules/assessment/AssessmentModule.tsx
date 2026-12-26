@@ -791,14 +791,14 @@ export function AssessmentModule({
           <button
             type="button"
             id="btn-open-decision-audit"
-            onClick={() => onNavigate("decision-audit", activePatientId)}
+            onClick={() => onNavigate("patient-summary", activePatientId)}
             className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-emerald-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-800 cursor-pointer"
           >
             <GitBranch className="h-3.5 w-3.5" />
             <span>
               {language === "th"
-                ? "ดูสรุปผลคัดกรองและท่าฝึก"
-                : "Open Prescription Report"}
+                ? "ดูหน้าสรุปข้อมูลผู้ป่วย"
+                : "Open Patient Summary"}
             </span>
             <ArrowRight className="h-3.5 w-3.5" />
           </button>
@@ -1005,14 +1005,14 @@ export function AssessmentModule({
                 <button
                   type="button"
                   data-testid="btn-toast-open-audit"
-                  onClick={() => onNavigate("decision-audit", activePatientId)}
+                  onClick={() => onNavigate("patient-summary", activePatientId)}
                   className="inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1.5 text-[11px] font-bold text-emerald-800 hover:bg-emerald-50 cursor-pointer"
                 >
                   <GitBranch className="h-3 w-3" />
                   <span>
                     {language === "th"
-                      ? "ไปหน้าสรุปท่าฝึก"
-                      : "Open Prescription Report"}
+                      ? "ดูหน้าสรุปข้อมูลผู้ป่วย"
+                      : "Open Patient Summary"}
                   </span>
                   <ArrowRight className="h-3 w-3" />
                 </button>

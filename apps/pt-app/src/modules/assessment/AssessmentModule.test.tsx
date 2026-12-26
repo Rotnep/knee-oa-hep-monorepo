@@ -205,9 +205,9 @@ describe("AssessmentModule", () => {
       ])
     );
 
-    // Clicking Open Decision Audit button navigates to decision-audit
+    // Clicking Open Patient Summary button navigates to patient-summary
     fireEvent.click(document.getElementById("btn-open-decision-audit")!);
-    expect(onNavigate).toHaveBeenCalledWith("decision-audit", "pat_somchai_01");
+    expect(onNavigate).toHaveBeenCalledWith("patient-summary", "pat_somchai_01");
   });
 
   it("supports standard +/- MMT selection (3+, 4-) and validates out-of-range ROM inputs", async () => {
@@ -611,9 +611,9 @@ describe("AssessmentModule", () => {
       expect(updated?.pt_lld).toBeFalsy();
     });
 
-    // Toast CTA navigates cleanly to decision-audit
+    // Toast CTA navigates cleanly to patient-summary
     fireEvent.click(screen.getByTestId("btn-toast-open-audit"));
-    expect(onNavigate).toHaveBeenCalledWith("decision-audit", "pat_somchai_01");
+    expect(onNavigate).toHaveBeenCalledWith("patient-summary", "pat_somchai_01");
   });
 
   it("opens PT tagger with the clicked bilateral leg side pre-selected and saves per-leg findings cleanly", async () => {

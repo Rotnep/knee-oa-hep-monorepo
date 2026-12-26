@@ -4,6 +4,7 @@ import type { Language } from "@knee-oa/ui-tokens";
 
 export type PTModuleId =
   | "dashboard"
+  | "patient-summary"
   | "assessment"
   | "patient-monitor"
   | "decision-audit"
@@ -11,7 +12,10 @@ export type PTModuleId =
 
 export interface PTModuleProps {
   activePatientId: string;
-  onSelectPatient: (patientId: string) => void;
+  onSelectPatient: (
+    patientId: string,
+    options?: { stayOnCurrentModule?: boolean }
+  ) => void;
   onNavigate: (moduleId: PTModuleId, patientId?: string) => void;
   onEditPatient?: (patient: PatientProfile) => void;
   language: Language;

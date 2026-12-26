@@ -212,10 +212,11 @@ export function PatientContextHeader({
             {patient && activeModule.id === "dashboard" && (
               <button
                 type="button"
-                onClick={() => onNavigate("assessment", patient.patient_id)}
-                className="hidden sm:inline-flex items-center rounded-lg border border-[#E2E8F0] bg-white px-3 py-2 text-[13px] font-medium text-[#0F172A] hover:bg-slate-50"
+                data-testid="pt-header-open-summary-btn"
+                onClick={() => onNavigate("patient-summary", patient.patient_id)}
+                className="hidden sm:inline-flex items-center rounded-lg border border-[#E2E8F0] bg-white px-3 py-2 text-[13px] font-medium text-[#0F172A] hover:bg-slate-50 cursor-pointer"
               >
-                {t(language, "pt.dashboard.action.assess")}
+                {language === "th" ? "ดูข้อมูลผู้ป่วย" : "View Summary"}
               </button>
             )}
 

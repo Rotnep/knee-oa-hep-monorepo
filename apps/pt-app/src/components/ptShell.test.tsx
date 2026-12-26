@@ -47,28 +47,35 @@ describe("PT App URL routing helpers", () => {
       moduleId: "assessment",
       patientIdFromUrl: "pat_somchai_01",
     });
+    expect(parseLocationToRoute("/patients/pat_somchai_01", "")).toEqual({
+      moduleId: "patient-summary",
+      patientIdFromUrl: "pat_somchai_01",
+    });
     expect(
       parseLocationToRoute("/patients/pat_pranee_02/monitor", "")
     ).toEqual({
-      moduleId: "patient-monitor",
+      moduleId: "patient-summary",
       patientIdFromUrl: "pat_pranee_02",
     });
     expect(parseLocationToRoute("/patients/pat_wichai_03/audit", "")).toEqual({
-      moduleId: "decision-audit",
+      moduleId: "patient-summary",
       patientIdFromUrl: "pat_wichai_03",
     });
   });
 
   it("builds canonical URL paths for every module", () => {
     expect(buildPathForRoute("dashboard", "pat_somchai_01")).toBe("/dashboard");
+    expect(buildPathForRoute("patient-summary", "pat_somchai_01")).toBe(
+      "/patients/pat_somchai_01"
+    );
     expect(buildPathForRoute("assessment", "pat_somchai_01")).toBe(
       "/patients/pat_somchai_01/assessment"
     );
     expect(buildPathForRoute("patient-monitor", "pat_somchai_01")).toBe(
-      "/patients/pat_somchai_01/monitor"
+      "/patients/pat_somchai_01"
     );
     expect(buildPathForRoute("decision-audit", "pat_somchai_01")).toBe(
-      "/patients/pat_somchai_01/audit"
+      "/patients/pat_somchai_01"
     );
   });
 });
@@ -161,7 +168,7 @@ describe("DashboardModule live triage queue", () => {
     repo.dispose();
   });
 
-  it("navigates to assessment, monitor, and audit from quick actions", async () => {
+  it("opens unified patient summary on card click and navigates to assessment from Record Exam", async () => {
     const repo = createLocalDataRepository({
       storageKey: `test_pt_dash_${Date.now()}_2`,
       channelName: `test_pt_dash_ch_${Date.now()}_2`,
@@ -182,24 +189,23 @@ describe("DashboardModule live triage queue", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByTestId("btn-assess-pat_pranee_02")).toBeTruthy();
+      expect(screen.getByTestId("pt-triage-row-pat_pranee_02")).toBeTruthy();
     });
 
-    fireEvent.click(screen.getByTestId("btn-assess-pat_pranee_02"));
-    expect(onSelectPatient).toHaveBeenCalledWith("pat_pranee_02");
-    expect(onNavigate).toHaveBeenCalledWith("assessment", "pat_pranee_02");
+    // Clicking anywhere on the patient card opens unified summary immediately
+    fireEvent.click(screen.getByTestId("pt-triage-row-pat_pranee_02"));
+    expect(onSelectPatient).toHaveBeenCalledWith("pat_pranee_02", {
+      stayOnCurrentModule: true,
+    });
+    expect(onNavigate).toHaveBeenCalledWith("patient-summary", "pat_pranee_02");
 
-    fireEvent.click(screen.getByTestId("btn-monitor-pat_wichai_03"));
-    expect(onNavigate).toHaveBeenCalledWith(
-      "patient-monitor",
-      "pat_wichai_03"
-    );
+    // Primary View Summary button opens patient-summary
+    fireEvent.click(screen.getByTestId("btn-summary-pat_wichai_03"));
+    expect(onNavigate).toHaveBeenCalledWith("patient-summary", "pat_wichai_03");
 
-    fireEvent.click(screen.getByTestId("btn-audit-pat_somchai_01"));
-    expect(onNavigate).toHaveBeenCalledWith(
-      "decision-audit",
-      "pat_somchai_01"
-    );
+    // Record Exam button opens assessment
+    fireEvent.click(screen.getByTestId("btn-assess-pat_somchai_01"));
+    expect(onNavigate).toHaveBeenCalledWith("assessment", "pat_somchai_01");
 
     repo.dispose();
   });
@@ -345,7 +351,7 @@ describe("Full App shell integration", () => {
       expect(document.documentElement.lang).toBe("th");
     });
 
-    // Navigate via dynamic sidebar slots across all modules
+    // Navigate via dynamic sidebar slots across unified patient-summary and assessment
     fireEvent.click(screen.getByTestId("pt-nav-assessment"));
     await waitFor(() => {
       expect(window.location.pathname).toBe(
@@ -354,25 +360,21 @@ describe("Full App shell integration", () => {
       expect(document.getElementById("btn-save-baseline")).toBeTruthy();
     });
 
-    fireEvent.click(screen.getByTestId("pt-nav-patient-monitor"));
+    fireEvent.click(screen.getByTestId("pt-nav-patient-summary"));
     await waitFor(() => {
-      expect(window.location.pathname).toBe("/patients/pat_pranee_02/monitor");
-    });
-
-    fireEvent.click(screen.getByTestId("pt-nav-decision-audit"));
-    await waitFor(() => {
-      expect(window.location.pathname).toBe("/patients/pat_pranee_02/audit");
+      expect(window.location.pathname).toBe("/patients/pat_pranee_02");
+      expect(screen.getByTestId("patient-summary-module")).toBeTruthy();
     });
 
     // Verify Sync & Handoff menu was removed from PT App
     expect(screen.queryByTestId("pt-nav-sync-handoff")).toBeNull();
 
-    // Switch patient via sidebar combobox while on decision-audit module
+    // Switch patient via sidebar combobox while on patient-summary module
     fireEvent.change(screen.getByTestId("pt-patient-selector"), {
       target: { value: "pat_wichai_03" },
     });
     await waitFor(() => {
-      expect(window.location.pathname).toBe("/patients/pat_wichai_03/audit");
+      expect(window.location.pathname).toBe("/patients/pat_wichai_03");
       expect(screen.getByTestId("pt-header-patient-name").textContent).toContain(
         "คุณวิชัย มั่นคง"
       );
@@ -495,6 +497,8 @@ describe("Full App shell integration", () => {
       expect(screen.getByTestId("pt-header-patient-name").textContent).toContain(
         "คุณปราณี รักษ์เข่า"
       );
+      expect(window.location.pathname).toBe("/patients/pat_pranee_02");
+      expect(screen.getByTestId("patient-summary-module")).toBeTruthy();
     });
 
     // 2. Open Top Header Combobox via Dropdown toggle button and select Somchai
@@ -507,6 +511,13 @@ describe("Full App shell integration", () => {
       expect(screen.getByTestId("pt-header-patient-name").textContent).toContain(
         "คุณสมชาย ใจดี"
       );
+      expect(window.location.pathname).toBe("/patients/pat_somchai_01");
+    });
+
+    // Return to Dashboard to test roster search and Edit button
+    fireEvent.click(screen.getByTestId("pt-nav-dashboard"));
+    await waitFor(() => {
+      expect(screen.getByTestId("pt-dashboard-search")).toBeTruthy();
     });
 
     // 3. Dashboard has direct roster search input (without duplicate patient-switcher dropdown) & Edit row button
@@ -698,7 +709,7 @@ describe("Full App shell integration", () => {
 
     await waitFor(() => {
       expect(screen.getByTestId("pt-invalid-patient-notice")).toBeTruthy();
-      expect(window.location.pathname).toBe("/patients/pat_somchai_01/audit");
+      expect(window.location.pathname).toBe("/patients/pat_somchai_01");
     });
 
     const headerSearch = screen.getByTestId(

@@ -5,7 +5,6 @@ import {
   CheckCircle2,
   ClipboardCheck,
   Clock,
-  GitBranch,
   Pencil,
   Search,
   ShieldAlert,
@@ -114,7 +113,9 @@ export function DashboardModule({
       );
       setOverviews(remaining);
       if (activePatientId === targetId) {
-        onSelectPatient(remaining[0]?.patient.patient_id ?? "");
+        onSelectPatient(remaining[0]?.patient.patient_id ?? "", {
+          stayOnCurrentModule: true,
+        });
       }
       setPatientPendingDelete(null);
     } catch (err) {
@@ -585,7 +586,12 @@ export function DashboardModule({
                 <article
                   key={patient.patient_id}
                   data-testid={`pt-triage-row-${patient.patient_id}`}
-                  onClick={() => onSelectPatient(patient.patient_id)}
+                  onClick={() => {
+                    onSelectPatient(patient.patient_id, {
+                      stayOnCurrentModule: true,
+                    });
+                    onNavigate("patient-summary", patient.patient_id);
+                  }}
                   className={`rounded-xl border p-4 transition-colors cursor-pointer space-y-3.5 flex flex-col justify-between ${
                     isActiveRow
                       ? "border-[#0D9488] bg-[#0D9488]/[0.03] ring-1 ring-[#0D9488]/20"
@@ -721,50 +727,35 @@ export function DashboardModule({
                     <div className="flex flex-wrap items-center gap-2">
                       <button
                         type="button"
-                        data-testid={`btn-assess-${patient.patient_id}`}
+                        data-testid={`btn-summary-${patient.patient_id}`}
                         onClick={() => {
-                          onSelectPatient(patient.patient_id);
-                          onNavigate("assessment", patient.patient_id);
+                          onSelectPatient(patient.patient_id, {
+                            stayOnCurrentModule: true,
+                          });
+                          onNavigate("patient-summary", patient.patient_id);
                         }}
                         className="inline-flex items-center gap-1.5 rounded-lg border border-[#0D9488]/30 bg-[#0D9488]/10 px-3 py-1.5 text-xs font-semibold text-[#0F766E] hover:bg-[#0D9488]/20 cursor-pointer"
                       >
-                        <ClipboardCheck className="h-3.5 w-3.5 shrink-0" />
+                        <Activity className="h-3.5 w-3.5 shrink-0" />
                         <span>
-                          {language === "th" ? "ตรวจประเมิน" : "Assess"}
+                          {language === "th" ? "ดูข้อมูลผู้ป่วย" : "View Summary"}
                         </span>
                       </button>
 
                       <button
                         type="button"
-                        data-testid={`btn-monitor-${patient.patient_id}`}
+                        data-testid={`btn-assess-${patient.patient_id}`}
                         onClick={() => {
-                          onSelectPatient(patient.patient_id);
-                          onNavigate("patient-monitor", patient.patient_id);
+                          onSelectPatient(patient.patient_id, {
+                            stayOnCurrentModule: true,
+                          });
+                          onNavigate("assessment", patient.patient_id);
                         }}
                         className="inline-flex items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-white px-3 py-1.5 text-xs font-medium text-[#0F172A] hover:bg-slate-50 cursor-pointer"
                       >
-                        <Activity className="h-3.5 w-3.5 shrink-0 text-[#475569]" />
+                        <ClipboardCheck className="h-3.5 w-3.5 shrink-0 text-[#475569]" />
                         <span>
-                          {language === "th"
-                            ? "รายงานอาการ"
-                            : "Progress Report"}
-                        </span>
-                      </button>
-
-                      <button
-                        type="button"
-                        data-testid={`btn-audit-${patient.patient_id}`}
-                        onClick={() => {
-                          onSelectPatient(patient.patient_id);
-                          onNavigate("decision-audit", patient.patient_id);
-                        }}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-white px-3 py-1.5 text-xs font-medium text-[#0F172A] hover:bg-slate-50 cursor-pointer"
-                      >
-                        <GitBranch className="h-3.5 w-3.5 shrink-0 text-[#475569]" />
-                        <span>
-                          {language === "th"
-                            ? "สรุปโปรแกรมฝึก"
-                            : "Prescription Report"}
+                          {language === "th" ? "บันทึกผลตรวจ" : "Record Exam"}
                         </span>
                       </button>
 

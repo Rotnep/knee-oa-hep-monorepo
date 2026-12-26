@@ -1,8 +1,8 @@
 import type { AppModuleConfig, PTModuleId } from "../types";
+import { normalizePTModuleId } from "../components/routing";
 import { DashboardModule } from "../modules/dashboard";
+import { PatientSummaryModule } from "../modules/patient-summary";
 import { AssessmentModule } from "../modules/assessment";
-import { PatientMonitorModule } from "../modules/patient-monitor";
-import { DecisionAuditModule } from "../modules/decision-audit";
 import { ExerciseLibraryModule } from "../modules/exercise-library";
 
 export const PT_APP_MODULES: AppModuleConfig[] = [
@@ -19,40 +19,28 @@ export const PT_APP_MODULES: AppModuleConfig[] = [
     component: DashboardModule,
   },
   {
+    id: "patient-summary",
+    label_en: "Patient Clinical Summary",
+    label_th: "ข้อมูลสรุปผู้ป่วย",
+    description_en:
+      "Complete clinical summary: today's safety status, prescribed exercises, physical exam baseline, and daily pain trends",
+    description_th:
+      "สรุปสถานะคัดกรองวันนี้ ท่าออกกำลังกาย ผลตรวจร่างกาย และแนวโน้มอาการรายวันครบในหน้าเดียว",
+    requiresPatient: true,
+    iconName: "Activity",
+    component: PatientSummaryModule,
+  },
+  {
     id: "assessment",
     label_en: "Clinical Assessment",
-    label_th: "ตรวจประเมินร่างกาย",
+    label_th: "บันทึกผลตรวจประเมิน",
     description_en:
-      "Knee pain body diagram, physical exam grading, and exercise intensity ceiling",
+      "Record or edit bilateral knee body diagram, physical exam grading, and exercise intensity ceiling",
     description_th:
-      "แผนภาพระบุจุดปวด ผลตรวจร่างกาย และกำหนดเพดานความหนักท่าฝึกที่ปลอดภัย",
+      "บันทึกหรือแก้ไขแผนภาพจุดปวด ผลตรวจร่างกาย และกำหนดเพดานความหนักท่าฝึก",
     requiresPatient: true,
     iconName: "ClipboardCheck",
     component: AssessmentModule,
-  },
-  {
-    id: "patient-monitor",
-    label_en: "Symptom Monitor",
-    label_th: "ติดตามอาการรายวัน",
-    description_en:
-      "Daily pain score trends, symptom locations, and exercise check-in history",
-    description_th:
-      "แนวโน้มความปวดรายวัน ตำแหน่งที่มีอาการ และบันทึกการฝึกกายภาพบำบัด",
-    requiresPatient: true,
-    iconName: "Activity",
-    component: PatientMonitorModule,
-  },
-  {
-    id: "decision-audit",
-    label_en: "Prescription Report",
-    label_th: "สรุปผลคัดกรองและท่าฝึก",
-    description_en:
-      "Safety screening checklist, clinical reasoning summary, and interactive simulator",
-    description_th:
-      "สรุปการคัดกรองความปลอดภัย เกณฑ์เลือกท่าบริหาร และทดลองปรับเงื่อนไขอาการ",
-    requiresPatient: true,
-    iconName: "GitBranch",
-    component: DecisionAuditModule,
   },
   {
     id: "exercise-library",
@@ -69,7 +57,8 @@ export const PT_APP_MODULES: AppModuleConfig[] = [
 ];
 
 export function getPTModuleById(id: PTModuleId): AppModuleConfig {
+  const normalized = normalizePTModuleId(id);
   return (
-    PT_APP_MODULES.find((mod) => mod.id === id) ?? PT_APP_MODULES[0]
+    PT_APP_MODULES.find((mod) => mod.id === normalized) ?? PT_APP_MODULES[0]
   );
 }

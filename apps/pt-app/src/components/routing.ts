@@ -6,12 +6,21 @@ export interface ParsedPTRoute {
   isNotFound?: boolean;
 }
 
+export function normalizePTModuleId(moduleId: PTModuleId): PTModuleId {
+  if (moduleId === "patient-monitor" || moduleId === "decision-audit") {
+    return "patient-summary";
+  }
+  return moduleId;
+}
+
 const SUBPATH_TO_MODULE: Record<string, PTModuleId> = {
+  summary: "patient-summary",
+  "patient-summary": "patient-summary",
   assessment: "assessment",
-  monitor: "patient-monitor",
-  "patient-monitor": "patient-monitor",
-  audit: "decision-audit",
-  "decision-audit": "decision-audit",
+  monitor: "patient-summary",
+  "patient-monitor": "patient-summary",
+  audit: "patient-summary",
+  "decision-audit": "patient-summary",
   exercises: "exercise-library",
   "exercise-library": "exercise-library",
 };
@@ -51,7 +60,7 @@ export function parseLocationToRoute(
   );
   if (patientMatch) {
     const rawPatientId = safeDecode(patientMatch[1]).trim();
-    const rawSub = (patientMatch[2] ?? "assessment").toLowerCase();
+    const rawSub = (patientMatch[2] ?? "summary").toLowerCase();
     const mapped = SUBPATH_TO_MODULE[rawSub];
     if (!mapped || !rawPatientId) {
       return {
@@ -77,23 +86,22 @@ export function buildPathForRoute(
   moduleId: PTModuleId,
   patientId?: string
 ): string {
-  if (moduleId === "exercise-library") {
+  const normalized = normalizePTModuleId(moduleId);
+  if (normalized === "exercise-library") {
     return "/exercises";
   }
 
   const trimmedId = patientId?.trim();
-  if (moduleId === "dashboard" || !trimmedId) {
+  if (normalized === "dashboard" || !trimmedId) {
     return "/dashboard";
   }
 
   const encodedId = encodeURIComponent(trimmedId);
-  switch (moduleId) {
+  switch (normalized) {
+    case "patient-summary":
+      return `/patients/${encodedId}`;
     case "assessment":
       return `/patients/${encodedId}/assessment`;
-    case "patient-monitor":
-      return `/patients/${encodedId}/monitor`;
-    case "decision-audit":
-      return `/patients/${encodedId}/audit`;
     default:
       return "/dashboard";
   }
