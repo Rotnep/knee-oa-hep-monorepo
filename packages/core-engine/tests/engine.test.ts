@@ -296,11 +296,11 @@ describe("Official CSV Dataset Fidelity (knee_hep_xy_train.csv & v3)", () => {
   });
 });
 
-describe("@knee-oa/core-engine 36-exercise Smart Library v2 & CART v3 integrity", () => {
-  it("exposes all 36 exercises with biomechanics tags, lineage refs, SVG illustrations, and bilingual steps", () => {
+describe("@knee-oa/core-engine 41-exercise Smart Library v2 & CART v3 integrity", () => {
+  it("exposes all 41 exercises with biomechanics tags, lineage refs, SVG illustrations, and bilingual steps", () => {
     const all = getAllExercises();
-    expect(all).toHaveLength(36);
-    expect(rawExercisesV2.exercises).toHaveLength(36);
+    expect(all).toHaveLength(41);
+    expect(rawExercisesV2.exercises).toHaveLength(41);
     const allIds = new Set(all.map((e) => e.id));
 
     const isolated = all.filter((e) => e.movement_type === "isolated");
@@ -311,7 +311,7 @@ describe("@knee-oa/core-engine 36-exercise Smart Library v2 & CART v3 integrity"
     const homeGear = all.filter((e) =>
       ["none", "chair", "wall", "towel_pillow"].includes(e.equipment)
     );
-    expect(homeGear.length).toBe(33);
+    expect(homeGear.length).toBe(38);
 
     for (const ex of all) {
       expect(EXERCISE_DETAILS[ex.id]).toBeDefined();
@@ -950,5 +950,104 @@ describe("Phase 2 & 3: ROM Range Adaptation, Equipment/Position Filtering & Alte
       makeCheckIn({ painful_rom_ranges: ["weird_range" as never] })
     );
     expect(badCheckIn.valid).toBe(false);
+  });
+
+  it("includes 5 lying/side-lying hip abduction & adduction exercises and surfaces them when standing is restricted", () => {
+    const newIds = [
+      "ex_hip_iso_add_squeeze",
+      "ex_hip_supine_abd_slide",
+      "ex_hip_sidelying_abd_bent",
+      "ex_hip_sidelying_iso_add",
+      "ex_hip_sidelying_add",
+    ] as const;
+
+    for (const id of newIds) {
+      const ex = getExerciseById(id);
+      expect(ex).toBeDefined();
+      expect(["supine", "side_lying"]).toContain(ex!.body_position);
+      expect(["none", "towel_pillow"]).toContain(ex!.equipment);
+      expect(ex!.movement_type).toBe("isolated");
+      expect(ex!.pfj_load).toBe("low");
+      expect(ex!.wb_load).toBe("unloaded");
+      expect(ex!.image_url).toMatch(/^data:image\/svg\+xml;charset=utf-8,/);
+      expect(ex!.steps_th.length).toBeGreaterThanOrEqual(3);
+      expect(ex!.steps_en.length).toBeGreaterThanOrEqual(3);
+      expect(
+        ex!.target_muscles.some(
+          (m) => m === "hip_abductors" || m === "hip_adductors"
+        )
+      ).toBe(true);
+    }
+
+    // Check bidirectional lineage updates on existing exercises (no duplicates)
+    const isoAbd = getExerciseById("ex_hip_iso_abd")!;
+    expect(isoAbd.progression_to).toContain("ex_hip_supine_abd_slide");
+    expect(isoAbd.progression_to).toContain("ex_hip_sidelying_abd_bent");
+    expect(new Set(isoAbd.progression_to).size).toBe(
+      isoAbd.progression_to!.length
+    );
+
+    const sideAbd = getExerciseById("ex_hip_sidelying_abd")!;
+    expect(sideAbd.regression_to).toContain("ex_hip_sidelying_abd_bent");
+    expect(sideAbd.regression_to).toContain("ex_hip_supine_abd_slide");
+    expect(new Set(sideAbd.regression_to).size).toBe(
+      sideAbd.regression_to!.length
+    );
+
+    // Alternatives for standing hip abduction with standing restricted surface lying/side-lying hip exercises
+    const alts = getAlternativeExercises(
+      "ex_hip_standing_abd",
+      makeBaseline({
+        pt_mmt_hip_abd: 3,
+        max_allowed_tier: 2,
+        pt_primary_priority: "hip_hamstring_strength",
+        pt_position_restrictions: ["standing"],
+      }),
+      makeCheckIn({ nprs: 2, pain_zones: ["medial"] })
+    );
+    expect(alts.length).toBeGreaterThanOrEqual(2);
+    expect(
+      alts.every((opt) =>
+        ["supine", "side_lying", "prone", "seated"].includes(
+          opt.exercise.body_position
+        )
+      )
+    ).toBe(true);
+    expect(
+      alts.some(
+        (opt) =>
+          opt.exercise.body_position === "side_lying" ||
+          opt.exercise.body_position === "supine"
+      )
+    ).toBe(true);
+
+    // Prescription profile ranks hip_adductors when hip_hamstring_strength is prioritized
+    // and respects standing position restriction cleanly
+    const restrictedPlan = evaluateKneeOAHEP(
+      makeBaseline({
+        pt_mmt_quad: 4.0,
+        pt_mmt_hip_abd: 3.0,
+        pt_arom_flex: 120,
+        pt_prom_flex: 125,
+        max_allowed_tier: 2,
+        pt_primary_priority: "hip_hamstring_strength",
+        pt_position_restrictions: ["standing"],
+      }),
+      makeCheckIn({ nprs: 2, pain_zones: ["medial"] })
+    );
+    expect(restrictedPlan.status).toBe("CLEARED");
+    expect(
+      restrictedPlan.prescription_profile?.target_muscles_ranked
+    ).toContain("hip_adductors");
+    expect(
+      restrictedPlan.recommended_exercises.every(
+        (ex) => ex.body_position !== "standing"
+      )
+    ).toBe(true);
+    expect(
+      restrictedPlan.recommended_exercises.some((ex) =>
+        ["supine", "side_lying"].includes(ex.body_position)
+      )
+    ).toBe(true);
   });
 });

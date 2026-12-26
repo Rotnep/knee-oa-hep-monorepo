@@ -41,6 +41,7 @@ export const EXERCISE_TARGET_MUSCLES = [
   "quadriceps",
   "hamstrings",
   "hip_abductors",
+  "hip_adductors",
   "hip_extensors",
   "calves",
   "mobility",

@@ -200,6 +200,7 @@ export function formatTargetMuscle(
     quadriceps: { th: "ต้นขาด้านหน้า", en: "Quadriceps" },
     hamstrings: { th: "ต้นขาด้านหลัง", en: "Hamstrings" },
     hip_abductors: { th: "กางสะโพก", en: "Hip Abductors" },
+    hip_adductors: { th: "หุบสะโพก/ต้นขาด้านใน", en: "Hip Adductors" },
     hip_extensors: { th: "ก้น/เหยียดสะโพก", en: "Glutes / Hip Extensors" },
     calves: { th: "น่องและข้อเท้า", en: "Calves / Ankle" },
     mobility: { th: "ความยืดหยุ่น/มุมข้อเข่า", en: "Mobility / ROM" },

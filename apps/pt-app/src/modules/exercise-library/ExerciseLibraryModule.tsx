@@ -52,6 +52,7 @@ const TARGET_MUSCLE_OPTIONS: ExerciseTargetMuscle[] = [
   "quadriceps",
   "hamstrings",
   "hip_abductors",
+  "hip_adductors",
   "hip_extensors",
   "calves",
   "mobility",

@@ -571,10 +571,10 @@ describe("Full App shell integration", () => {
         .getAttribute("aria-expanded")
     ).toBe("true");
 
-    // All 36 exercises render initially
+    // All 41 exercises render initially
     expect(
       container.querySelectorAll('[data-testid^="library-card-"]').length
-    ).toBe(36);
+    ).toBe(41);
 
     // Filter to Isolated movements only
     fireEvent.click(screen.getByTestId("filter-movement-isolated"));
@@ -582,7 +582,7 @@ describe("Full App shell integration", () => {
       '[data-testid^="library-card-"]'
     ).length;
     expect(isoCount).toBeGreaterThanOrEqual(20);
-    expect(isoCount).toBeLessThan(36);
+    expect(isoCount).toBeLessThan(41);
 
     // Filter to Compound movements only
     fireEvent.click(screen.getByTestId("filter-movement-compound"));
@@ -590,16 +590,16 @@ describe("Full App shell integration", () => {
       '[data-testid^="library-card-"]'
     ).length;
     expect(compCount).toBeGreaterThanOrEqual(8);
-    expect(isoCount + compCount).toBe(36);
+    expect(isoCount + compCount).toBe(41);
 
-    // Reset movement filter & verify ROM Range and Equipment filters
+    // Reset movement filter & verify ROM Range, Target Muscle, and Equipment filters
     fireEvent.click(screen.getByTestId("filter-movement-all"));
     fireEvent.change(screen.getByTestId("select-library-equipment"), {
       target: { value: "bodyweight_home" },
     });
     expect(
       container.querySelectorAll('[data-testid^="library-card-"]').length
-    ).toBe(33);
+    ).toBe(38);
 
     fireEvent.change(screen.getByTestId("select-library-equipment"), {
       target: { value: "band" },
@@ -611,6 +611,16 @@ describe("Full App shell integration", () => {
     fireEvent.change(screen.getByTestId("select-library-equipment"), {
       target: { value: "all" },
     });
+    fireEvent.change(document.getElementById("select-library-muscle")!, {
+      target: { value: "hip_adductors" },
+    });
+    expect(
+      container.querySelectorAll('[data-testid^="library-card-"]').length
+    ).toBeGreaterThanOrEqual(4);
+
+    fireEvent.change(document.getElementById("select-library-muscle")!, {
+      target: { value: "all" },
+    });
     fireEvent.change(screen.getByTestId("select-library-rom-range"), {
       target: { value: "mid_range" },
     });
@@ -618,7 +628,7 @@ describe("Full App shell integration", () => {
       '[data-testid^="library-card-"]'
     ).length;
     expect(midCount).toBeGreaterThanOrEqual(6);
-    expect(midCount).toBeLessThan(36);
+    expect(midCount).toBeLessThan(41);
 
     // Reset ROM range filter & Pin ex_knee_iso_quad for active patient Somchai
     fireEvent.change(screen.getByTestId("select-library-rom-range"), {

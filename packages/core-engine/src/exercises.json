@@ -160,7 +160,9 @@
       "wb_load": "unloaded",
       "progression_to": [
         "ex_hip_clamshell",
-        "ex_hip_sidelying_abd"
+        "ex_hip_sidelying_abd",
+        "ex_hip_supine_abd_slide",
+        "ex_hip_sidelying_abd_bent"
       ]
     },
     {
@@ -699,7 +701,9 @@
       "pfj_load": "low",
       "wb_load": "unloaded",
       "regression_to": [
-        "ex_hip_clamshell"
+        "ex_hip_clamshell",
+        "ex_hip_sidelying_abd_bent",
+        "ex_hip_supine_abd_slide"
       ],
       "progression_to": [
         "ex_hip_standing_abd",
@@ -1401,6 +1405,206 @@
       "regression_to": [
         "ex_hip_standing_abd",
         "ex_hip_sidelying_abd"
+      ]
+    },
+    {
+      "id": "ex_hip_iso_add_squeeze",
+      "tier": 1,
+      "movement_type": "isolated",
+      "kinetic_chain": "isometric",
+      "target_muscles": [
+        "hip_adductors",
+        "quadriceps"
+      ],
+      "clinical_priorities": [
+        "pain_relief",
+        "hip_hamstring_strength",
+        "quad_strength"
+      ],
+      "category": "analgesic_isometric",
+      "name_th": "นอนหงายหนีบหมอนหรือผ้าขนหนูระหว่างเข่า (เกร็งต้นขาด้านใน)",
+      "name_en": "Supine Isometric Hip Adduction (Pillow/Towel Squeeze)",
+      "dosage": "Hold 6-8 sec x 10 reps, 2 sets/day",
+      "max_nprs": 6,
+      "precaution": "Squeeze comfortably without holding your breath; stop if inner knee pain increases",
+      "image_url": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20400%20220%22%20width%3D%22400%22%20height%3D%22220%22%20role%3D%22img%22%20aria-label%3D%22Supine%20Isometric%20Hip%20Adduction%20Pillow%20Squeeze%22%3E%0A%20%20%3Cdefs%3E%0A%20%20%20%20%3ClinearGradient%20id%3D%22bgGrad%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23F8FAFC%22%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23F0FDFA%22%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%3Cmarker%20id%3D%22arrowOrange%22%20viewBox%3D%220%200%2010%2010%22%20refX%3D%227%22%20refY%3D%225%22%20markerWidth%3D%226%22%20markerHeight%3D%226%22%20orient%3D%22auto-start-reverse%22%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%200%201.5%20L%208.5%205%20L%200%208.5%20z%22%20fill%3D%22%23EA580C%22%2F%3E%0A%20%20%20%20%3C%2Fmarker%3E%0A%20%20%20%20%3Cmarker%20id%3D%22arrowTeal%22%20viewBox%3D%220%200%2010%2010%22%20refX%3D%227%22%20refY%3D%225%22%20markerWidth%3D%226%22%20markerHeight%3D%226%22%20orient%3D%22auto-start-reverse%22%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%200%201.5%20L%208.5%205%20L%200%208.5%20z%22%20fill%3D%22%230F766E%22%2F%3E%0A%20%20%20%20%3C%2Fmarker%3E%0A%20%20%3C%2Fdefs%3E%0A%20%20%3Crect%20x%3D%222%22%20y%3D%222%22%20width%3D%22396%22%20height%3D%22216%22%20rx%3D%2218%22%20fill%3D%22url(%23bgGrad)%22%20stroke%3D%22%23CBD5E1%22%20stroke-width%3D%222%22%2F%3E%0A%20%20%0A%20%20%20%20%20%20%3C!--%20Top-down%20%2F%20front%20angled%20clarity%20view%20on%20mat%20--%3E%0A%20%20%20%20%20%20%3Crect%20x%3D%2244%22%20y%3D%2224%22%20width%3D%22312%22%20height%3D%22172%22%20rx%3D%2214%22%20fill%3D%22%23F1F5F9%22%20stroke%3D%22%23CBD5E1%22%20stroke-width%3D%222%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Pelvis%20base%20--%3E%0A%20%20%20%20%20%20%3Cellipse%20cx%3D%22200%22%20cy%3D%22160%22%20rx%3D%2254%22%20ry%3D%2218%22%20fill%3D%22%23E2E8F0%22%20stroke%3D%22%23334155%22%20stroke-width%3D%223%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Torso%20up%20toward%20top%20--%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20164%20156%20L%20172%2072%20L%20228%2072%20L%20236%20156%20Z%22%20fill%3D%22%23E2E8F0%22%20stroke%3D%22%23334155%22%20stroke-width%3D%223%22%2F%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%22200%22%20cy%3D%2248%22%20r%3D%2215%22%20fill%3D%22%23E2E8F0%22%20stroke%3D%22%23334155%22%20stroke-width%3D%223%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Adductor%20inner-thigh%20glow%20highlights%20--%3E%0A%20%20%20%20%20%20%3Cellipse%20cx%3D%22174%22%20cy%3D%22136%22%20rx%3D%2212%22%20ry%3D%2220%22%20transform%3D%22rotate(-24%20174%20136)%22%20fill%3D%22%2314B8A6%22%20fill-opacity%3D%220.42%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%222%22%20stroke-dasharray%3D%223%202%22%2F%3E%0A%20%20%20%20%20%20%3Cellipse%20cx%3D%22226%22%20cy%3D%22136%22%20rx%3D%2212%22%20ry%3D%2220%22%20transform%3D%22rotate(24%20226%20136)%22%20fill%3D%22%2314B8A6%22%20fill-opacity%3D%220.42%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%222%22%20stroke-dasharray%3D%223%202%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Feet%20flat%20--%3E%0A%20%20%20%20%20%20%3Cellipse%20cx%3D%22166%22%20cy%3D%22168%22%20rx%3D%2212%22%20ry%3D%227%22%20fill%3D%22%23334155%22%2F%3E%0A%20%20%20%20%20%20%3Cellipse%20cx%3D%22234%22%20cy%3D%22168%22%20rx%3D%2212%22%20ry%3D%227%22%20fill%3D%22%23334155%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Soft%20pillow%20%2F%20folded%20towel%20squeezed%20between%20knees%20--%3E%0A%20%20%20%20%20%20%3Crect%20x%3D%22160%22%20y%3D%2296%22%20width%3D%2280%22%20height%3D%2232%22%20rx%3D%2214%22%20fill%3D%22%230284C7%22%20fill-opacity%3D%220.24%22%20stroke%3D%22%230284C7%22%20stroke-width%3D%223.5%22%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20176%20112%20Q%20200%20105%20224%20112%22%20fill%3D%22none%22%20stroke%3D%22%230284C7%22%20stroke-width%3D%222%22%20stroke-dasharray%3D%224%203%22%20opacity%3D%220.7%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Two%20bent%20knees%20pressing%20inward%20onto%20pillow%20--%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20170%20156%20L%20148%20112%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%2216%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20230%20156%20L%20252%20112%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%2216%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Knee%20rings%20--%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%22148%22%20cy%3D%22112%22%20r%3D%228%22%20fill%3D%22%23FFFFFF%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%223%22%2F%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%22252%22%20cy%3D%22112%22%20r%3D%228%22%20fill%3D%22%23FFFFFF%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%223%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Inward%20squeeze%20arrows%20--%3E%0A%20%20%20%20%20%20%3Cline%20x1%3D%2290%22%20y1%3D%22112%22%20x2%3D%22130%22%20y2%3D%22112%22%20stroke%3D%22%23EA580C%22%20stroke-width%3D%224%22%20stroke-linecap%3D%22round%22%20marker-end%3D%22url(%23arrowOrange)%22%2F%3E%0A%20%20%20%20%20%20%3Cline%20x1%3D%22310%22%20y1%3D%22112%22%20x2%3D%22270%22%20y2%3D%22112%22%20stroke%3D%22%23EA580C%22%20stroke-width%3D%224%22%20stroke-linecap%3D%22round%22%20marker-end%3D%22url(%23arrowOrange)%22%2F%3E%0A%20%20%20%20%0A%3C%2Fsvg%3E",
+      "image_alt_th": "ภาพประกอบท่านอนหงายชันเข่าหนีบหมอนหรือผ้าขนหนูระหว่างเข่าทั้งสองข้างเพื่อเกร็งกล้ามเนื้อต้นขาด้านใน",
+      "image_alt_en": "Illustration of supine isometric hip adduction squeezing a pillow or towel between both bent knees",
+      "muscle_work_range": "isometric",
+      "knee_flexion_arc_deg": [
+        60,
+        75
+      ],
+      "equipment": "towel_pillow",
+      "body_position": "supine",
+      "contraction_type": "isometric",
+      "pfj_load": "low",
+      "wb_load": "unloaded",
+      "progression_to": [
+        "ex_hip_sidelying_iso_add",
+        "ex_hip_sidelying_add"
+      ]
+    },
+    {
+      "id": "ex_hip_supine_abd_slide",
+      "tier": 1,
+      "movement_type": "isolated",
+      "kinetic_chain": "okc",
+      "target_muscles": [
+        "hip_abductors",
+        "hip_adductors"
+      ],
+      "clinical_priorities": [
+        "pain_relief",
+        "rom_mobility",
+        "hip_hamstring_strength"
+      ],
+      "category": "proximal_load_sharing",
+      "name_th": "นอนหงายลากขากางออกและหุบเข้า (ไม่ต้านแรงโน้มถ่วง)",
+      "name_en": "Supine Gravity-Eliminated Hip Abduction & Adduction Slide",
+      "dosage": "10-12 reps/side x 2 sets/day",
+      "max_nprs": 5,
+      "precaution": "Keep toes pointing toward the ceiling and pelvis level without lifting the leg off the mat",
+      "image_url": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20400%20220%22%20width%3D%22400%22%20height%3D%22220%22%20role%3D%22img%22%20aria-label%3D%22Supine%20Gravity-Eliminated%20Hip%20Abduction%20and%20Adduction%20Slide%22%3E%0A%20%20%3Cdefs%3E%0A%20%20%20%20%3ClinearGradient%20id%3D%22bgGrad%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23F8FAFC%22%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23F0FDFA%22%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%3Cmarker%20id%3D%22arrowOrange%22%20viewBox%3D%220%200%2010%2010%22%20refX%3D%227%22%20refY%3D%225%22%20markerWidth%3D%226%22%20markerHeight%3D%226%22%20orient%3D%22auto-start-reverse%22%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%200%201.5%20L%208.5%205%20L%200%208.5%20z%22%20fill%3D%22%23EA580C%22%2F%3E%0A%20%20%20%20%3C%2Fmarker%3E%0A%20%20%20%20%3Cmarker%20id%3D%22arrowTeal%22%20viewBox%3D%220%200%2010%2010%22%20refX%3D%227%22%20refY%3D%225%22%20markerWidth%3D%226%22%20markerHeight%3D%226%22%20orient%3D%22auto-start-reverse%22%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%200%201.5%20L%208.5%205%20L%200%208.5%20z%22%20fill%3D%22%230F766E%22%2F%3E%0A%20%20%20%20%3C%2Fmarker%3E%0A%20%20%3C%2Fdefs%3E%0A%20%20%3Crect%20x%3D%222%22%20y%3D%222%22%20width%3D%22396%22%20height%3D%22216%22%20rx%3D%2218%22%20fill%3D%22url(%23bgGrad)%22%20stroke%3D%22%23CBD5E1%22%20stroke-width%3D%222%22%2F%3E%0A%20%20%0A%20%20%20%20%20%20%3C!--%20Top-down%20wide%20mat%20view%20--%3E%0A%20%20%20%20%20%20%3Crect%20x%3D%2234%22%20y%3D%2222%22%20width%3D%22332%22%20height%3D%22176%22%20rx%3D%2214%22%20fill%3D%22%23F1F5F9%22%20stroke%3D%22%23CBD5E1%22%20stroke-width%3D%222%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Midline%20guide%20--%3E%0A%20%20%20%20%20%20%3Cline%20x1%3D%22176%22%20y1%3D%22110%22%20x2%3D%22348%22%20y2%3D%22110%22%20stroke%3D%22%2394A3B8%22%20stroke-width%3D%222%22%20stroke-dasharray%3D%225%205%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Arms%20resting%20gently%20beside%20trunk%20--%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20106%2086%20L%20154%2070%22%20stroke%3D%22%2364748B%22%20stroke-width%3D%229%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20106%20134%20L%20154%20150%22%20stroke%3D%22%2364748B%22%20stroke-width%3D%229%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Head%20%26%20Torso%20top-down%20horizontal%20--%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%2276%22%20cy%3D%22110%22%20r%3D%2216%22%20fill%3D%22%23E2E8F0%22%20stroke%3D%22%23334155%22%20stroke-width%3D%223%22%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%2098%2084%20L%20172%2086%20L%20172%20134%20L%2098%20136%20Z%22%20fill%3D%22%23E2E8F0%22%20stroke%3D%22%23334155%22%20stroke-width%3D%223%22%2F%3E%0A%20%20%20%20%20%20%3Cellipse%20cx%3D%22176%22%20cy%3D%22110%22%20rx%3D%2216%22%20ry%3D%2229%22%20fill%3D%22%23E2E8F0%22%20stroke%3D%22%23334155%22%20stroke-width%3D%223%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Resting%20straight%20leg%20(bottom)%20--%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20184%20128%20L%20326%20130%22%20stroke%3D%22%2364748B%22%20stroke-width%3D%2214%22%20stroke-linecap%3D%22round%22%20opacity%3D%220.65%22%2F%3E%0A%20%20%20%20%20%20%3Cellipse%20cx%3D%22332%22%20cy%3D%22130%22%20rx%3D%229%22%20ry%3D%226%22%20fill%3D%22%2364748B%22%20opacity%3D%220.65%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Active%20leg%20starting%20position%20near%20midline%20(dashed)%20--%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20184%2094%20L%20326%2094%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%225%22%20stroke-dasharray%3D%226%205%22%20opacity%3D%220.4%22%2F%3E%0A%20%20%20%20%20%20%3Cellipse%20cx%3D%22332%22%20cy%3D%2294%22%20rx%3D%228%22%20ry%3D%225%22%20fill%3D%22%230F766E%22%20opacity%3D%220.3%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Hip%20abductors%2Fadductors%20muscle%20glow%20--%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%22182%22%20cy%3D%2284%22%20r%3D%2210%22%20fill%3D%22%2314B8A6%22%20fill-opacity%3D%220.42%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%221.5%22%20stroke-dasharray%3D%223%202%22%2F%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%22192%22%20cy%3D%22100%22%20r%3D%229%22%20fill%3D%22%2314B8A6%22%20fill-opacity%3D%220.38%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%221.5%22%20stroke-dasharray%3D%223%202%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Active%20straight%20leg%20slid%20outward%20--%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20184%2090%20L%20314%2048%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%2215%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3Cellipse%20cx%3D%22320%22%20cy%3D%2245%22%20rx%3D%229%22%20ry%3D%226%22%20transform%3D%22rotate(-18%20320%2045)%22%20fill%3D%22%230F766E%22%2F%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%22249%22%20cy%3D%2269%22%20r%3D%228%22%20fill%3D%22%23FFFFFF%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%223%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Bi-directional%20slide%20arrow%20out%20%26%20in%20--%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20332%2084%20Q%20344%2068%20332%2052%22%20fill%3D%22none%22%20stroke%3D%22%23EA580C%22%20stroke-width%3D%223.5%22%20stroke-linecap%3D%22round%22%20marker-start%3D%22url(%23arrowOrange)%22%20marker-end%3D%22url(%23arrowOrange)%22%2F%3E%0A%20%20%20%20%0A%3C%2Fsvg%3E",
+      "image_alt_th": "ภาพประกอบมุมมองด้านบนท่านอนหงายลากขาเหยียดตรงกางออกและหุบเข้าตามพื้นเรียบ",
+      "image_alt_en": "Top-down illustration of supine gravity-eliminated hip abduction and adduction sliding one straight leg out and back in",
+      "muscle_work_range": "full_range",
+      "knee_flexion_arc_deg": [
+        0,
+        10
+      ],
+      "equipment": "none",
+      "body_position": "supine",
+      "contraction_type": "concentric",
+      "pfj_load": "low",
+      "wb_load": "unloaded",
+      "regression_to": [
+        "ex_hip_iso_abd",
+        "ex_hip_iso_add_squeeze"
+      ],
+      "progression_to": [
+        "ex_hip_sidelying_abd_bent",
+        "ex_hip_sidelying_abd",
+        "ex_hip_sidelying_add"
+      ]
+    },
+    {
+      "id": "ex_hip_sidelying_abd_bent",
+      "tier": 1,
+      "movement_type": "isolated",
+      "kinetic_chain": "okc",
+      "target_muscles": [
+        "hip_abductors"
+      ],
+      "clinical_priorities": [
+        "hip_hamstring_strength",
+        "balance_stability"
+      ],
+      "category": "proximal_load_sharing",
+      "name_th": "นอนตะแคงงอเข่ายกขาด้านบนขึ้นตรงๆ (กางสะโพกแรงต้านเบา)",
+      "name_en": "Side-Lying Bent-Knee Hip Abduction",
+      "dosage": "10-12 reps/side x 2 sets/day",
+      "max_nprs": 4,
+      "precaution": "Lift the entire bent leg (knee and ankle together) evenly without rolling your pelvis backward",
+      "image_url": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20400%20220%22%20width%3D%22400%22%20height%3D%22220%22%20role%3D%22img%22%20aria-label%3D%22Side-Lying%20Bent-Knee%20Hip%20Abduction%22%3E%0A%20%20%3Cdefs%3E%0A%20%20%20%20%3ClinearGradient%20id%3D%22bgGrad%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23F8FAFC%22%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23F0FDFA%22%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%3Cmarker%20id%3D%22arrowOrange%22%20viewBox%3D%220%200%2010%2010%22%20refX%3D%227%22%20refY%3D%225%22%20markerWidth%3D%226%22%20markerHeight%3D%226%22%20orient%3D%22auto-start-reverse%22%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%200%201.5%20L%208.5%205%20L%200%208.5%20z%22%20fill%3D%22%23EA580C%22%2F%3E%0A%20%20%20%20%3C%2Fmarker%3E%0A%20%20%20%20%3Cmarker%20id%3D%22arrowTeal%22%20viewBox%3D%220%200%2010%2010%22%20refX%3D%227%22%20refY%3D%225%22%20markerWidth%3D%226%22%20markerHeight%3D%226%22%20orient%3D%22auto-start-reverse%22%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%200%201.5%20L%208.5%205%20L%200%208.5%20z%22%20fill%3D%22%230F766E%22%2F%3E%0A%20%20%20%20%3C%2Fmarker%3E%0A%20%20%3C%2Fdefs%3E%0A%20%20%3Crect%20x%3D%222%22%20y%3D%222%22%20width%3D%22396%22%20height%3D%22216%22%20rx%3D%2218%22%20fill%3D%22url(%23bgGrad)%22%20stroke%3D%22%23CBD5E1%22%20stroke-width%3D%222%22%2F%3E%0A%20%20%0A%20%20%20%20%20%20%3C!--%20Mat%20--%3E%0A%20%20%20%20%20%20%3Crect%20x%3D%2234%22%20y%3D%22176%22%20width%3D%22332%22%20height%3D%2214%22%20rx%3D%227%22%20fill%3D%22%23CBD5E1%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Head%20%26%20Torso%20side-lying%20--%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%2280%22%20cy%3D%22146%22%20r%3D%2217%22%20fill%3D%22%23E2E8F0%22%20stroke%3D%22%23334155%22%20stroke-width%3D%223%22%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%2098%20154%20L%20190%20154%22%20stroke%3D%22%23334155%22%20stroke-width%3D%2220%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Bottom%20stabilizing%20bent%20leg%20resting%20on%20mat%20(~55%20deg%20bend)%20--%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20190%20158%20L%20252%20152%20L%20310%20168%22%20fill%3D%22none%22%20stroke%3D%22%2364748B%22%20stroke-width%3D%2213%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20opacity%3D%220.65%22%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20310%20168%20L%20315%20154%22%20stroke%3D%22%2364748B%22%20stroke-width%3D%229%22%20stroke-linecap%3D%22round%22%20opacity%3D%220.65%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Dashed%20starting%20line%20for%20top%20bent%20leg%20--%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20190%20150%20L%20252%20142%20L%20310%20158%22%20fill%3D%22none%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%224%22%20stroke-dasharray%3D%225%205%22%20opacity%3D%220.32%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Gluteus%20medius%20highlight%20--%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%22190%22%20cy%3D%22140%22%20r%3D%2212%22%20fill%3D%22%2314B8A6%22%20fill-opacity%3D%220.45%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%222%22%20stroke-dasharray%3D%223%202%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Top%20active%20bent%20leg%20lifted%20parallel%20upward%20(knee%20%26%20ankle%20rise%20together!)%20--%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20190%20146%20L%20252%20104%20L%20310%20130%22%20fill%3D%22none%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%2215%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20310%20130%20L%20317%20114%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%2210%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%22252%22%20cy%3D%22104%22%20r%3D%229%22%20fill%3D%22%23FFFFFF%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%223%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Parallel%20upward%20lift%20arrows%20at%20knee%20and%20ankle%20--%3E%0A%20%20%20%20%20%20%3Cline%20x1%3D%22252%22%20y1%3D%2288%22%20x2%3D%22252%22%20y2%3D%2262%22%20stroke%3D%22%23EA580C%22%20stroke-width%3D%223.5%22%20stroke-linecap%3D%22round%22%20marker-end%3D%22url(%23arrowOrange)%22%2F%3E%0A%20%20%20%20%20%20%3Cline%20x1%3D%22332%22%20y1%3D%22154%22%20x2%3D%22332%22%20y2%3D%22122%22%20stroke%3D%22%23EA580C%22%20stroke-width%3D%223.5%22%20stroke-linecap%3D%22round%22%20marker-end%3D%22url(%23arrowOrange)%22%2F%3E%0A%20%20%20%20%0A%3C%2Fsvg%3E",
+      "image_alt_th": "ภาพประกอบท่านอนตะแคงงอเข่าประมาณ 45 ถึง 60 องศาแล้วยกขาด้านบนขึ้นตรงๆ ทั้งเข่าและข้อเท้าพร้อมกัน",
+      "image_alt_en": "Illustration of side-lying bent-knee hip abduction lifting the entire bent top leg straight up",
+      "muscle_work_range": "mid_range",
+      "knee_flexion_arc_deg": [
+        45,
+        60
+      ],
+      "equipment": "none",
+      "body_position": "side_lying",
+      "contraction_type": "concentric",
+      "pfj_load": "low",
+      "wb_load": "unloaded",
+      "regression_to": [
+        "ex_hip_iso_abd",
+        "ex_hip_supine_abd_slide"
+      ],
+      "progression_to": [
+        "ex_hip_clamshell",
+        "ex_hip_sidelying_abd"
+      ]
+    },
+    {
+      "id": "ex_hip_sidelying_iso_add",
+      "tier": 1,
+      "movement_type": "isolated",
+      "kinetic_chain": "isometric",
+      "target_muscles": [
+        "hip_adductors"
+      ],
+      "clinical_priorities": [
+        "pain_relief",
+        "hip_hamstring_strength"
+      ],
+      "category": "analgesic_isometric",
+      "name_th": "นอนตะแคงหนีบหมอนระหว่างเข่าและข้อเท้า (เกร็งหุบสะโพก)",
+      "name_en": "Side-Lying Isometric Hip Adduction Squeeze",
+      "dosage": "Hold 6-8 sec x 10 reps/side, 2 sets/day",
+      "max_nprs": 5,
+      "precaution": "Support knees and ankles evenly with the pillow; squeeze gently without tensing your low back",
+      "image_url": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20400%20220%22%20width%3D%22400%22%20height%3D%22220%22%20role%3D%22img%22%20aria-label%3D%22Side-Lying%20Isometric%20Hip%20Adduction%20Squeeze%22%3E%0A%20%20%3Cdefs%3E%0A%20%20%20%20%3ClinearGradient%20id%3D%22bgGrad%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23F8FAFC%22%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23F0FDFA%22%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%3Cmarker%20id%3D%22arrowOrange%22%20viewBox%3D%220%200%2010%2010%22%20refX%3D%227%22%20refY%3D%225%22%20markerWidth%3D%226%22%20markerHeight%3D%226%22%20orient%3D%22auto-start-reverse%22%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%200%201.5%20L%208.5%205%20L%200%208.5%20z%22%20fill%3D%22%23EA580C%22%2F%3E%0A%20%20%20%20%3C%2Fmarker%3E%0A%20%20%20%20%3Cmarker%20id%3D%22arrowTeal%22%20viewBox%3D%220%200%2010%2010%22%20refX%3D%227%22%20refY%3D%225%22%20markerWidth%3D%226%22%20markerHeight%3D%226%22%20orient%3D%22auto-start-reverse%22%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%200%201.5%20L%208.5%205%20L%200%208.5%20z%22%20fill%3D%22%230F766E%22%2F%3E%0A%20%20%20%20%3C%2Fmarker%3E%0A%20%20%3C%2Fdefs%3E%0A%20%20%3Crect%20x%3D%222%22%20y%3D%222%22%20width%3D%22396%22%20height%3D%22216%22%20rx%3D%2218%22%20fill%3D%22url(%23bgGrad)%22%20stroke%3D%22%23CBD5E1%22%20stroke-width%3D%222%22%2F%3E%0A%20%20%0A%20%20%20%20%20%20%3C!--%20Mat%20--%3E%0A%20%20%20%20%20%20%3Crect%20x%3D%2234%22%20y%3D%22176%22%20width%3D%22332%22%20height%3D%2214%22%20rx%3D%227%22%20fill%3D%22%23CBD5E1%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Head%20%26%20Torso%20side-lying%20--%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%2280%22%20cy%3D%22144%22%20r%3D%2217%22%20fill%3D%22%23E2E8F0%22%20stroke%3D%22%23334155%22%20stroke-width%3D%223%22%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%2098%20152%20L%20190%20152%22%20stroke%3D%22%23334155%22%20stroke-width%3D%2220%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Supportive%20blue%20pillow%20between%20knees%20%26%20ankles%20--%3E%0A%20%20%20%20%20%20%3Crect%20x%3D%22234%22%20y%3D%22131%22%20width%3D%2296%22%20height%3D%2225%22%20rx%3D%2212%22%20fill%3D%22%230284C7%22%20fill-opacity%3D%220.24%22%20stroke%3D%22%230284C7%22%20stroke-width%3D%223%22%2F%3E%0A%20%20%20%20%20%20%3Cline%20x1%3D%22248%22%20y1%3D%22143.5%22%20x2%3D%22316%22%20y2%3D%22143.5%22%20stroke%3D%22%230284C7%22%20stroke-width%3D%222%22%20stroke-dasharray%3D%224%203%22%20opacity%3D%220.65%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Inner%20thigh%20adductor%20highlights%20--%3E%0A%20%20%20%20%20%20%3Cellipse%20cx%3D%22222%22%20cy%3D%22134%22%20rx%3D%2218%22%20ry%3D%227%22%20transform%3D%22rotate(-14%20222%20134)%22%20fill%3D%22%2314B8A6%22%20fill-opacity%3D%220.4%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%221.5%22%20stroke-dasharray%3D%223%202%22%2F%3E%0A%20%20%20%20%20%20%3Cellipse%20cx%3D%22222%22%20cy%3D%22160%22%20rx%3D%2218%22%20ry%3D%227%22%20transform%3D%22rotate(6%20222%20160)%22%20fill%3D%22%2314B8A6%22%20fill-opacity%3D%220.38%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%221.5%22%20stroke-dasharray%3D%223%202%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Bottom%20active%20leg%20slight%20bend%20(10-20%20deg)%20under%20pillow%20--%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20190%20162%20L%20260%20158%20L%20328%20164%22%20fill%3D%22none%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%2214%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20328%20164%20L%20333%20152%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%229%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Top%20active%20leg%20slight%20bend%20(10-20%20deg)%20pressing%20down%20on%20pillow%20--%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20190%20142%20L%20260%20124%20L%20328%20128%22%20fill%3D%22none%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%2214%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20328%20128%20L%20333%20114%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%229%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%22260%22%20cy%3D%22124%22%20r%3D%228%22%20fill%3D%22%23FFFFFF%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%223%22%2F%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%22260%22%20cy%3D%22158%22%20r%3D%227%22%20fill%3D%22%23FFFFFF%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%222.5%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Inward%20squeeze%20arrows%20downward%20into%20pillow%20--%3E%0A%20%20%20%20%20%20%3Cline%20x1%3D%22260%22%20y1%3D%2286%22%20x2%3D%22260%22%20y2%3D%22112%22%20stroke%3D%22%23EA580C%22%20stroke-width%3D%224%22%20stroke-linecap%3D%22round%22%20marker-end%3D%22url(%23arrowOrange)%22%2F%3E%0A%20%20%20%20%20%20%3Cline%20x1%3D%22306%22%20y1%3D%2290%22%20x2%3D%22306%22%20y2%3D%22116%22%20stroke%3D%22%23EA580C%22%20stroke-width%3D%224%22%20stroke-linecap%3D%22round%22%20marker-end%3D%22url(%23arrowOrange)%22%2F%3E%0A%20%20%20%20%0A%3C%2Fsvg%3E",
+      "image_alt_th": "ภาพประกอบท่านอนตะแคงหนีบหมอนระหว่างเข่าและข้อเท้าทั้งสองข้างเพื่อเกร็งกล้ามเนื้อหุบสะโพก",
+      "image_alt_en": "Illustration of side-lying isometric hip adduction squeezing a pillow between both knees and ankles",
+      "muscle_work_range": "isometric",
+      "knee_flexion_arc_deg": [
+        10,
+        20
+      ],
+      "equipment": "towel_pillow",
+      "body_position": "side_lying",
+      "contraction_type": "isometric",
+      "pfj_load": "low",
+      "wb_load": "unloaded",
+      "regression_to": [
+        "ex_hip_iso_add_squeeze"
+      ],
+      "progression_to": [
+        "ex_hip_sidelying_add"
+      ]
+    },
+    {
+      "id": "ex_hip_sidelying_add",
+      "tier": 2,
+      "movement_type": "isolated",
+      "kinetic_chain": "okc",
+      "target_muscles": [
+        "hip_adductors"
+      ],
+      "clinical_priorities": [
+        "hip_hamstring_strength",
+        "balance_stability"
+      ],
+      "category": "proximal_load_sharing",
+      "name_th": "นอนตะแคงยกขาด้านล่างเหยียดตรงขึ้น (เสริมกำลังหุบสะโพก)",
+      "name_en": "Side-Lying Straight-Leg Hip Adduction Lift",
+      "dosage": "10-12 reps/side x 2-3 sets",
+      "max_nprs": 3,
+      "precaution": "Keep the bottom knee straight and lift slowly using the inner thigh without tilting your hips",
+      "image_url": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20400%20220%22%20width%3D%22400%22%20height%3D%22220%22%20role%3D%22img%22%20aria-label%3D%22Side-Lying%20Straight-Leg%20Hip%20Adduction%20Lift%22%3E%0A%20%20%3Cdefs%3E%0A%20%20%20%20%3ClinearGradient%20id%3D%22bgGrad%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23F8FAFC%22%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23F0FDFA%22%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%3Cmarker%20id%3D%22arrowOrange%22%20viewBox%3D%220%200%2010%2010%22%20refX%3D%227%22%20refY%3D%225%22%20markerWidth%3D%226%22%20markerHeight%3D%226%22%20orient%3D%22auto-start-reverse%22%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%200%201.5%20L%208.5%205%20L%200%208.5%20z%22%20fill%3D%22%23EA580C%22%2F%3E%0A%20%20%20%20%3C%2Fmarker%3E%0A%20%20%20%20%3Cmarker%20id%3D%22arrowTeal%22%20viewBox%3D%220%200%2010%2010%22%20refX%3D%227%22%20refY%3D%225%22%20markerWidth%3D%226%22%20markerHeight%3D%226%22%20orient%3D%22auto-start-reverse%22%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%200%201.5%20L%208.5%205%20L%200%208.5%20z%22%20fill%3D%22%230F766E%22%2F%3E%0A%20%20%20%20%3C%2Fmarker%3E%0A%20%20%3C%2Fdefs%3E%0A%20%20%3Crect%20x%3D%222%22%20y%3D%222%22%20width%3D%22396%22%20height%3D%22216%22%20rx%3D%2218%22%20fill%3D%22url(%23bgGrad)%22%20stroke%3D%22%23CBD5E1%22%20stroke-width%3D%222%22%2F%3E%0A%20%20%0A%20%20%20%20%20%20%3C!--%20Mat%20--%3E%0A%20%20%20%20%20%20%3Crect%20x%3D%2234%22%20y%3D%22176%22%20width%3D%22332%22%20height%3D%2214%22%20rx%3D%227%22%20fill%3D%22%23CBD5E1%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Top%20supporting%20leg%20bent%20forward%20with%20foot%20flat%20on%20mat%20--%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20192%20148%20L%20236%2096%20L%20246%20166%22%20fill%3D%22none%22%20stroke%3D%22%2364748B%22%20stroke-width%3D%2213%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20opacity%3D%220.62%22%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20246%20166%20L%20264%20166%22%20stroke%3D%22%2364748B%22%20stroke-width%3D%229%22%20stroke-linecap%3D%22round%22%20opacity%3D%220.62%22%2F%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%22236%22%20cy%3D%2296%22%20r%3D%226%22%20fill%3D%22%23FFFFFF%22%20stroke%3D%22%2364748B%22%20stroke-width%3D%222.5%22%20opacity%3D%220.7%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Head%20%26%20Torso%20side-lying%20--%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%2280%22%20cy%3D%22146%22%20r%3D%2217%22%20fill%3D%22%23E2E8F0%22%20stroke%3D%22%23334155%22%20stroke-width%3D%223%22%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%2098%20154%20L%20192%20154%22%20stroke%3D%22%23334155%22%20stroke-width%3D%2220%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Dashed%20starting%20line%20for%20straight%20bottom%20leg%20along%20mat%20--%3E%0A%20%20%20%20%20%20%3Cline%20x1%3D%22192%22%20y1%3D%22166%22%20x2%3D%22332%22%20y2%3D%22166%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%224%22%20stroke-dasharray%3D%225%205%22%20opacity%3D%220.35%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Inner%20thigh%20adductor%20highlight%20--%3E%0A%20%20%20%20%20%20%3Cellipse%20cx%3D%22228%22%20cy%3D%22154%22%20rx%3D%2222%22%20ry%3D%228%22%20transform%3D%22rotate(-17%20228%20154)%22%20fill%3D%22%2314B8A6%22%20fill-opacity%3D%220.45%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%222%22%20stroke-dasharray%3D%223%202%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Active%20straight%20bottom%20leg%20lifted%20upward%20--%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20192%20164%20L%20326%20122%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%2215%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20326%20122%20L%20330%20106%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%2210%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%22259%22%20cy%3D%22143%22%20r%3D%228%22%20fill%3D%22%23FFFFFF%22%20stroke%3D%22%230F766E%22%20stroke-width%3D%223%22%2F%3E%0A%20%20%20%20%20%20%3C!--%20Upward%20lift%20arc%20arrow%20--%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%20336%20164%20Q%20348%20144%20338%20128%22%20fill%3D%22none%22%20stroke%3D%22%23EA580C%22%20stroke-width%3D%223.5%22%20stroke-linecap%3D%22round%22%20marker-end%3D%22url(%23arrowOrange)%22%2F%3E%0A%20%20%20%20%20%20%3Ctext%20x%3D%22346%22%20y%3D%22150%22%20font-family%3D%22system-ui%2C%20sans-serif%22%20font-size%3D%2212%22%20font-weight%3D%22700%22%20fill%3D%22%23EA580C%22%3E20%C2%B0%3C%2Ftext%3E%0A%20%20%20%20%0A%3C%2Fsvg%3E",
+      "image_alt_th": "ภาพประกอบท่านอนตะแคงงอขาด้านบนวางเท้าด้านหน้าและยกขาด้านล่างเหยียดตรงขึ้นจากพื้น",
+      "image_alt_en": "Illustration of side-lying straight-leg hip adduction lifting the straight bottom leg while the top leg bends forward for support",
+      "muscle_work_range": "mid_range",
+      "knee_flexion_arc_deg": [
+        0,
+        10
+      ],
+      "equipment": "none",
+      "body_position": "side_lying",
+      "contraction_type": "concentric",
+      "pfj_load": "low",
+      "wb_load": "unloaded",
+      "regression_to": [
+        "ex_hip_sidelying_iso_add",
+        "ex_hip_iso_add_squeeze",
+        "ex_hip_supine_abd_slide"
+      ],
+      "progression_to": [
+        "ex_hip_standing_abd",
+        "ex_hip_side_step_bodyweight"
       ]
     }
   ]

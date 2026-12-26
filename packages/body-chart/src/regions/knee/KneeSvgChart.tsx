@@ -252,26 +252,55 @@ export function KneePTChart(props: PTBodyChartProps): React.JSX.Element {
 
 /* ============================================================================
  * Bilateral Dual-Leg Anatomical Geometry Helpers (viewBox 0 0 460 350)
- * Midline x = 230 | Viewer-Left Leg cx = 145 | Viewer-Right Leg cx = 315
+ * Midline x = 230 | Viewer-Left Knee cx = 145 | Viewer-Right Knee cx = 315
  * ========================================================================== */
 
-const LEG_OUTLINE_LEFT_SLOT =
-  "M 101,68 C 98,108 101,142 103,164 C 96,182 96,204 102,222 C 99,248 107,276 121,314 L 169,314 C 181,276 189,248 188,222 C 194,204 194,182 187,164 C 189,142 192,108 189,68 Z";
+// Anterior sculpted lower-limb contours (Q-angle taper, femoral condyles, subtle joint line, fibular head, asymmetric malleoli & feet)
+const LEG_OUTLINE_LEFT_ANT_OPEN =
+  "M 111,44 C 107,54 102,65 101,80 C 100,98 102,120 105,142 C 107,153 108,161 109,167 C 108,173 106,179 107,185 C 107,190 108,193 108,196 C 108,201 106,207 105,214 C 105,219 107,223 108,228 C 108,238 109,250 112,263 C 116,277 123,292 128,304 C 128,307 127,310 128,313 C 126,318 121,324 120,330 C 120,334 124,336 129,336 C 136,337 145,338 155,337 C 162,337 166,334 164,328 C 162,322 158,316 157,311 C 159,307 159,303 158,300 C 158,292 164,279 170,265 C 175,252 178,239 178,228 C 179,223 181,219 182,214 C 183,207 181,201 181,196 C 181,193 182,190 183,185 C 184,179 183,174 183,169 C 184,163 186,156 189,147 C 196,130 205,112 211,98 C 215,89 221,88 230,88";
 
-const LEG_OUTLINE_RIGHT_SLOT =
-  "M 359,68 C 362,108 359,142 357,164 C 364,182 364,204 358,222 C 361,248 353,276 339,314 L 291,314 C 279,276 271,248 272,222 C 266,204 266,182 273,164 C 271,142 268,108 271,68 Z";
+const LEG_OUTLINE_RIGHT_ANT_OPEN =
+  "M 349,44 C 353,54 358,65 359,80 C 360,98 358,120 355,142 C 353,153 352,161 351,167 C 352,173 354,179 353,185 C 353,190 352,193 352,196 C 352,201 354,207 355,214 C 355,219 353,223 352,228 C 352,238 351,250 348,263 C 344,277 337,292 332,304 C 332,307 333,310 332,313 C 334,318 339,324 340,330 C 340,334 336,336 331,336 C 324,337 315,338 305,337 C 298,337 294,334 296,328 C 298,322 302,316 303,311 C 301,307 301,303 302,300 C 302,292 296,279 290,265 C 285,252 282,239 282,228 C 281,223 279,219 278,214 C 277,207 279,201 279,196 C 279,193 278,190 277,185 C 276,179 277,174 277,169 C 276,163 274,156 271,147 C 264,130 255,112 249,98 C 245,89 239,88 230,88";
 
-// Viewer-left leg interactive joint-line curved regions (cx = 145, knee y = 163..224)
+const PELVIS_FULL_ANT =
+  "M 111,44 C 107,54 102,65 101,80 C 100,98 102,120 105,142 C 107,153 108,161 109,167 C 108,173 106,179 107,185 C 107,190 108,193 108,196 C 108,201 106,207 105,214 C 105,219 107,223 108,228 C 108,238 109,250 112,263 C 116,277 123,292 128,304 C 128,307 127,310 128,313 C 126,318 121,324 120,330 C 120,334 124,336 129,336 C 136,337 145,338 155,337 C 162,337 166,334 164,328 C 162,322 158,316 157,311 C 159,307 159,303 158,300 C 158,292 164,279 170,265 C 175,252 178,239 178,228 C 179,223 181,219 182,214 C 183,207 181,201 181,196 C 181,193 182,190 183,185 C 184,179 183,174 183,169 C 184,163 186,156 189,147 C 196,130 205,112 211,98 C 215,89 221,88 230,88 C 239,88 245,89 249,98 C 255,112 264,130 271,147 C 274,156 276,163 277,169 C 277,174 276,179 277,185 C 278,190 279,193 279,196 C 279,201 277,207 278,214 C 279,219 281,223 282,228 C 282,239 285,252 290,265 C 296,279 302,292 302,300 C 301,303 301,307 303,311 C 302,316 298,322 296,328 C 294,334 298,337 305,337 C 315,338 324,337 331,336 C 336,336 340,334 340,330 C 339,324 334,318 332,313 C 333,310 332,307 332,304 C 337,292 344,277 348,263 C 351,250 352,238 352,228 C 353,223 355,219 355,214 C 354,207 352,201 352,196 C 352,193 353,190 353,185 C 354,179 352,173 351,167 C 352,161 353,153 355,142 C 358,120 360,98 359,80 C 358,65 353,54 349,44 C 312,47 148,47 111,44 Z";
+
+// Posterior sculpted lower-limb contours (gluteal fold transition, twin gastrocnemius fuller medially, Achilles & rounded calcaneus heels)
+const LEG_OUTLINE_LEFT_POST_OPEN =
+  "M 111,44 C 107,54 102,65 101,80 C 100,98 102,120 105,142 C 107,153 108,161 109,167 C 108,173 106,179 107,185 C 107,190 108,193 108,196 C 108,201 106,207 105,214 C 105,219 107,223 108,228 C 107,237 107,248 110,260 C 114,274 123,290 128,303 C 129,307 127,310 128,313 C 125,318 125,326 129,332 C 134,337 151,337 156,332 C 160,326 160,318 157,312 C 158,307 159,303 158,300 C 158,290 166,277 173,263 C 179,250 180,238 178,228 C 179,223 181,219 182,214 C 183,207 181,201 181,196 C 181,193 182,190 183,185 C 184,179 183,174 183,169 C 184,163 186,156 189,147 C 196,130 205,112 211,98 C 215,89 221,88 230,86";
+
+const LEG_OUTLINE_RIGHT_POST_OPEN =
+  "M 349,44 C 353,54 358,65 359,80 C 360,98 358,120 355,142 C 353,153 352,161 351,167 C 352,173 354,179 353,185 C 353,190 352,193 352,196 C 352,201 354,207 355,214 C 355,219 353,223 352,228 C 353,237 353,248 350,260 C 346,274 337,290 332,303 C 331,307 333,310 332,313 C 335,318 335,326 331,332 C 326,337 309,337 304,332 C 300,326 300,318 303,312 C 302,307 301,303 302,300 C 302,290 294,277 287,263 C 281,250 280,238 282,228 C 281,223 279,219 278,214 C 277,207 279,201 279,196 C 279,193 278,190 277,185 C 276,179 277,174 277,169 C 276,163 274,156 271,147 C 264,130 255,112 249,98 C 245,89 239,88 230,86";
+
+const PELVIS_FULL_POST =
+  "M 111,44 C 107,54 102,65 101,80 C 100,98 102,120 105,142 C 107,153 108,161 109,167 C 108,173 106,179 107,185 C 107,190 108,193 108,196 C 108,201 106,207 105,214 C 105,219 107,223 108,228 C 107,237 107,248 110,260 C 114,274 123,290 128,303 C 129,307 127,310 128,313 C 125,318 125,326 129,332 C 134,337 151,337 156,332 C 160,326 160,318 157,312 C 158,307 159,303 158,300 C 158,290 166,277 173,263 C 179,250 180,238 178,228 C 179,223 181,219 182,214 C 183,207 181,201 181,196 C 181,193 182,190 183,185 C 184,179 183,174 183,169 C 184,163 186,156 189,147 C 196,130 205,112 211,98 C 215,89 221,88 230,86 C 239,88 245,89 249,98 C 255,112 264,130 271,147 C 274,156 276,163 277,169 C 277,174 276,179 277,185 C 278,190 279,193 279,196 C 279,201 277,207 278,214 C 279,219 281,223 282,228 C 280,238 281,250 287,263 C 294,277 302,290 302,300 C 301,303 302,307 303,312 C 300,318 300,326 304,332 C 309,337 326,337 331,332 C 335,326 335,318 332,313 C 333,310 331,307 332,303 C 337,290 346,274 350,260 C 353,248 353,237 352,228 C 353,223 355,219 355,214 C 354,207 352,201 352,196 C 352,193 353,190 353,185 C 354,179 352,173 351,167 C 352,161 353,153 355,142 C 358,120 360,98 359,80 C 358,65 353,54 349,44 C 312,47 148,47 111,44 Z";
+
+// Knee-joint-only anatomical capsule overlays (strictly bounded within y = 156..229; never thigh or shin)
+const KNEE_DIFFUSE_LEFT_SLOT =
+  "M 108.5,167 C 120,156 172,156 183.5,167 C 183,173 184,179 183,185 C 182,190 181,193 181,196 C 181,201 183,207 182,214 C 181,219 179.5,222 178.5,225 C 167,229 121,229 108,225 C 106.5,222 105,219 105,214 C 106,207 108,201 108,196 C 108,193 107,190 107,185 C 106,179 108,173 108.5,167 Z";
+
+const KNEE_DIFFUSE_RIGHT_SLOT =
+  "M 351.5,167 C 340,156 288,156 276.5,167 C 277,173 276,179 277,185 C 278,190 279,193 279,196 C 279,201 277,207 278,214 C 279,219 280.5,222 281.5,225 C 293,229 339,229 352,225 C 353.5,222 355,219 355,214 C 354,207 352,201 352,196 C 352,193 353,190 353,185 C 354,179 352,173 351.5,167 Z";
+
+// Viewer-left leg interactive joint-line crescents (strictly flush inside sculpted knee contour)
 const LEFT_SLOT_OUTER_JOINT =
-  "M 102,163 C 113,164 120,174 121,194 C 120,214 113,224 102,224 C 95,212 95,176 102,163 Z";
+  "M 111,169 C 118,171 122,180 123,194 C 122,208 118,217 110,219 C 107.5,214 107.5,206 110,196 C 109.5,189 108,179 111,169 Z";
 const LEFT_SLOT_INNER_JOINT =
-  "M 188,163 C 177,164 170,174 169,194 C 170,214 177,224 188,224 C 195,212 195,176 188,163 Z";
+  "M 181,169 C 173,171 168,180 167,194 C 168,208 173,217 180,219 C 181,214 181,206 179,196 C 180,189 182.5,179 181,169 Z";
 
-// Viewer-right leg interactive joint-line curved regions (cx = 315, mirrored at x = 230)
+// Viewer-right leg interactive joint-line crescents (mirrored across x = 230)
 const RIGHT_SLOT_INNER_JOINT =
-  "M 272,163 C 283,164 290,174 291,194 C 290,214 283,224 272,224 C 265,212 265,176 272,163 Z";
+  "M 279,169 C 287,171 292,180 293,194 C 292,208 287,217 280,219 C 279,214 279,206 281,196 C 280,189 277.5,179 279,169 Z";
 const RIGHT_SLOT_OUTER_JOINT =
-  "M 358,163 C 347,164 340,174 339,194 C 340,214 347,224 358,224 C 365,212 365,176 358,163 Z";
+  "M 349,169 C 342,171 338,180 337,194 C 338,208 342,217 350,219 C 352.5,214 352.5,206 350,196 C 350.5,189 352,179 349,169 Z";
+
+// Center interactive zones: inverted-shield patellar/peripatellar (anterior) and soft diamond popliteal fossa (posterior)
+function getCenterZonePath(cx: number, view: "anterior" | "posterior"): string {
+  if (view === "anterior") {
+    return `M ${cx},166 C ${cx + 13},166 ${cx + 20},175 ${cx + 19},189 C ${cx + 18},203 ${cx + 10},217 ${cx},217 C ${cx - 10},217 ${cx - 18},203 ${cx - 19},189 C ${cx - 20},175 ${cx - 13},166 ${cx},166 Z`;
+  }
+  return `M ${cx},168 C ${cx + 9},173 ${cx + 19},184 ${cx + 19},193 C ${cx + 19},203 ${cx + 9},213 ${cx},217 C ${cx - 9},213 ${cx - 19},203 ${cx - 19},193 C ${cx - 19},184 ${cx - 9},173 ${cx},168 Z`;
+}
 
 /* ============================================================================
  * Shared Bilateral Anatomical Knee SVG Pair (Anterior + Posterior + Both)
@@ -301,6 +330,8 @@ function KneeViewsSvg({
   posteriorCount,
 }: KneeViewsSvgProps): React.JSX.Element {
   const [activeView, setActiveView] = React.useState<KneeViewTab>("anterior");
+  const rawUid = React.useId();
+  const safeUid = rawUid.replace(/[^a-zA-Z0-9_-]/g, "");
 
   const idPrefix = mode === "client" ? "client-zone-svg" : "pt-zone-svg";
   const sideHitStroke = mode === "client" ? 10 : 6;
@@ -325,6 +356,12 @@ function KneeViewsSvg({
     return activeEditingSide === legSide;
   };
 
+  const getDefsPrefix = (view: "anterior" | "posterior"): string =>
+    `${view === "anterior" ? "ant" : "post"}-${safeUid}`;
+
+  const getLegStrokeColor = (legSide: LegSide): string =>
+    isLegHighlightedAsPrimary(legSide) ? "#0D9488" : "#64748B";
+
   const tabAnteriorLabel = language === "th" ? "ด้านหน้า" : "Anterior";
   const tabPosteriorLabel = language === "th" ? "ด้านหลัง" : "Posterior";
   const tabBothLabel = language === "th" ? "แสดงทั้งหน้า-หลัง" : "Show Both";
@@ -341,6 +378,74 @@ function KneeViewsSvg({
         ? "ด้านหลังเข่า"
         : "ด้านหลังเข่า (Posterior)"
       : "Posterior (Back)";
+
+  const renderSvgDefs = (
+    view: "anterior" | "posterior",
+    viewerLeftSide: LegSide,
+    viewerRightSide: LegSide
+  ) => {
+    const p = getDefsPrefix(view);
+    const fullPath = view === "anterior" ? PELVIS_FULL_ANT : PELVIS_FULL_POST;
+    const leftStrokeColor = getLegStrokeColor(viewerLeftSide);
+    const rightStrokeColor = getLegStrokeColor(viewerRightSide);
+
+    return (
+      <defs>
+        <clipPath id={`${p}-silhouette-clip`}>
+          <path d={fullPath} />
+        </clipPath>
+        <linearGradient id={`${p}-limb-base`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#F6F3EE" />
+          <stop offset="12%" stopColor="#F2EEE8" />
+          <stop offset="78%" stopColor="#EFECE7" />
+          <stop offset="100%" stopColor="#E7E1D9" />
+        </linearGradient>
+        <linearGradient id={`${p}-shadow-left`} x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stopColor="#B8AEA2" stopOpacity={0.34} />
+          <stop offset="100%" stopColor="#B8AEA2" stopOpacity={0} />
+        </linearGradient>
+        <linearGradient id={`${p}-shadow-right`} x1="1" y1="0" x2="0" y2="0">
+          <stop offset="0%" stopColor="#B8AEA2" stopOpacity={0.34} />
+          <stop offset="100%" stopColor="#B8AEA2" stopOpacity={0} />
+        </linearGradient>
+        <linearGradient
+          id={`${p}-stroke-fade-left`}
+          x1="0"
+          y1="44"
+          x2="0"
+          y2="338"
+          gradientUnits="userSpaceOnUse"
+        >
+          <stop offset="0%" stopColor={leftStrokeColor} stopOpacity={0} />
+          <stop offset="7%" stopColor={leftStrokeColor} stopOpacity={1} />
+          <stop offset="100%" stopColor={leftStrokeColor} stopOpacity={1} />
+        </linearGradient>
+        <linearGradient
+          id={`${p}-stroke-fade-right`}
+          x1="0"
+          y1="44"
+          x2="0"
+          y2="338"
+          gradientUnits="userSpaceOnUse"
+        >
+          <stop offset="0%" stopColor={rightStrokeColor} stopOpacity={0} />
+          <stop offset="7%" stopColor={rightStrokeColor} stopOpacity={1} />
+          <stop offset="100%" stopColor={rightStrokeColor} stopOpacity={1} />
+        </linearGradient>
+        <linearGradient
+          id={`${p}-top-fade`}
+          x1="0"
+          y1="42"
+          x2="0"
+          y2="62"
+          gradientUnits="userSpaceOnUse"
+        >
+          <stop offset="0%" stopColor="#FFFFFF" stopOpacity={1} />
+          <stop offset="100%" stopColor="#FFFFFF" stopOpacity={0} />
+        </linearGradient>
+      </defs>
+    );
+  };
 
   const renderFindingBadge = (
     cx: number,
@@ -408,7 +513,7 @@ function KneeViewsSvg({
           : "(Lateral)"
         : null;
 
-    const badgeW = subText ? 68 : 66;
+    const badgeW = subText ? 66 : 62;
     const badgeH = subText ? 40 : 30;
     const badgeFill = isMedial ? "#F0FDFA" : "#F8FAFC";
     const badgeStroke = isMedial ? "#5EEAD4" : "#CBD5E1";
@@ -452,7 +557,7 @@ function KneeViewsSvg({
           x={cx}
           y={subText ? cy - 2.5 : cy + 4.5}
           textAnchor="middle"
-          fontSize="12.5"
+          fontSize="12"
           fontWeight="700"
           fill={textColor}
         >
@@ -523,110 +628,189 @@ function KneeViewsSvg({
     );
   };
 
-  const renderPelvisAndMidline = (view: "anterior" | "posterior") => (
-    <g pointerEvents="none">
-      {/* Subtle vertical anatomical midline axis */}
-      <line
-        x1={230}
-        y1={42}
-        x2={230}
-        y2={326}
-        stroke="#CBD5E1"
-        strokeWidth={1.2}
-        strokeDasharray="4 4"
-      />
-      {/* Pelvis / Hip Reference Arch */}
-      <path
-        d="M 101,68 C 106,48 162,43 230,45 C 298,43 354,48 359,68"
-        fill="#F8FAFC"
-        stroke="#94A3B8"
-        strokeWidth={1.4}
-        strokeDasharray="4 3"
-      />
-      <path
-        d="M 189,68 C 202,60 258,60 271,68"
-        fill="none"
-        stroke="#94A3B8"
-        strokeWidth={1.4}
-        strokeDasharray="4 3"
-      />
-      {view === "anterior" ? (
-        <>
-          {/* Anterior ASIS subtle reference dots & iliac crest hints */}
-          <circle cx={116} cy={56} r={2.5} fill="#94A3B8" opacity={0.75} />
-          <circle cx={344} cy={56} r={2.5} fill="#94A3B8" opacity={0.75} />
-          <path
-            d="M 118,57 Q 152,70 186,65"
-            fill="none"
-            stroke="#CBD5E1"
-            strokeWidth={1.2}
-          />
-          <path
-            d="M 342,57 Q 308,70 274,65"
-            fill="none"
-            stroke="#CBD5E1"
-            strokeWidth={1.2}
-          />
-        </>
-      ) : (
-        <>
-          {/* Posterior gluteal/ischial fold arcs */}
-          <path
-            d="M 104,76 Q 145,92 186,76"
-            fill="none"
-            stroke="#94A3B8"
-            strokeWidth={1.3}
-            opacity={0.75}
-          />
-          <path
-            d="M 274,76 Q 315,92 356,76"
-            fill="none"
-            stroke="#94A3B8"
-            strokeWidth={1.3}
-            opacity={0.75}
-          />
-        </>
-      )}
-    </g>
-  );
+  const renderBodySilhouetteBase = (view: "anterior" | "posterior") => {
+    const p = getDefsPrefix(view);
+    const fullPath = view === "anterior" ? PELVIS_FULL_ANT : PELVIS_FULL_POST;
 
-  const renderFootSilhouette = (
-    slot: "left" | "right",
-    view: "anterior" | "posterior"
-  ) => {
-    const isLeftSlot = slot === "left";
-    const cx = isLeftSlot ? 145 : 315;
-    if (view === "anterior") {
-      const path = isLeftSlot
-        ? "M 121,314 L 111,330 C 110,337 132,340 156,337 C 168,335 171,329 169,314 Z"
-        : "M 339,314 L 349,330 C 350,337 328,340 304,337 C 292,335 289,329 291,314 Z";
+    const renderMuscleShading = (slot: "left" | "right") => {
+      const cx = slot === "left" ? 145 : 315;
+      const sgn = slot === "left" ? 1 : -1;
+      const shadowUrl = `url(#${p}-shadow-${slot})`;
+      if (view === "anterior") {
+        return (
+          <g key={`shade-${slot}`}>
+            <path
+              d={`M ${cx - 42 * sgn},62 C ${cx - 47 * sgn},98 ${cx - 43 * sgn},136 ${cx - 34 * sgn},162 C ${cx - 28 * sgn},146 ${cx - 31 * sgn},108 ${cx - 26 * sgn},68 Z`}
+              fill={shadowUrl}
+            />
+            <path
+              d={`M ${cx + 56 * sgn},96 C ${cx + 48 * sgn},124 ${cx + 39 * sgn},148 ${cx + 35 * sgn},167 C ${cx + 28 * sgn},159 ${cx + 30 * sgn},136 ${cx + 38 * sgn},106 Z`}
+              fill={shadowUrl}
+              opacity={0.55}
+            />
+            <ellipse
+              cx={cx - 2 * sgn}
+              cy={116}
+              rx={16}
+              ry={44}
+              fill="#FFFFFF"
+              opacity={0.38}
+            />
+            <ellipse
+              cx={cx - 3 * sgn}
+              cy={264}
+              rx={11}
+              ry={34}
+              fill="#FFFFFF"
+              opacity={0.34}
+            />
+          </g>
+        );
+      }
       return (
-        <path
-          d={path}
-          fill="#F1F5F9"
-          stroke="#94A3B8"
-          strokeWidth={1.3}
-          pointerEvents="none"
-        />
+        <g key={`shade-${slot}`}>
+          <path
+            d={`M ${cx - 42 * sgn},62 C ${cx - 47 * sgn},98 ${cx - 43 * sgn},136 ${cx - 34 * sgn},162 C ${cx - 28 * sgn},146 ${cx - 31 * sgn},108 ${cx - 26 * sgn},68 Z`}
+            fill={shadowUrl}
+          />
+          <path
+            d={`M ${cx - 40 * sgn},87 C ${cx - 18 * sgn},99 ${cx + 20 * sgn},102 ${cx + 50 * sgn},90 C ${cx + 38 * sgn},98 ${cx + 12 * sgn},102 ${cx - 12 * sgn},96 Z`}
+            fill="#C2B8AC"
+            opacity={0.3}
+          />
+          <ellipse
+            cx={cx}
+            cy={193}
+            rx={16}
+            ry={14}
+            fill="#CFC6BB"
+            opacity={0.45}
+          />
+          <ellipse
+            cx={cx - 13 * sgn}
+            cy={249}
+            rx={9}
+            ry={21}
+            fill="#FFFFFF"
+            opacity={0.34}
+          />
+          <ellipse
+            cx={cx + 14 * sgn}
+            cy={252}
+            rx={10}
+            ry={23}
+            fill="#FFFFFF"
+            opacity={0.34}
+          />
+          <ellipse
+            cx={cx - 12 * sgn}
+            cy={296}
+            rx={4}
+            ry={11}
+            fill="#C2B8AC"
+            opacity={0.32}
+          />
+          <ellipse
+            cx={cx + 10 * sgn}
+            cy={294}
+            rx={4}
+            ry={10}
+            fill="#C2B8AC"
+            opacity={0.32}
+          />
+        </g>
       );
-    }
+    };
+
     return (
       <g pointerEvents="none">
-        <path
-          d={`M ${cx - 21},314 C ${cx - 22},329 ${cx - 12},336 ${cx},336 C ${cx + 12},336 ${cx + 22},329 ${cx + 21},314 Z`}
-          fill="#F1F5F9"
-          stroke="#94A3B8"
-          strokeWidth={1.3}
-        />
-        {/* Achilles tendon contour */}
+        {/* Subtle vertical anatomical midline reference */}
         <line
-          x1={cx}
-          y1={284}
-          x2={cx}
-          y2={326}
+          x1={230}
+          y1={46}
+          x2={230}
+          y2={334}
           stroke="#CBD5E1"
-          strokeWidth={2}
-          strokeLinecap="round"
+          strokeWidth={1}
+          strokeDasharray="4 4"
+        />
+        {/* Unified pelvis & bilateral lower-limb base silhouette */}
+        <path d={fullPath} fill={`url(#${p}-limb-base)`} />
+        <g clipPath={`url(#${p}-silhouette-clip)`}>
+          {renderMuscleShading("left")}
+          {renderMuscleShading("right")}
+        </g>
+        {/* Pelvis / hip anatomical creases (inguinal anteriorly, twin gluteal folds posteriorly) */}
+        {view === "anterior" ? (
+          <>
+            <path
+              d="M 122,60 C 152,75 186,82 214,86"
+              fill="none"
+              stroke="#C6BDB2"
+              strokeWidth={1.15}
+              opacity={0.7}
+              strokeLinecap="round"
+            />
+            <path
+              d="M 338,60 C 308,75 274,82 246,86"
+              fill="none"
+              stroke="#C6BDB2"
+              strokeWidth={1.15}
+              opacity={0.7}
+              strokeLinecap="round"
+            />
+            <path
+              d="M 218,80 Q 230,83 242,80"
+              fill="none"
+              stroke="#CEC7BE"
+              strokeWidth={1}
+              opacity={0.75}
+            />
+            <circle cx={122} cy={60} r={1.8} fill="#B2A89C" opacity={0.55} />
+            <circle cx={338} cy={60} r={1.8} fill="#B2A89C" opacity={0.55} />
+          </>
+        ) : (
+          <>
+            <path
+              d="M 230,58 C 230,67 230,76 230,84"
+              fill="none"
+              stroke="#C2B9AE"
+              strokeWidth={1.15}
+              opacity={0.75}
+              strokeLinecap="round"
+            />
+            <path
+              d="M 118,87 C 146,98 184,100 218,86"
+              fill="none"
+              stroke="#B6ACA0"
+              strokeWidth={1.4}
+              opacity={0.75}
+              strokeLinecap="round"
+            />
+            <path
+              d="M 342,87 C 314,98 276,100 242,86"
+              fill="none"
+              stroke="#B6ACA0"
+              strokeWidth={1.4}
+              opacity={0.75}
+              strokeLinecap="round"
+            />
+            <path
+              d="M 218,54 Q 230,58 242,54"
+              fill="none"
+              stroke="#CBC2B8"
+              strokeWidth={1}
+              opacity={0.65}
+            />
+          </>
+        )}
+        {/* Soft upper-waist crop fade so the torso transitions cleanly onto the white canvas */}
+        <rect
+          x={85}
+          y={42}
+          width={290}
+          height={22}
+          fill={`url(#${p}-top-fade)`}
         />
       </g>
     );
@@ -639,15 +823,29 @@ function KneeViewsSvg({
   ) => {
     const isLeftSlot = slot === "left";
     const cx = isLeftSlot ? 145 : 315;
-    const outlinePath = isLeftSlot
-      ? LEG_OUTLINE_LEFT_SLOT
-      : LEG_OUTLINE_RIGHT_SLOT;
+    const sgn = isLeftSlot ? 1 : -1;
+    const p = getDefsPrefix(view);
+
+    const legOutlineStrokePath =
+      view === "anterior"
+        ? isLeftSlot
+          ? LEG_OUTLINE_LEFT_ANT_OPEN
+          : LEG_OUTLINE_RIGHT_ANT_OPEN
+        : isLeftSlot
+          ? LEG_OUTLINE_LEFT_POST_OPEN
+          : LEG_OUTLINE_RIGHT_POST_OPEN;
+
+    const diffuseCapsulePath = isLeftSlot
+      ? KNEE_DIFFUSE_LEFT_SLOT
+      : KNEE_DIFFUSE_RIGHT_SLOT;
+
     const outerJointPath = isLeftSlot
       ? LEFT_SLOT_OUTER_JOINT
       : RIGHT_SLOT_OUTER_JOINT;
     const innerJointPath = isLeftSlot
       ? LEFT_SLOT_INNER_JOINT
       : RIGHT_SLOT_INNER_JOINT;
+    const centerZonePath = getCenterZonePath(cx, view);
 
     // Outer side of each leg is always Lateral (with Fibula); inner faces midline x=230 (Medial)
     const outerZone: KneeZone = "lateral";
@@ -658,141 +856,297 @@ function KneeViewsSvg({
     const innerApp = getZoneAppearance(innerZone, legSide);
     const centerApp = getZoneAppearance(centerZone, legSide);
     const diffuseApp = getZoneAppearance("diffuse", legSide);
+    const editingDiffuse = isEditingTarget("diffuse", legSide);
 
     const viewSuffix = view === "posterior" ? "-posterior" : "";
     const outerId = `${idPrefix}-${legSide}-lateral${viewSuffix}`;
     const innerId = `${idPrefix}-${legSide}-medial${viewSuffix}`;
     const centerId = `${idPrefix}-${legSide}-${centerZone}`;
 
-    const outerBadgeX = isLeftSlot ? 109 : 351;
-    const innerBadgeX = isLeftSlot ? 181 : 279;
+    const outerBadgeX = isLeftSlot ? 112 : 348;
+    const innerBadgeX = isLeftSlot ? 178 : 282;
 
     const fibulaPath = isLeftSlot
-      ? "M 111,222 C 103,227 103,238 111,243 L 124,307"
-      : "M 349,222 C 357,227 357,238 349,243 L 336,307";
-    const fibulaHeadCx = isLeftSlot ? 107 : 353;
+      ? "M 111,217 C 108,220 108,226 111,230 L 128,307"
+      : "M 349,217 C 352,220 352,226 349,230 L 332,307";
+    const fibulaHeadCx = isLeftSlot ? 109 : 351;
 
-    const legStroke = isLegHighlightedAsPrimary(legSide) ? "#0D9488" : "#64748B";
-    const legStrokeWidth = isLegHighlightedAsPrimary(legSide) ? 2.2 : 1.7;
+    const legStrokeWidth = isLegHighlightedAsPrimary(legSide) ? 2.1 : 1.6;
+    const legStrokeUrl = isLeftSlot
+      ? `url(#${p}-stroke-fade-left)`
+      : `url(#${p}-stroke-fade-right)`;
+
+    const resolveSubZoneVisual = (zone: KneeZone, app: SvgZoneAppearance) => {
+      const editing = isEditingTarget(zone, legSide);
+      if (app.active) {
+        return {
+          fill: app.fill,
+          stroke: editing ? "#0F172A" : app.stroke,
+          strokeWidth: editing ? 3 : app.strokeWidth,
+          strokeOpacity: 1,
+          strokeDasharray: undefined as string | undefined,
+        };
+      }
+      if (diffuseApp.active) {
+        // Keep inactive sub-zones translucent so the knee-joint diffuse glow shines vividly
+        return {
+          fill: "rgba(255, 255, 255, 0.08)",
+          stroke: editing ? "#0F172A" : diffuseApp.stroke,
+          strokeWidth: editing ? 3 : 1.2,
+          strokeOpacity: editing ? 1 : 0.55,
+          strokeDasharray: editing ? undefined : "3 2",
+        };
+      }
+      return {
+        fill: app.fill,
+        stroke: editing ? "#0F172A" : app.stroke,
+        strokeWidth: editing ? 3 : app.strokeWidth,
+        strokeOpacity: 1,
+        strokeDasharray: undefined as string | undefined,
+      };
+    };
+
+    const outerVisual = resolveSubZoneVisual(outerZone, outerApp);
+    const innerVisual = resolveSubZoneVisual(innerZone, innerApp);
+    const centerVisual = resolveSubZoneVisual(centerZone, centerApp);
+
+    const centerLabelFontSize =
+      language === "th" ? "9.2" : view === "anterior" ? "8.5" : "7.8";
 
     return (
       <g data-leg-slot={slot} data-leg-side={legSide}>
         {renderLegSideHeader(cx, legSide)}
-        {renderFootSilhouette(slot, view)}
 
-        {/* Base Leg Silhouette */}
-        <path
-          d={outlinePath}
-          fill="#F8FAFC"
-          stroke={legStroke}
-          strokeWidth={legStrokeWidth}
-          pointerEvents="none"
-        />
-
-        {/* Diffuse Halo Overlay for THIS Leg */}
-        {diffuseApp.active && (
-          <path
-            d={outlinePath}
-            fill={diffuseApp.fill}
-            stroke={diffuseApp.stroke}
-            strokeWidth={2.5}
-            strokeDasharray="6 3"
-            pointerEvents="none"
-          />
-        )}
-
-        {/* Subtle Anatomical Landmarks (Femur / Tibia / Fibula / Patella or Popliteal) */}
-        <g pointerEvents="none" opacity={0.78}>
+        {/* Sculpted Surface Anatomical Landmarks */}
+        <g pointerEvents="none">
           {view === "anterior" ? (
             <>
-              {/* Distal Femur & Quadriceps lines */}
+              {/* Quadriceps & VMO teardrop curve */}
               <path
-                d={`M ${cx - 20},74 L ${cx - 22},156 C ${cx - 26},168 ${cx - 24},178 ${cx - 18},184 M ${cx + 20},74 L ${cx + 22},156 C ${cx + 26},168 ${cx + 24},178 ${cx + 18},184`}
+                d={`M ${cx - 19 * sgn},96 C ${cx - 25 * sgn},120 ${cx - 23 * sgn},142 ${cx - 15 * sgn},160`}
                 fill="none"
-                stroke="#CBD5E1"
-                strokeWidth={1.4}
-                strokeDasharray="4 3"
+                stroke="#C6BDB2"
+                strokeWidth={1.15}
+                opacity={0.7}
+                strokeLinecap="round"
               />
-              {/* Joint Line */}
-              <line
-                x1={cx - 42}
-                y1={210}
-                x2={cx + 42}
-                y2={210}
-                stroke="#CBD5E1"
-                strokeWidth={1.2}
-                strokeDasharray="3 3"
-              />
-              {/* Proximal Tibia */}
               <path
-                d={`M ${cx - 20},218 C ${cx - 18},232 ${cx - 14},246 ${cx - 12},306 M ${cx + 20},218 C ${cx + 18},232 ${cx + 14},246 ${cx + 12},306`}
+                d={`M ${cx + 24 * sgn},102 C ${cx + 30 * sgn},124 ${cx + 29 * sgn},146 ${cx + 21 * sgn},161 C ${cx + 18 * sgn},166 ${cx + 14 * sgn},170 ${cx + 11 * sgn},171`}
                 fill="none"
-                stroke="#CBD5E1"
-                strokeWidth={1.4}
-                strokeDasharray="4 3"
+                stroke="#BDB4A8"
+                strokeWidth={1.35}
+                opacity={0.78}
+                strokeLinecap="round"
               />
-              {/* Patellar Tendon */}
-              <line
-                x1={cx - 7}
-                y1={214}
-                x2={cx - 5}
-                y2={244}
-                stroke="#94A3B8"
-                strokeWidth={1.2}
+              <path
+                d={`M ${cx - 12 * sgn},155 C ${cx - 6 * sgn},160 ${cx + 6 * sgn},160 ${cx + 12 * sgn},155`}
+                fill="none"
+                stroke="#CFC7BE"
+                strokeWidth={1.05}
+                opacity={0.75}
+                strokeLinecap="round"
               />
-              <line
-                x1={cx + 7}
-                y1={214}
-                x2={cx + 5}
-                y2={244}
-                stroke="#94A3B8"
-                strokeWidth={1.2}
+              {/* Inverted-shield Patella contour */}
+              <path
+                d={`M ${cx},171 C ${cx + 10},171 ${cx + 13},177 ${cx + 12},187 C ${cx + 11},197 ${cx + 6},203 ${cx},204 C ${cx - 6},203 ${cx - 11},197 ${cx - 12},187 C ${cx - 13},177 ${cx - 10},171 ${cx},171 Z`}
+                fill="#FCFBF9"
+                fillOpacity={0.55}
+                stroke="#B5ABA0"
+                strokeWidth={1.15}
+              />
+              {/* Patellar Tendon & Tibial Tuberosity */}
+              <path
+                d={`M ${cx - 4},205 L ${cx - 3.4},227 M ${cx + 4},205 L ${cx + 3.4},227`}
+                fill="none"
+                stroke="#B5ABA0"
+                strokeWidth={1.15}
+                strokeLinecap="round"
+              />
+              <ellipse
+                cx={cx}
+                cy={229}
+                rx={5}
+                ry={2.6}
+                fill="#E3DDD5"
+                opacity={0.7}
+              />
+              {/* Tibial shin crest highlight & tibialis anterior contour */}
+              <path
+                d={`M ${cx},234 C ${cx - 1},255 ${cx - 1.5},279 ${cx - 1 * sgn},303`}
+                fill="none"
+                stroke="#FFFFFF"
+                strokeWidth={1.9}
+                opacity={0.58}
+                strokeLinecap="round"
+              />
+              <path
+                d={`M ${cx - 4 * sgn},238 C ${cx - 9 * sgn},256 ${cx - 9 * sgn},273 ${cx - 4 * sgn},296`}
+                fill="none"
+                stroke="#CFC7BD"
+                strokeWidth={1}
+                opacity={0.55}
+                strokeLinecap="round"
+              />
+              {/* Malleoli bony hints (medial higher than lateral) */}
+              <path
+                d={`M ${cx - 16 * sgn},308 Q ${cx - 18 * sgn},311 ${cx - 15 * sgn},314`}
+                fill="none"
+                stroke="#AEA498"
+                strokeWidth={1.05}
+                strokeLinecap="round"
+              />
+              <path
+                d={`M ${cx + 12 * sgn},299 Q ${cx + 14 * sgn},302 ${cx + 11 * sgn},305`}
+                fill="none"
+                stroke="#AEA498"
+                strokeWidth={1.05}
+                strokeLinecap="round"
+              />
+              {/* Subtle toe hints (hallux medial, pinky lateral) */}
+              <path
+                d={`M ${cx + 11 * sgn},329 C ${cx + 11 * sgn},332 ${cx + 11 * sgn},335 ${cx + 9 * sgn},336`}
+                fill="none"
+                stroke="#B0A69A"
+                strokeWidth={0.95}
+                opacity={0.75}
+              />
+              <path
+                d={`M ${cx + 4 * sgn},330 C ${cx + 4 * sgn},333 ${cx + 3 * sgn},335 ${cx + 2 * sgn},337`}
+                fill="none"
+                stroke="#B0A69A"
+                strokeWidth={0.85}
+                opacity={0.65}
+              />
+              <path
+                d={`M ${cx - 3 * sgn},330 C ${cx - 3 * sgn},333 ${cx - 4 * sgn},335 ${cx - 4 * sgn},336`}
+                fill="none"
+                stroke="#B0A69A"
+                strokeWidth={0.85}
+                opacity={0.6}
+              />
+              <path
+                d={`M ${cx - 10 * sgn},329 C ${cx - 11 * sgn},332 ${cx - 12 * sgn},334 ${cx - 12 * sgn},335`}
+                fill="none"
+                stroke="#B0A69A"
+                strokeWidth={0.8}
+                opacity={0.55}
+              />
+              <path
+                d={`M ${cx - 16 * sgn},328 C ${cx - 17 * sgn},330 ${cx - 18 * sgn},332 ${cx - 18 * sgn},334`}
+                fill="none"
+                stroke="#B0A69A"
+                strokeWidth={0.8}
+                opacity={0.5}
               />
             </>
           ) : (
             <>
-              {/* Hamstring Tendons */}
+              {/* Diverging medial & lateral hamstring tendons */}
               <path
-                d={`M ${cx - 21},78 C ${cx - 22},124 ${cx - 23},156 ${cx - 28},182`}
+                d={`M ${cx - 18 * sgn},106 C ${cx - 21 * sgn},132 ${cx - 22 * sgn},154 ${cx - 25 * sgn},178`}
                 fill="none"
-                stroke="#CBD5E1"
-                strokeWidth={1.5}
-                strokeDasharray="4 3"
+                stroke="#C0B7AC"
+                strokeWidth={1.25}
+                opacity={0.75}
+                strokeLinecap="round"
               />
               <path
-                d={`M ${cx + 21},78 C ${cx + 22},124 ${cx + 23},156 ${cx + 28},182`}
+                d={`M ${cx + 22 * sgn},108 C ${cx + 23 * sgn},132 ${cx + 22 * sgn},154 ${cx + 25 * sgn},178`}
                 fill="none"
-                stroke="#CBD5E1"
-                strokeWidth={1.5}
-                strokeDasharray="4 3"
+                stroke="#C0B7AC"
+                strokeWidth={1.25}
+                opacity={0.75}
+                strokeLinecap="round"
               />
-              {/* Popliteal Creases */}
+              {/* Soft curved popliteal skin creases */}
               <path
-                d={`M ${cx - 34},190 Q ${cx},197 ${cx + 34},190`}
+                d={`M ${cx - 26},190 Q ${cx},196 ${cx + 26},190`}
                 fill="none"
-                stroke="#94A3B8"
-                strokeWidth={1.3}
-              />
-              <path
-                d={`M ${cx - 29},199 Q ${cx},204 ${cx + 29},199`}
-                fill="none"
-                stroke="#CBD5E1"
-                strokeWidth={1.1}
-              />
-              {/* Gastrocnemius Calf Bellies */}
-              <path
-                d={`M ${cx - 23},222 C ${cx - 30},246 ${cx - 24},274 ${cx - 7},286`}
-                fill="none"
-                stroke="#CBD5E1"
-                strokeWidth={1.5}
-                strokeDasharray="4 3"
+                stroke="#9C9286"
+                strokeWidth={1.2}
+                strokeLinecap="round"
               />
               <path
-                d={`M ${cx + 23},222 C ${cx + 30},246 ${cx + 24},274 ${cx + 7},286`}
+                d={`M ${cx - 20},198 Q ${cx},202 ${cx + 20},198`}
                 fill="none"
-                stroke="#CBD5E1"
-                strokeWidth={1.5}
-                strokeDasharray="4 3"
+                stroke="#B5ACA1"
+                strokeWidth={1}
+                strokeLinecap="round"
+              />
+              {/* Twin gastrocnemius calf bellies (medial fuller & lower) */}
+              <path
+                d={`M ${cx - 17 * sgn},228 C ${cx - 26 * sgn},243 ${cx - 24 * sgn},261 ${cx - 11 * sgn},273`}
+                fill="none"
+                stroke="#C0B7AC"
+                strokeWidth={1.15}
+                opacity={0.65}
+                strokeLinecap="round"
+              />
+              <path
+                d={`M ${cx + 17 * sgn},228 C ${cx + 27 * sgn},244 ${cx + 26 * sgn},267 ${cx + 11 * sgn},279`}
+                fill="none"
+                stroke="#C0B7AC"
+                strokeWidth={1.15}
+                opacity={0.68}
+                strokeLinecap="round"
+              />
+              <path
+                d={`M ${cx - 1 * sgn},232 C ${cx - 1.5 * sgn},248 ${cx - 1.5 * sgn},263 ${cx - 1 * sgn},275`}
+                fill="none"
+                stroke="#CBC2B8"
+                strokeWidth={0.95}
+                opacity={0.55}
+                strokeLinecap="round"
+              />
+              {/* Achilles tendon narrowing cleanly into rounded calcaneus heel */}
+              <path
+                d={`M ${cx - 5},280 L ${cx - 4.2},320 L ${cx + 3.2},320 L ${cx + 4},280 Z`}
+                fill="#F2EFEA"
+                opacity={0.65}
+              />
+              <path
+                d={`M ${cx - 5},280 C ${cx - 4.8},295 ${cx - 4.8},308 ${cx - 5.8},320`}
+                fill="none"
+                stroke="#C0B7AC"
+                strokeWidth={1.05}
+                strokeLinecap="round"
+              />
+              <path
+                d={`M ${cx + 4},280 C ${cx + 3.8},295 ${cx + 3.8},308 ${cx + 4.8},320`}
+                fill="none"
+                stroke="#C0B7AC"
+                strokeWidth={1.05}
+                strokeLinecap="round"
+              />
+              <path
+                d={`M ${cx - 10},327 Q ${cx},333 ${cx + 10},327`}
+                fill="none"
+                stroke="#BFB6AB"
+                strokeWidth={1.05}
+                strokeLinecap="round"
+              />
+              {/* Malleoli (medial higher than lateral) */}
+              <path
+                d={`M ${cx - 15 * sgn},308 Q ${cx - 17 * sgn},311 ${cx - 14 * sgn},314`}
+                fill="none"
+                stroke="#AEA498"
+                strokeWidth={1.05}
+                strokeLinecap="round"
+              />
+              <path
+                d={`M ${cx + 11 * sgn},299 Q ${cx + 13 * sgn},302 ${cx + 10 * sgn},305`}
+                fill="none"
+                stroke="#AEA498"
+                strokeWidth={1.05}
+                strokeLinecap="round"
+              />
+              {/* Subtle outer forefoot hint peeking laterally past the heel */}
+              <path
+                d={`M ${cx - 19 * sgn},319 C ${cx - 22 * sgn},324 ${cx - 21 * sgn},329 ${cx - 17 * sgn},330`}
+                fill="none"
+                stroke="#C5BCB2"
+                strokeWidth={0.95}
+                opacity={0.55}
               />
             </>
           )}
@@ -802,20 +1156,49 @@ function KneeViewsSvg({
             d={fibulaPath}
             fill="none"
             stroke="#94A3B8"
-            strokeWidth={1.4}
+            strokeWidth={1.2}
             strokeDasharray="3 2.5"
+            opacity={0.72}
             data-anatomy="fibula"
             data-side={legSide}
           />
           <circle
             cx={fibulaHeadCx}
-            cy={231}
-            r={3.2}
+            cy={216}
+            r={2.7}
             fill="#E2E8F0"
             stroke="#94A3B8"
             strokeWidth={1}
+            opacity={0.85}
           />
         </g>
+
+        {/* Per-Leg Outer Contour Stroke (highlights primary affectedSide in PT mode) */}
+        <path
+          d={legOutlineStrokePath}
+          fill="none"
+          stroke={legStrokeUrl}
+          strokeWidth={legStrokeWidth}
+          strokeLinecap="round"
+          pointerEvents="none"
+        />
+
+        {/* Knee-Joint-Only Diffuse Capsule Overlay (never covers thigh or lower leg) */}
+        {(diffuseApp.active || editingDiffuse) && (
+          <path
+            d={diffuseCapsulePath}
+            data-diffuse-overlay="knee-joint"
+            data-side={legSide}
+            data-view={view}
+            fill={
+              diffuseApp.active ? diffuseApp.fill : "rgba(15, 23, 42, 0.07)"
+            }
+            stroke={editingDiffuse ? "#0F172A" : diffuseApp.stroke}
+            strokeWidth={diffuseApp.active && editingDiffuse ? 2.6 : 2.5}
+            strokeDasharray={editingDiffuse ? "5 3" : "6 3"}
+            pointerEvents="none"
+          />
+        )}
 
         {/* Interactive Zone: Outer (Lateral) */}
         <g
@@ -842,13 +1225,11 @@ function KneeViewsSvg({
           />
           <path
             d={outerJointPath}
-            fill={outerApp.fill}
-            stroke={
-              isEditingTarget(outerZone, legSide) ? "#0F172A" : outerApp.stroke
-            }
-            strokeWidth={
-              isEditingTarget(outerZone, legSide) ? 3 : outerApp.strokeWidth
-            }
+            fill={outerVisual.fill}
+            stroke={outerVisual.stroke}
+            strokeWidth={outerVisual.strokeWidth}
+            strokeOpacity={outerVisual.strokeOpacity}
+            strokeDasharray={outerVisual.strokeDasharray}
           />
           {renderFindingBadge(outerBadgeX, 236, outerApp)}
         </g>
@@ -878,13 +1259,11 @@ function KneeViewsSvg({
           />
           <path
             d={innerJointPath}
-            fill={innerApp.fill}
-            stroke={
-              isEditingTarget(innerZone, legSide) ? "#0F172A" : innerApp.stroke
-            }
-            strokeWidth={
-              isEditingTarget(innerZone, legSide) ? 3 : innerApp.strokeWidth
-            }
+            fill={innerVisual.fill}
+            stroke={innerVisual.stroke}
+            strokeWidth={innerVisual.strokeWidth}
+            strokeOpacity={innerVisual.strokeOpacity}
+            strokeDasharray={innerVisual.strokeDasharray}
           />
           {renderFindingBadge(innerBadgeX, 236, innerApp)}
         </g>
@@ -905,35 +1284,28 @@ function KneeViewsSvg({
             handleSvgKeyDown(e, () => onZoneSelect(centerZone, legSide))
           }
         >
-          <ellipse
-            cx={cx}
-            cy={194}
-            rx={25}
-            ry={35}
+          <path
+            d={centerZonePath}
             fill="transparent"
             stroke="transparent"
+            strokeWidth={6}
             pointerEvents="all"
           />
-          <ellipse
-            cx={cx}
-            cy={194}
-            rx={22.5}
-            ry={32}
-            fill={centerApp.fill}
-            stroke={
-              isEditingTarget(centerZone, legSide) ? "#0F172A" : centerApp.stroke
-            }
-            strokeWidth={
-              isEditingTarget(centerZone, legSide) ? 3 : centerApp.strokeWidth
-            }
+          <path
+            d={centerZonePath}
+            fill={centerVisual.fill}
+            stroke={centerVisual.stroke}
+            strokeWidth={centerVisual.strokeWidth}
+            strokeOpacity={centerVisual.strokeOpacity}
+            strokeDasharray={centerVisual.strokeDasharray}
           />
           <text
             x={cx}
-            y={198}
+            y={195.5}
             textAnchor="middle"
-            fontSize={language === "th" ? "10" : view === "anterior" ? "8.8" : "8.3"}
+            fontSize={centerLabelFontSize}
             fontWeight="700"
-            fill={centerApp.active ? "#111827" : "#334155"}
+            fill={centerApp.active || diffuseApp.active ? "#111827" : "#334155"}
             pointerEvents="none"
           >
             {view === "anterior"
@@ -944,8 +1316,11 @@ function KneeViewsSvg({
                 ? "หลังเข่า"
                 : "Posterior"}
           </text>
-          {renderFindingBadge(cx, 174, centerApp)}
+          {renderFindingBadge(cx, 175, centerApp)}
         </g>
+
+        {/* Diffuse Finding Badge at Top Rim of Knee Capsule (PT mode, clear of sub-zone labels) */}
+        {diffuseApp.active && renderFindingBadge(cx, 155, diffuseApp)}
       </g>
     );
   };
@@ -979,7 +1354,7 @@ function KneeViewsSvg({
   return (
     <div
       className="flex flex-col gap-3"
-      data-affected-side={mode === "pt" ? affectedSide : affectedSide}
+      data-affected-side={affectedSide}
       data-active-view={activeView}
     >
       {/* Separated Front / Back / Show Both Tab Switcher */}
@@ -1087,6 +1462,11 @@ function KneeViewsSvg({
                 : "Bilateral anterior knee diagram"
             }
           >
+            {renderSvgDefs(
+              "anterior",
+              anteriorViewerLeftSide,
+              anteriorViewerRightSide
+            )}
             {/* Explicit crisp light canvas so SVG anatomy remains high-contrast in dark mode */}
             <rect
               x={0}
@@ -1097,12 +1477,12 @@ function KneeViewsSvg({
               fill="#FFFFFF"
               pointerEvents="none"
             />
-            {renderPelvisAndMidline("anterior")}
+            {renderBodySilhouetteBase("anterior")}
             {renderLegAnatomy("left", "anterior", anteriorViewerLeftSide)}
             {renderLegAnatomy("right", "anterior", anteriorViewerRightSide)}
-            {renderSideMarkerBadge(38, 194, "lateral", undefined, 96)}
-            {renderSideMarkerBadge(230, 194, "medial", 194, 266)}
-            {renderSideMarkerBadge(422, 194, "lateral", 364, undefined)}
+            {renderSideMarkerBadge(37, 194, "lateral", undefined, 107)}
+            {renderSideMarkerBadge(230, 194, "medial", 183, 277)}
+            {renderSideMarkerBadge(423, 194, "lateral", 353, undefined)}
           </svg>
         </div>
 
@@ -1151,6 +1531,11 @@ function KneeViewsSvg({
                 : "Bilateral posterior knee diagram"
             }
           >
+            {renderSvgDefs(
+              "posterior",
+              posteriorViewerLeftSide,
+              posteriorViewerRightSide
+            )}
             <rect
               x={0}
               y={0}
@@ -1160,12 +1545,12 @@ function KneeViewsSvg({
               fill="#FFFFFF"
               pointerEvents="none"
             />
-            {renderPelvisAndMidline("posterior")}
+            {renderBodySilhouetteBase("posterior")}
             {renderLegAnatomy("left", "posterior", posteriorViewerLeftSide)}
             {renderLegAnatomy("right", "posterior", posteriorViewerRightSide)}
-            {renderSideMarkerBadge(38, 194, "lateral", undefined, 96)}
-            {renderSideMarkerBadge(230, 194, "medial", 194, 266)}
-            {renderSideMarkerBadge(422, 194, "lateral", 364, undefined)}
+            {renderSideMarkerBadge(37, 194, "lateral", undefined, 107)}
+            {renderSideMarkerBadge(230, 194, "medial", 183, 277)}
+            {renderSideMarkerBadge(423, 194, "lateral", 353, undefined)}
           </svg>
         </div>
       </div>
@@ -1682,7 +2067,8 @@ function PTKneeChartInner({
   };
 
   const handleSelectZone = (zone: KneeZone, clickedSide?: LegSide) => {
-    const nextSide: AffectedSide = clickedSide ?? findingSide;
+    const nextSide: AffectedSide =
+      clickedSide ?? (activeZone !== zone ? affectedSide : findingSide);
     setActiveZone(zone);
     setFindingSide(nextSide);
     loadDraftForZoneAndSide(zone, nextSide);

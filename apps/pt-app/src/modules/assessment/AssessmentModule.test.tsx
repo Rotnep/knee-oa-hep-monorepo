@@ -691,5 +691,64 @@ describe("AssessmentModule", () => {
     ]);
     expect(saved?.pt_position_restrictions).toEqual(["prone"]);
   });
+
+  it("highlights knee-only diffuse overlay on both Anterior and Posterior views when tagging diffuse in AssessmentModule", async () => {
+    const repo = createTestRepo();
+    const { container } = renderAssessment(repo, {
+      activePatientId: "pat_somchai_01",
+      language: "th",
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId("pt-assessment-module")).toBeInTheDocument();
+    });
+
+    // Click bottom quick-pill #pt-zone-svg-diffuse -> defaults to Somchai's affectedSide ("right")
+    fireEvent.click(container.querySelector("#pt-zone-svg-diffuse")!);
+    expect(container.querySelector("#pt-tagger-side-right")).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+    fireEvent.click(container.querySelector("#pt-finding-type-pain")!);
+
+    for (const view of ["anterior", "posterior"] as const) {
+      const overlays = container.querySelectorAll(
+        `svg[data-view="${view}"] [data-diffuse-overlay="knee-joint"][data-side="right"]`
+      );
+      expect(overlays).toHaveLength(1);
+      expect(
+        container.querySelector(
+          `svg[data-view="${view}"] [data-diffuse-overlay="knee-joint"][data-side="left"]`
+        )
+      ).toBeNull();
+
+      const d = overlays[0].getAttribute("d") ?? "";
+      const cmdRegex = /([MLCQ])\s*([^MLCQZ]+)/g;
+      let match: RegExpExecArray | null;
+      while ((match = cmdRegex.exec(d)) !== null) {
+        const nums = match[2].match(/-?\d+(?:\.\d+)?/g)?.map(Number) ?? [];
+        for (let i = 1; i < nums.length; i += 2) {
+          expect(nums[i]).toBeGreaterThanOrEqual(150);
+          expect(nums[i]).toBeLessThanOrEqual(235);
+        }
+      }
+    }
+
+    fireEvent.click(document.getElementById("btn-save-baseline")!);
+    await waitFor(() => {
+      expect(screen.getByTestId("save-confirmation-banner")).toBeInTheDocument();
+    });
+
+    const saved = await repo.getPTBaseline("pat_somchai_01");
+    expect(saved?.pt_body_chart_findings).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          zone: "diffuse",
+          side: "right",
+          finding_type: "pain",
+        }),
+      ])
+    );
+  });
 });
 

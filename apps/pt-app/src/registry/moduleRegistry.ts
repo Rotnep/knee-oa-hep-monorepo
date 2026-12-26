@@ -47,9 +47,9 @@ export const PT_APP_MODULES: AppModuleConfig[] = [
     label_en: "Exercise Library",
     label_th: "คลังท่าออกกำลังกาย",
     description_en:
-      "Browse all 36 Isolated & Compound exercises by tier, muscle, ROM range, and equipment, and pin or exclude for a patient",
+      "Browse all 41 Isolated & Compound exercises by tier, muscle, ROM range, and equipment, and pin or exclude for a patient",
     description_th:
-      "คลังท่าออกกำลังกาย 36 ท่า แยกตามระดับความหนัก กลุ่มกล้ามเนื้อ ช่วงมุมข้อ และอุปกรณ์ พร้อมปักหมุดหรืองดท่าเฉพาะบุคคล",
+      "คลังท่าออกกำลังกาย 41 ท่า แยกตามระดับความหนัก กลุ่มกล้ามเนื้อ ช่วงมุมข้อ และอุปกรณ์ พร้อมปักหมุดหรืองดท่าเฉพาะบุคคล",
     requiresPatient: false,
     iconName: "Dumbbell",
     component: ExerciseLibraryModule,

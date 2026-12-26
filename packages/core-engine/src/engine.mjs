@@ -143,6 +143,7 @@ const MUSCLE_LABEL_TH = {
   quadriceps: "หน้าขา",
   hamstrings: "หลังขา",
   hip_abductors: "สะโพกด้านข้าง",
+  hip_adductors: "ต้นขาด้านใน/หุบสะโพก",
   hip_extensors: "สะโพกด้านหลัง",
   calves: "น่อง",
   mobility: "การเคลื่อนไหวข้อ",
@@ -153,6 +154,7 @@ const MUSCLE_LABEL_EN = {
   quadriceps: "quadriceps",
   hamstrings: "hamstrings",
   hip_abductors: "hip abductors",
+  hip_adductors: "hip adductors",
   hip_extensors: "hip extensors",
   calves: "calves",
   mobility: "mobility",
@@ -191,6 +193,7 @@ function rankTargetMuscles(resolved) {
     if (priority === "quad_strength") addScore("quadriceps", pts);
     else if (priority === "hip_hamstring_strength") {
       addScore("hip_abductors", pts);
+      addScore("hip_adductors", Math.max(1, pts - 1));
       addScore("hip_extensors", pts);
       addScore("hamstrings", pts);
     } else if (priority === "rom_mobility") addScore("mobility", pts);
@@ -1281,7 +1284,7 @@ export function evaluateKneeOAHEP(baseline, checkIn) {
 
     const activeConstraints = hasActiveProfileConstraints(prescriptionProfile);
 
-    // Fill 2–3 exercises from fallback / scored 36-exercise library when capped, restricted, swelling-excluded, profile-adapted, or pinned-blended
+    // Fill 2–3 exercises from fallback / scored 41-exercise library when capped, restricted, swelling-excluded, profile-adapted, or pinned-blended
     if (
       wasTierCapped ||
       acuteSwellingRemovedPrimary ||

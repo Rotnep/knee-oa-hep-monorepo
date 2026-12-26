@@ -937,4 +937,134 @@ export const EXERCISE_DETAILS: Record<string, ExerciseDetail> = {
       freq_en: "2 sets/day",
     },
   },
+  ex_hip_iso_add_squeeze: {
+    precaution_th:
+      "ออกแรงหนีบพอรู้สึกตึงต้นขาด้านในแบบสบาย ไม่กลั้นหายใจ และหยุดทันทีหากเจ็บด้านในข้อเข่า",
+    steps_th: [
+      "นอนหงายชันเข่าทั้งสองข้างขึ้น วางหมอนหรือผ้าขนหนูม้วนหนาไว้ระหว่างเข่าทั้งสองข้าง",
+      "รักษาหลังส่วนล่างและสะโพกให้อยู่ในแนวสบาย ไม่แอ่นหลังหรือยกก้นขึ้น",
+      "ค่อยๆ ออกแรงหนีบเข่าเข้าหากันกดหมอนเบาๆ จนรู้สึกเกร็งที่กล้ามเนื้อต้นขาด้านใน",
+      "เกร็งค้างไว้ 6–8 วินาทีพร้อมหายใจตามปกติ แล้วค่อยๆ คลาย ทำ 10 ครั้ง วันละ 2 เซต",
+    ],
+    steps_en: [
+      "Lie on your back with both knees bent and place a soft pillow or thick folded towel between your knees.",
+      "Keep your lower back and hips relaxed and neutral on the mat without lifting your buttocks.",
+      "Gently squeeze both knees inward into the pillow until you feel the inner thighs engage.",
+      "Hold for 6–8 seconds while breathing normally, relax slowly, and repeat 10 reps for 2 sets per day.",
+    ],
+    dosage_badges: {
+      reps_th: "10 ครั้ง",
+      reps_en: "10 reps",
+      sets_th: "2 เซต",
+      sets_en: "2 sets",
+      hold_th: "ค้าง 6–8 วินาที",
+      hold_en: "Hold 6–8 sec",
+      freq_th: "2 เซต/วัน",
+      freq_en: "2 sets/day",
+    },
+  },
+  ex_hip_supine_abd_slide: {
+    precaution_th:
+      "ลากขาไปบนพื้นเรียบช้าๆ ไม่ยกขาลอยและไม่เอียงสะโพกตาม หยุดหากรู้สึกเสียวหรือเจ็บที่ข้อเข่า",
+    steps_th: [
+      "นอนหงายเหยียดขาตรงสบายๆ บนเตียงหรือเสื่อพื้นเรียบ (สวมถุงเท้าหรือวางผ้ารองส้นเท้าช่วยให้ลื่นขึ้นได้)",
+      "ให้ปลายเท้าชี้ขึ้นเพดานตลอดเวลา แล้วค่อยๆ ลากขาข้างที่ฝึกกางออกด้านข้างเท่าที่ไม่เจ็บหรือสะโพกไม่เอียง",
+      "ค้างไว้ครู่หนึ่งแล้วค่อยๆ ลากขากลับเข้ามาชิดแนวกลางลำตัว",
+      "ทำซ้ำช้าๆ 10–12 ครั้งต่อข้าง นับเป็น 1 เซต วันละ 2 เซต",
+    ],
+    steps_en: [
+      "Lie on your back with both legs straight on a smooth surface (socks or a light cloth under the heel help it glide).",
+      "Keep your kneecap and toes pointing toward the ceiling, then gently slide one leg straight out to the side.",
+      "Pause briefly without letting your pelvis tilt, then smoothly slide the leg back toward the midline.",
+      "Repeat 10–12 controlled reps per side for 2 sets per day.",
+    ],
+    dosage_badges: {
+      reps_th: "10–12 ครั้ง/ข้าง",
+      reps_en: "10–12 reps/side",
+      sets_th: "2 เซต",
+      sets_en: "2 sets",
+      hold_th: "ลากช้าๆ ไม่ยกขา",
+      hold_en: "Smooth slide",
+      freq_th: "2 เซต/วัน",
+      freq_en: "2 sets/day",
+    },
+  },
+  ex_hip_sidelying_abd_bent: {
+    precaution_th:
+      "ยกขาด้านบนทั้งเข่าและข้อเท้าขึ้นพร้อมกันในแนวตรง ระวังอย่าให้สะโพกหงายไปด้านหลัง และรองหมอนใต้ศีรษะให้สบาย",
+    steps_th: [
+      "นอนตะแคงทับข้างที่สบาย งอเข่าทั้งสองข้างประมาณ 45–60 องศาให้วางซ้อนกันเป็นแนวเดียว",
+      "วางมืออีกข้างแตะพื้นด้านหน้าอกเพื่อประคองลำตัวและสะโพกไม่ให้หงายไปด้านหลัง",
+      "ค่อยๆ ยกขาด้านบนขึ้นตรงๆ ทั้งเข่าและข้อเท้าในแนวขนานกัน (ไม่บิดปลายเท้าขึ้นเพดาน)",
+      "ค้างไว้ 1–2 วินาทีแล้วค่อยๆ วางลงอย่างนุ่มนวล ทำ 10–12 ครั้งต่อข้าง วันละ 2 เซต",
+    ],
+    steps_en: [
+      "Lie on your comfortable side with both knees bent 45–60 degrees and stacked evenly on top of each other.",
+      "Rest your top hand lightly in front of your chest so your pelvis stays vertical and steady.",
+      "Lift the entire top bent leg straight up as one unit—raising knee and ankle together without rolling backward.",
+      "Pause 1–2 seconds, lower smoothly, and complete 10–12 reps per side for 2 sets per day.",
+    ],
+    dosage_badges: {
+      reps_th: "10–12 ครั้ง/ข้าง",
+      reps_en: "10–12 reps/side",
+      sets_th: "2 เซต",
+      sets_en: "2 sets",
+      hold_th: "ค้าง 1–2 วินาที",
+      hold_en: "Hold 1–2 sec",
+      freq_th: "2 เซต/วัน",
+      freq_en: "2 sets/day",
+    },
+  },
+  ex_hip_sidelying_iso_add: {
+    precaution_th:
+      "ใช้หมอนขนาดพอเหมาะรองระหว่างเข่าและข้อเท้าให้ขาขนานกัน หนีบออกแรงปานกลางไม่กลั้นหายใจ",
+    steps_th: [
+      "นอนตะแคงทับข้างที่สบาย งอเข่าเล็กน้อยพอผ่อนคลาย (ประมาณ 10–20 องศา)",
+      "สอดหมอนหนุนระหว่างเข่าและช่วงข้อเท้าทั้งสองข้างเพื่อให้แนวสะโพกและเข่าขนานกันอย่างสบาย",
+      "ค่อยๆ ออกแรงกดขาด้านบนลงและหนีบขาด้านล่างเข้าหาหมอนเบาๆ เพื่อเกร็งต้นขาด้านใน",
+      "เกร็งค้างไว้ 6–8 วินาทีพร้อมหายใจตามปกติ แล้วค่อยๆ ผ่อนแรง ทำ 10 ครั้งต่อข้าง วันละ 2 เซต",
+    ],
+    steps_en: [
+      "Lie on your comfortable side with a soft slight bend in your knees (about 10–20 degrees).",
+      "Place a supportive pillow between your knees and ankles so your top leg stays level with your hip.",
+      "Gently press both knees and ankles inward against the pillow to activate your inner thighs.",
+      "Hold for 6–8 seconds while breathing calmly, relax slowly, and perform 10 reps per side for 2 sets per day.",
+    ],
+    dosage_badges: {
+      reps_th: "10 ครั้ง/ข้าง",
+      reps_en: "10 reps/side",
+      sets_th: "2 เซต",
+      sets_en: "2 sets",
+      hold_th: "ค้าง 6–8 วินาที",
+      hold_en: "Hold 6–8 sec",
+      freq_th: "2 เซต/วัน",
+      freq_en: "2 sets/day",
+    },
+  },
+  ex_hip_sidelying_add: {
+    precaution_th:
+      "วางขาด้านบนงอไปด้านหน้าอย่างมั่นคงเพื่อทรงตัว เหยียดเข่าขาด้านล่างตรงขณะยก และไม่เกร็งเอวหรือบิดสะโพกช่วย",
+    steps_th: [
+      "นอนตะแคงลงบนเสื่อด้านที่สบาย โดยเหยียดขาด้านล่างให้ตรงเป็นแนวเดียวกับลำตัว",
+      "งอเข่าขาด้านบนข้ามมาวางเท้าด้านหน้าขาอีกข้างอย่างมั่นคง ใช้มือด้านบนแตะพื้นช่วยพยุงตัว",
+      "เกร็งกล้ามเนื้อต้นขาด้านในแล้วค่อยๆ ยกขาด้านล่างที่เหยียดตรงลอยขึ้นจากพื้นช้าๆ",
+      "ค้างไว้ 1–2 วินาทีแล้วค่อยๆ ลดขาลงอย่างควบคุม ทำ 10–12 ครั้งต่อข้าง วันละ 2–3 เซต",
+    ],
+    steps_en: [
+      "Lie on your side on a firm mat with the bottom exercise leg straight in line with your torso.",
+      "Bend your top knee forward and plant that foot flat in front of your bottom leg for steady balance.",
+      "Engage your inner thigh and slowly lift the straight bottom leg off the mat without rolling your hips.",
+      "Hold 1–2 seconds and lower with control; repeat 10–12 reps per side for 2–3 sets.",
+    ],
+    dosage_badges: {
+      reps_th: "10–12 ครั้ง/ข้าง",
+      reps_en: "10–12 reps/side",
+      sets_th: "2–3 เซต",
+      sets_en: "2–3 sets",
+      hold_th: "ค้าง 1–2 วินาที",
+      hold_en: "Hold 1–2 sec",
+      freq_th: "2–3 เซต/วัน",
+      freq_en: "2–3 sets/day",
+    },
+  },
 };

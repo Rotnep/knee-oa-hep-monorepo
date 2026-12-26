@@ -658,4 +658,176 @@ describe("KneePTChart / Bilateral PT Mode", () => {
     expect(container.querySelector("#pt-remove-finding-0")).toBeNull();
     expect(container.textContent).not.toMatch(/[\u0E00-\u0E7F]/);
   });
+
+  function extractPathYs(d: string): number[] {
+    const ys: number[] = [];
+    const cmdRegex = /([MLCQ])\s*([^MLCQZ]+)/g;
+    let match: RegExpExecArray | null;
+    while ((match = cmdRegex.exec(d)) !== null) {
+      const nums = match[2].match(/-?\d+(?:\.\d+)?/g)?.map(Number) ?? [];
+      for (let i = 1; i < nums.length; i += 2) {
+        ys.push(nums[i]);
+      }
+    }
+    return ys;
+  }
+
+  it("renders knee-joint-only diffuse overlay on both Anterior and Posterior views with unique defs IDs and translucent inactive sub-zones in Client mode", () => {
+    const { container } = render(
+      <ControlledClientHarness language="th" affectedSide="right" />
+    );
+
+    // SVG <defs> IDs are uniquely prefixed per view (ant- vs post-) with zero duplicates across DOM
+    const allIds = Array.from(container.querySelectorAll("[id]")).map(
+      (el) => el.id
+    );
+    expect(allIds.length).toBe(new Set(allIds).size);
+    const defsIds = Array.from(
+      container.querySelectorAll("svg defs [id]")
+    ).map((el) => el.id);
+    expect(defsIds.some((id) => id.startsWith("ant-"))).toBe(true);
+    expect(defsIds.some((id) => id.startsWith("post-"))).toBe(true);
+
+    // Click diffuse on default side ("right")
+    fireEvent.click(container.querySelector("#client-zone-svg-diffuse")!);
+
+    const antSvg = container.querySelector('svg[data-view="anterior"]')!;
+    const postSvg = container.querySelector('svg[data-view="posterior"]')!;
+
+    for (const svg of [antSvg, postSvg]) {
+      const overlays = svg.querySelectorAll('[data-diffuse-overlay="knee-joint"]');
+      expect(overlays).toHaveLength(1);
+      const overlay = overlays[0];
+      expect(overlay).toHaveAttribute("data-side", "right");
+      expect(overlay).toHaveAttribute("fill", "rgba(239, 68, 68, 0.45)");
+      expect(overlay).toHaveAttribute("stroke", "#B91C1C");
+
+      const d = overlay.getAttribute("d") ?? "";
+      const ys = extractPathYs(d);
+      expect(ys.length).toBeGreaterThan(0);
+      expect(ys.every((y) => y >= 150 && y <= 235)).toBe(true);
+      expect(ys.some((y) => y < 100 || y > 280)).toBe(false);
+
+      // Must NOT match the full leg outline silhouette path
+      const outlinePaths = Array.from(svg.querySelectorAll("path")).filter(
+        (p) => p !== overlay && p.getAttribute("fill")?.startsWith("url(#")
+      );
+      expect(outlinePaths.every((p) => p.getAttribute("d") !== d)).toBe(true);
+    }
+
+    // Inactive sub-zones on the diffuse right leg switch to translucent fill so diffuse glow isn't masked
+    for (const sel of [
+      "#client-zone-svg-right-anterior",
+      "#client-zone-svg-right-medial",
+      "#client-zone-svg-right-lateral",
+      "#client-zone-svg-right-posterior",
+    ]) {
+      expect(
+        container.querySelector(`${sel} path[fill="rgba(255, 255, 255, 0.08)"]`)
+      ).not.toBeNull();
+    }
+    // Untargeted left leg sub-zones retain neutral opaque fill
+    expect(
+      container.querySelector(
+        '#client-zone-svg-left-anterior path[fill="rgba(241, 245, 249, 0.72)"]'
+      )
+    ).not.toBeNull();
+
+    // Unset right diffuse, switch to Left knee -> ONLY left leg highlights on both views
+    fireEvent.click(container.querySelector("#client-zone-svg-diffuse")!);
+    fireEvent.click(container.querySelector("#client-side-btn-left")!);
+    fireEvent.click(container.querySelector("#client-zone-svg-diffuse")!);
+    expect(
+      antSvg.querySelectorAll('[data-diffuse-overlay="knee-joint"][data-side="left"]')
+    ).toHaveLength(1);
+    expect(
+      postSvg.querySelectorAll('[data-diffuse-overlay="knee-joint"][data-side="left"]')
+    ).toHaveLength(1);
+    expect(
+      container.querySelectorAll('[data-diffuse-overlay="knee-joint"][data-side="right"]')
+    ).toHaveLength(0);
+
+    // Switch to Bilateral -> BOTH legs highlight on both views (4 total knee capsules)
+    fireEvent.click(container.querySelector("#client-side-btn-bilateral")!);
+    fireEvent.click(container.querySelector("#client-zone-svg-diffuse")!);
+    expect(
+      container.querySelectorAll('[data-diffuse-overlay="knee-joint"]')
+    ).toHaveLength(4);
+  });
+
+  it("renders knee-joint-only diffuse editing outline, top-rim badge, and defaults fresh diffuse pill to affectedSide in PT mode", () => {
+    const { container } = render(
+      <ControlledPTHarness initialSide="right" language="th" />
+    );
+
+    // First select LEFT leg medial (findingSide becomes "left" while affectedSide stays "right")
+    fireEvent.click(container.querySelector("#pt-zone-svg-left-medial")!);
+    expect(container.querySelector("#pt-tagger-side-left")).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+
+    // Click bottom quick-pill #pt-zone-svg-diffuse (fresh zone) -> defaults back to affectedSide ("right")
+    fireEvent.click(container.querySelector("#pt-zone-svg-diffuse")!);
+    expect(container.querySelector("#pt-tagger-side-right")).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+
+    // Even before choosing a finding chip, knee-capsule editing outline appears on BOTH views for right leg only
+    const antSvg = container.querySelector('svg[data-view="anterior"]')!;
+    const postSvg = container.querySelector('svg[data-view="posterior"]')!;
+    for (const svg of [antSvg, postSvg]) {
+      const editOverlay = svg.querySelector(
+        '[data-diffuse-overlay="knee-joint"][data-side="right"]'
+      )!;
+      expect(editOverlay).toBeInTheDocument();
+      expect(editOverlay).toHaveAttribute("stroke", "#0F172A");
+      expect(editOverlay).toHaveAttribute("stroke-dasharray", "5 3");
+      expect(
+        svg.querySelector('[data-diffuse-overlay="knee-joint"][data-side="left"]')
+      ).toBeNull();
+    }
+
+    // Tag swelling finding on right diffuse -> colored capsule, knee-only Y bounds, translucent sub-zones, badge "1" on both views
+    fireEvent.click(container.querySelector("#pt-finding-type-swelling")!);
+    for (const svg of [antSvg, postSvg]) {
+      const overlay = svg.querySelector(
+        '[data-diffuse-overlay="knee-joint"][data-side="right"]'
+      )!;
+      expect(overlay).toHaveAttribute("fill", "rgba(37, 99, 235, 0.30)");
+      const ys = extractPathYs(overlay.getAttribute("d") ?? "");
+      expect(ys.length).toBeGreaterThan(0);
+      expect(ys.every((y) => y >= 150 && y <= 235)).toBe(true);
+
+      const rightLeg = svg.querySelector('[data-leg-side="right"]')!;
+      expect(
+        rightLeg.querySelectorAll('path[fill="rgba(255, 255, 255, 0.08)"]')
+          .length
+      ).toBe(3);
+      // Finding badge renders at top rim of knee capsule (cy=155 -> rect y=146)
+      expect(rightLeg.querySelector('rect[y="146"]')).toBeInTheDocument();
+    }
+
+    // Tag left diffuse pain via inline tagger -> both legs now show independent diffuse capsules
+    fireEvent.click(container.querySelector("#pt-tagger-side-left")!);
+    fireEvent.click(container.querySelector("#pt-finding-type-pain")!);
+    expect(
+      container.querySelectorAll('[data-diffuse-overlay="knee-joint"]')
+    ).toHaveLength(4);
+    expect(
+      antSvg.querySelector(
+        '[data-diffuse-overlay="knee-joint"][data-side="left"]'
+      )
+    ).toHaveAttribute("fill", "rgba(220, 38, 38, 0.32)");
+
+    // Remove first finding (right swelling) -> only left leg keeps diffuse overlay
+    fireEvent.click(container.querySelector("#pt-remove-finding-0")!);
+    expect(
+      container.querySelectorAll('[data-diffuse-overlay="knee-joint"][data-side="right"]')
+    ).toHaveLength(0);
+    expect(
+      container.querySelectorAll('[data-diffuse-overlay="knee-joint"][data-side="left"]')
+    ).toHaveLength(2);
+  });
 });

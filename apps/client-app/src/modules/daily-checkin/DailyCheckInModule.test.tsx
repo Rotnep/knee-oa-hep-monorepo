@@ -259,11 +259,29 @@ describe("DailyCheckInModule", () => {
     fireEvent.click(container.querySelector("#btn-swelling-no") as HTMLElement);
     fireEvent.click(container.querySelector("#btn-wizard-next") as HTMLElement);
 
-    // Step 2 should pre-populate diffuse
+    // Step 2 should pre-populate diffuse with knee-joint-only overlay on both Anterior & Posterior views
     await screen.findByTestId("wizard-step-2");
     expect(screen.getByTestId("client-zone-summary")).toHaveTextContent(
       "ปวดทั่วทั้งเข่า"
     );
+    for (const view of ["anterior", "posterior"] as const) {
+      const overlays = container.querySelectorAll(
+        `svg[data-view="${view}"] [data-diffuse-overlay="knee-joint"]`
+      );
+      expect(overlays.length).toBeGreaterThanOrEqual(1);
+      overlays.forEach((overlay) => {
+        const d = overlay.getAttribute("d") ?? "";
+        const cmdRegex = /([MLCQ])\s*([^MLCQZ]+)/g;
+        let match: RegExpExecArray | null;
+        while ((match = cmdRegex.exec(d)) !== null) {
+          const nums = match[2].match(/-?\d+(?:\.\d+)?/g)?.map(Number) ?? [];
+          for (let i = 1; i < nums.length; i += 2) {
+            expect(nums[i]).toBeGreaterThanOrEqual(150);
+            expect(nums[i]).toBeLessThanOrEqual(235);
+          }
+        }
+      });
+    }
 
     fireEvent.click(container.querySelector("#btn-wizard-next") as HTMLElement);
 
